@@ -238,6 +238,50 @@ th.num{text-align:right;}
 .kct-sum h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--text2);margin:20px 0 8px;font-weight:600;}
 .kct-sum td a{color:var(--gold);cursor:pointer;text-decoration:none;}
 
+/* ── NeoBa workspace (Phase 2) ── */
+#view-dashboard.nbmode>*:not(#nb-dash){display:none!important;}
+#view-dashboard:not(.nbmode) #nb-dash{display:none;}
+.nbp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;}
+.nbp-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:var(--tr);}
+.nbp-card:hover{border-color:var(--gold);transform:translateY(-2px);}
+.nbp-img{aspect-ratio:4/3;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:34px;}
+.nbp-info{padding:12px 14px;}
+.nbp-sku{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);}
+.nbp-name{font-size:13px;margin:3px 0 6px;color:var(--text);line-height:1.35;min-height:35px;}
+.nbp-cat{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;}
+.nbp-cost{font-size:14px;font-weight:600;color:var(--gold);margin-top:6px;}
+.nbm-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;}
+@media(max-width:760px){.nbm-grid{grid-template-columns:1fr;}}
+.nbm-sec{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;}
+.nbm-rows{display:flex;flex-direction:column;gap:10px;}
+.nbm-row{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start;font-size:13px;}
+.nbm-row>.k{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;padding-top:5px;}
+.nbm-row input,.nbm-row select,.nbm-row textarea{width:100%;}
+.nbm-hint{font-size:11px;color:var(--text3);margin-top:3px;}
+.nbg-main{aspect-ratio:4/3;border-radius:var(--r);background:var(--card2) center/contain no-repeat;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:42px;}
+.nbg-th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.nbg-th .t{width:58px;height:58px;border-radius:8px;background:var(--card2) center/cover;border:2px solid transparent;cursor:pointer;position:relative;}
+.nbg-th .t.on{border-color:var(--gold);}
+.nbg-th .t b{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;display:none;align-items:center;justify-content:center;}
+.nbg-th .t:hover b{display:flex;}
+.nbg-up{width:58px;height:58px;border-radius:8px;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text3);cursor:pointer;font-size:20px;}
+.nbi-item{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:var(--rsm);padding:8px 10px;margin-bottom:6px;}
+.nbi-item img{width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;}
+.nbi-item .n{font-size:12px;color:var(--text);flex:1;min-width:0;}
+.nbi-item .n small{display:block;color:var(--text3);font-size:11px;margin-top:2px;}
+.nbi-item .q{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold);flex-shrink:0;}
+.nb-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;}
+/* curved carousel */
+.ccar{position:relative;height:300px;perspective:1100px;margin:6px 0 4px;overflow:hidden;user-select:none;touch-action:pan-y;}
+.ccar-card{position:absolute;left:50%;top:10px;width:260px;height:260px;margin-left:-130px;border-radius:18px;overflow:hidden;background:var(--card2) center/cover no-repeat;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s,filter .5s;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.5);}
+.ccar-cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:12px;}
+.ccar-cap b{display:block;font-size:13px;}
+.ccar-nav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:2px;}
+.ccar-dot{width:7px;height:7px;border-radius:50%;background:var(--border);cursor:pointer;}
+.ccar-dot.on{background:var(--gold);}
+.ccar-empty{height:150px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;border:1px dashed var(--border);border-radius:var(--r);}
+
 /* ── MISC ── */
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
@@ -319,10 +363,12 @@ th.num{text-align:right;}
     </div>
     <nav id="sidebar-nav">
       <div class="nav-item active" data-ws="kct,commission,resale" data-view="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
-      <div class="nav-item" data-ws="kct,commission,resale" data-view="orders"><span class="nav-icon">📦</span>Đơn hàng</div>
-      <div class="nav-item" data-ws="kct,commission,resale" data-view="notifications"><span class="nav-icon">🔔</span>Thông báo <span class="notif-badge" id="notif-badge" style="display:none;">0</span></div>
-      <div class="nav-item neoba-only" data-ws="resale" data-view="neoba"><span class="nav-icon">🏭</span>NeoBa</div>
-      <div class="nav-item neoba-only" data-ws="resale" data-view="chat"><span class="nav-icon">💬</span>Trao đổi <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
+      <div class="nav-item" data-ws="resale" data-view="nbo"><span class="nav-icon">📦</span>Orders</div>
+      <div class="nav-item" data-ws="resale" data-view="nbp"><span class="nav-icon">🛋️</span>Products</div>
+      <div class="nav-item" data-ws="kct,commission" data-view="orders"><span class="nav-icon">📦</span>Đơn hàng</div>
+      <div class="nav-item" data-ws="kct,commission,resale" data-view="notifications"><span class="nav-icon">🔔</span><span class="nl" data-vi="Thông báo" data-en="Notifications">Thông báo</span> <span class="notif-badge" id="notif-badge" style="display:none;">0</span></div>
+      <div class="nav-item neoba-only" data-ws="resale" data-view="neoba"><span class="nav-icon">🏭</span><span class="nl" data-vi="NeoBa" data-en="Billing &amp; Catalog">NeoBa</span></div>
+      <div class="nav-item neoba-only" data-ws="resale" data-view="chat"><span class="nav-icon">💬</span><span class="nl" data-vi="Trao đổi" data-en="Messages">Trao đổi</span> <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
       <div class="nav-item hide-nbo" data-ws="kct,commission" data-view="reports"><span class="nav-icon">📈</span>Báo cáo</div>
       <div class="nav-item hide-nbo" data-ws="commission" data-view="reconciliation"><span class="nav-icon">🧾</span>Đối soát <span class="notif-badge" id="recon-badge" style="display:none;">0</span></div>
       <div class="nav-item admin-only" data-ws="kct" data-view="vendors"><span class="nav-icon">🧩</span>Vendors</div>
@@ -419,6 +465,33 @@ th.num{text-align:right;}
       <div style="margin-bottom:12px;"><button class="btn btn-gold btn-sm" onclick="openWsModal()">+ Thêm vendor</button></div>
       <div class="card"><div class="tw"><table><thead><tr><th>Workspace</th><th>Mô hình</th><th>Mã vendor (cột vendor)</th><th>Màu</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody id="ws-admin-body"></tbody></table></div></div>
+    </div>
+
+    <!-- NEOBA WORKSPACE: ORDERS -->
+    <div class="view" id="view-nbo">
+      <div class="page-title">Orders</div>
+      <div class="page-sub">Purchase orders from Maison De KCT</div>
+      <div class="filters">
+        <input type="text" class="search-input" id="nbo-q" placeholder="🔍 Search invoice, PO, customer, salon, tracking…" oninput="renderNbOrders()">
+        <select id="nbo-status" onchange="renderNbOrders()"></select>
+        <select id="nbo-cat" onchange="renderNbOrders()"></select>
+        <select id="nbo-pay" onchange="renderNbOrders()"></select>
+        <span id="nbo-admin-tools" style="margin-left:auto;"></span>
+      </div>
+      <div class="card"><div class="tw"><table><thead><tr><th>INV</th><th>PO Number</th><th>Customer</th><th>Salon</th><th class="num">Total Amount</th><th>Payment</th><th>Order Status</th><th>Est Ship</th><th>Tracking</th></tr></thead>
+      <tbody id="nbo-body"></tbody></table></div></div>
+    </div>
+
+    <!-- NEOBA WORKSPACE: PRODUCTS -->
+    <div class="view" id="view-nbp">
+      <div class="page-title">Products</div>
+      <div class="page-sub">Catalog — click a product for details and photos</div>
+      <div class="filters">
+        <input type="text" class="search-input" id="nbp-q" placeholder="🔍 Search SKU or product name…" oninput="renderNbProducts()">
+        <select id="nbp-cat" onchange="renderNbProducts()"></select>
+        <span id="nbp-count" style="font-size:12px;color:var(--text3);"></span>
+      </div>
+      <div class="nbp-grid" id="nbp-grid"></div>
     </div>
 
     <!-- NEOBA -->
@@ -897,6 +970,27 @@ th.num{text-align:right;}
   </div>
 </div>
 
+<!-- NeoBa workspace: product modal -->
+<div class="mbg" id="m-nbp">
+  <div class="modal" style="max-width:920px;width:96vw;max-height:92vh;overflow-y:auto;">
+    <div class="modal-title" id="nbp-title"></div>
+    <div id="nbp-body"></div>
+    <div class="mfoot"><button class="btn btn-ghost btn-sm" id="nbp-chat">💬 Message about this product</button><button class="btn btn-ghost" onclick="closeModal('m-nbp')">Close</button></div>
+  </div>
+</div>
+
+<!-- NeoBa workspace: order modal -->
+<div class="mbg" id="m-nbo">
+  <div class="modal" style="max-width:1080px;width:97vw;max-height:94vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div class="modal-title" id="nbo-title" style="margin-bottom:6px;"></div>
+      <div id="nbo-head-tools" style="display:flex;gap:6px;flex-shrink:0;"></div>
+    </div>
+    <div id="nbo-mbody"></div>
+    <div class="mfoot"><button class="btn btn-ghost btn-sm" id="nbo-chat">💬 Message about this order</button><button class="btn btn-ghost" onclick="closeModal('m-nbo')">Close</button></div>
+  </div>
+</div>
+
 <!-- Add Design File Modal -->
 <div class="mbg" id="m-add-file">
   <div class="modal" style="max-width:420px;">
@@ -1284,6 +1378,7 @@ function updateNotifBadge(){
 
 // ══ DASHBOARD ══
 function renderDashboard(){
+  if(nbDashHook())return;
   // Đơn cancelled loại trừ khỏi TẤT CẢ chỉ số tổng (kể cả Tổng đơn) — chỉ
   // riêng ô "Đã huỷ" mới đếm trên allOrders gốc.
   const activeOrders=allOrders.filter(o=>o.status!=='cancelled');
@@ -3667,6 +3762,8 @@ function nav(view){
   if(view==='simulator'&&!_simScenarios.length){addSimScenario();addSimScenario();}
   if(view==='diagram'&&!_diagramFrame)initDiagramView();
   if(view==='neoba')renderNeoba();
+  if(view==='nbo')renderNbOrders();
+  if(view==='nbp')renderNbProducts();
   if(view==='vendors')renderVendorsAdmin();
   if(view==='chat')enterChat();
   toggleSidebar(false); // trên mobile: chọn xong mục nào thì tự đóng menu
@@ -3808,7 +3905,7 @@ async function parseNeobaWorkbook(f){
     prods.push({sku,category:str(g(3)),name:str(g(4)),status:str(g(5))||'Active',base_colors:str(g(6)),leather_colors:str(g(7)),features:str(g(8)),
       cost_input:nn(g(9)),cost_excl:toExcl(g(9)),effective_date:dte(g(12)),moq:nn(g(13)),box_l:nn(g(14)),box_w:nn(g(15)),box_h:nn(g(16)),
       weight_lbs:nn(g(18)),per_pallet:nn(g(19)),lead_days:nn(g(20)),warranty:str(g(21)),certs:str(g(22)),voltage:str(g(23)),origin:str(g(24)),
-      price_terms:str(g(25)),image_url:str(g(26)),spec_url:str(g(27))});
+      price_terms:str(g(25)),image_url:str(g(26)),spec_url:str(g(27)),ship_est:nn(g(28))});
   }
   const ad=wb.getWorksheet('Add-ons'),adds=[];
   if(ad)for(let r=6;r<=ad.rowCount;r++){
@@ -3836,7 +3933,9 @@ async function importNeobaExcel(input){
 }
 async function applyCatalog(prods,adds){
   const now=new Date().toISOString();
-  const e1=await sb.from('neoba_products').upsert(prods.map(p=>({...p,updated_at:now})),{onConflict:'sku'});if(e1.error)throw e1.error;
+  let e1=await sb.from('neoba_products').upsert(prods.map(p=>({...p,updated_at:now})),{onConflict:'sku'});
+  if(e1.error&&/ship_est/.test(e1.error.message||'')){toast('⚠️ Chưa chạy neoba-schema-v3.sql — import không kèm Ship Est','var(--amber)');e1=await sb.from('neoba_products').upsert(prods.map(({ship_est,...p})=>({...p,updated_at:now})),{onConflict:'sku'});}
+  if(e1.error)throw e1.error;
   if(adds.length){const e2=await sb.from('neoba_addons').upsert(adds.map(a=>({...a,updated_at:now})),{onConflict:'code'});if(e2.error)throw e2.error;}
   await loadNeoba();renderNbCatalog();
 }
@@ -3882,7 +3981,7 @@ async function submitNeobaCatalog(input){
     toast('✅ Đã gửi — chờ Maison duyệt','var(--green)');
   }catch(e){console.error(e);toast('Lỗi gửi: '+(e.message||e)+' (đã chạy neoba-schema-v2.sql chưa?)','var(--red)');}
 }
-const SUB_FIELDS=['category','name','base_colors','leather_colors','features','moq','lead_days','warranty','certs','voltage','origin','status'];
+const SUB_FIELDS=['category','name','base_colors','leather_colors','features','moq','lead_days','warranty','certs','voltage','origin','status','ship_est'];
 function diffCatalog(newList,oldList,key){
   const old=new Map(oldList.map(x=>[x[key],x])),rows=[];let same=0;
   newList.forEach(n=>{
@@ -4329,6 +4428,7 @@ function chatAboutOrder(id){
 function openOrderFromChat(id){
   const o=allOrders.find(x=>String(x.id)===String(id));
   if(!o){toast('Không có quyền xem / không tìm thấy đơn','var(--amber)');return;}
+  if(currentTemplate()==='resale'){openNbOrder(id);return;}
   _currentFilteredList=allOrders.slice();openOrderView(id);
 }
 function resolveToken(tok){
@@ -4538,6 +4638,7 @@ function applyNav(){
       &&(!el.classList.contains('hide-nbo')||!isNeobaOnlyUser());
     el.style.display=ok?'':'none';
   });
+  document.querySelectorAll('#sidebar-nav .nl').forEach(x=>{x.textContent=t==='resale'?x.dataset.en:x.dataset.vi;});
 }
 function fillVendorSelects(){
   const codes=currentWs==='kct'?allVendorCodes():(workspaces.find(w=>w.id===currentWs)?.vendor_codes||[]);
@@ -4569,6 +4670,7 @@ async function enterWorkspace(id){
   allPhotos=[];allFiles=[];
   await Promise.all([loadPhotos(),loadFiles(),loadNeoba()]);
   fillVendorSelects();applyNav();
+  if(currentTemplate()==='resale')nbAssignPos();
   document.getElementById('ws-switch-btn').style.display=myWorkspaces().length>1?'':'none';
   renderDashboard();renderOrders();populateMonthFilter();
   nav('dashboard');
@@ -4688,6 +4790,378 @@ async function toggleWs(id){
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
   await loadWorkspaces();renderVendorsAdmin();
 }
+
+// ══════════════════════════════════════════════════════════════════════════
+// NEOBA WORKSPACE (Phase 2) — giao diện tiếng Anh: Dashboard / Orders / Products
+// ══════════════════════════════════════════════════════════════════════════
+const NB_STATUSES=['Confirmed','On Hold','In Production','Ready to ship','Shipped','Delivered','Done','Cancelled'];
+const NB_VENDOR_SET=['In Production','Ready to ship','Shipped'];            // NeoBa tự đặt; còn lại do Maison
+const NB_LEGACY={'Confirmed':'pending','On Hold':'pending','In Production':'production','Ready to ship':'production','Shipped':'shipped','Delivered':'delivered','Done':'completed','Cancelled':'cancelled'};
+const NB_FROM_LEGACY={pending:'Confirmed',production:'In Production',shipped:'Shipped',delivered:'Delivered',completed:'Done',cancelled:'Cancelled'};
+const NB_STATUS_COLOR={'Confirmed':'#F5A623','On Hold':'#F07070','In Production':'#6EB3F7','Ready to ship':'#9B8CFF','Shipped':'#52D49A','Delivered':'#C9A84C','Done':'#52D49A','Cancelled':'#8B8B96'};
+const NB_CATS=['Pedicure Spa','Furniture','Massage Chair','Manicure Chair','Padset','Headspa','Parts & Accessories'];
+const NB_PAY=['Unpaid','Deposit Paid','Paid in full'];
+const NB_PAY_COLOR={'Unpaid':'#F07070','Deposit Paid':'#F5A623','Paid in full':'#52D49A'};
+const nbStatusOf=o=>o.neoba_status||NB_FROM_LEGACY[o.status]||'Confirmed';
+const nbPill=(t,c)=>`<span class="nb-pill" style="background:${c}22;color:${c};">${escH(t)}</span>`;
+const nbResale=()=>allOrders.filter(isResale);
+const nbDate=d=>{if(!d)return'—';const x=new Date(String(d).length<=10?d+'T00:00:00':d);return isNaN(x)?escH(d):x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});};
+function nbPay(o){
+  if(o.neoba_pay_override)return{label:o.neoba_pay_override,manual:true};
+  const pay=num(o.neoba_payable),paid=paidOf(o);
+  return{label:paid<=0.005?'Unpaid':(pay>0&&paid>=pay-0.005?'Paid in full':'Deposit Paid'),manual:false};
+}
+const nbPayPill=o=>{const p=nbPay(o);return nbPill(p.label+(p.manual?' (manual)':''),NB_PAY_COLOR[p.label]);};
+function nbOrderCats(o){
+  return[...new Set((o.neoba_lines||[]).map(l=>neobaProducts.find(p=>p.sku===l.sku)?.category).filter(Boolean))];
+}
+function nbSetOptions(sel,first,list,cur){
+  const el=document.getElementById(sel);if(!el)return;const v=cur??el.value;
+  el.innerHTML=`<option value="">${first}</option>`+list.map(x=>`<option>${escH(x)}</option>`).join('');
+  if(list.includes(v))el.value=v;
+}
+const nbCatList=()=>[...new Set([...NB_CATS,...neobaProducts.map(p=>p.category).filter(Boolean)])];
+
+// ── PO number (Portal-only, không ảnh hưởng đồng bộ CRM): PO-YYYY-NNN ──
+async function nbEnsurePo(o){
+  if(o.neoba_po_no)return;
+  const yr=String(o.order_date||new Date().toISOString()).slice(0,4);
+  for(let attempt=0;attempt<3;attempt++){
+    const re=new RegExp('^PO-'+yr+'-(\\d+)$');
+    const mx=Math.max(0,...allOrdersRaw.map(x=>{const m=re.exec(x.neoba_po_no||'');return m?parseInt(m[1]):0;}));
+    const no=`PO-${yr}-${String(mx+1+attempt).padStart(3,'0')}`;
+    const{error}=await sb.from('vendor_orders').update({neoba_po_no:no}).eq('id',o.id);
+    if(!error){o.neoba_po_no=no;const r=allOrdersRaw.find(x=>x.id===o.id);if(r)r.neoba_po_no=no;return;}
+    if(!/duplicate|unique|23505/i.test(error.message||error.code||''))break;
+  }
+}
+async function nbAssignPos(){
+  const miss=nbResale().filter(o=>!o.neoba_po_no).sort((a,b)=>String(a.order_date).localeCompare(String(b.order_date)));
+  for(const o of miss)await nbEnsurePo(o);
+  if(miss.length&&document.getElementById('view-nbo')?.classList.contains('active'))renderNbOrders();
+}
+
+// ── Dashboard ──
+function nbDashHook(){
+  const v=document.getElementById('view-dashboard');if(!v)return false;
+  const on=currentTemplate()==='resale';
+  v.classList.toggle('nbmode',on);
+  if(on)renderNbDash();
+  return on;
+}
+function renderNbDash(){
+  const v=document.getElementById('view-dashboard');
+  let el=document.getElementById('nb-dash');
+  if(!el){el=document.createElement('div');el.id='nb-dash';v.appendChild(el);}
+  const act=nbResale().filter(o=>nbStatusOf(o)!=='Cancelled');
+  const cnt=s=>act.filter(o=>nbStatusOf(o)===s).length;
+  const pay=act.reduce((s,o)=>s+num(o.neoba_payable),0),paid=act.reduce((s,o)=>s+paidOf(o),0);
+  const k=(l,val,sub,c,go)=>`<div class="kpi" onclick="${go||''}"><div class="kpi-label">${l}</div><div class="kpi-val"${c?` style="color:${c}"`:''}>${val}</div><div class="kpi-sub">${sub||''}</div></div>`;
+  const flt=s=>`nav('nbo');document.getElementById('nbo-status').value='${s}';renderNbOrders()`;
+  const recent=nbResale().slice(0,8);
+  el.innerHTML=`<div class="page-title">Dashboard</div><div class="page-sub">Overview of purchase orders and payments</div>
+    <div class="kpi-grid">
+      ${k('Active orders',act.length,'excluding cancelled','',"nav('nbo')")}
+      ${k('In Production',cnt('In Production'),'orders','var(--blue)',flt('In Production'))}
+      ${k('Ready to ship',cnt('Ready to ship'),'orders','#9B8CFF',flt('Ready to ship'))}
+      ${k('Shipped',cnt('Shipped'),'orders','var(--green)',flt('Shipped'))}
+      ${k('On Hold',cnt('On Hold'),'orders','var(--red)',flt('On Hold'))}
+      ${k('Total payable',fmtUSD(pay),'all active POs','var(--gold)')}
+      ${k('Paid',fmtUSD(paid),'received','var(--green)')}
+      ${k('Balance',fmtUSD(Math.max(0,pay-paid)),'outstanding','var(--amber)')}
+      ${isAdm()?k('Price Gap (Maison)',fmtUSD(act.reduce((s,o)=>s+priceGapOf(o),0)),'admin only','var(--gold)'):''}
+    </div>
+    <div class="card"><div class="card-header"><span class="card-title">Latest orders</span></div>
+      <div class="tw"><table><thead><tr><th>INV</th><th>PO Number</th><th>Salon</th><th class="num">Total</th><th>Payment</th><th>Order Status</th></tr></thead><tbody>
+      ${recent.map(o=>`<tr style="cursor:pointer;" onclick="openNbOrder('${o.id}')"><td class="bold">${escH(o.invoice_no)}</td><td>${escH(o.neoba_po_no||'—')}</td><td>${escH(o.business_name)}</td>
+        <td class="num">${fmtUSD(o.neoba_payable)}</td><td>${nbPayPill(o)}</td><td>${nbPill(nbStatusOf(o),NB_STATUS_COLOR[nbStatusOf(o)])}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-state">No orders yet</td></tr>'}
+      </tbody></table></div></div>`;
+}
+
+// ── Orders list ──
+function renderNbOrders(){
+  nbSetOptions('nbo-status','All order statuses',NB_STATUSES);
+  nbSetOptions('nbo-cat','All product categories',nbCatList());
+  nbSetOptions('nbo-pay','All payment statuses',NB_PAY);
+  const q=(document.getElementById('nbo-q').value||'').toLowerCase(),fs=document.getElementById('nbo-status').value,
+    fc=document.getElementById('nbo-cat').value,fp=document.getElementById('nbo-pay').value;
+  const list=nbResale().filter(o=>(!fs||nbStatusOf(o)===fs)&&(!fp||nbPay(o).label===fp)&&(!fc||nbOrderCats(o).includes(fc))
+    &&(!q||[o.invoice_no,o.neoba_po_no,o.customer_name,o.business_name,o.tracking_number].some(x=>(x||'').toLowerCase().includes(q))));
+  document.getElementById('nbo-body').innerHTML=list.map(o=>`<tr style="cursor:pointer;" onclick="openNbOrder('${o.id}')">
+    <td class="bold">${escH(o.invoice_no)}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escH(o.neoba_po_no||'—')}</td>
+    <td>${escH(o.customer_name)}</td><td>${escH(o.business_name)}</td><td class="num" style="color:var(--gold);">${fmtUSD(o.neoba_payable)}</td>
+    <td>${nbPayPill(o)}</td><td>${nbPill(nbStatusOf(o),NB_STATUS_COLOR[nbStatusOf(o)])}</td><td>${nbDate(o.neoba_est_ship)}</td>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escH(o.tracking_number||'—')}</td></tr>`).join('')
+    ||'<tr><td colspan="9" class="empty-state">No orders match</td></tr>';
+  document.getElementById('nbo-admin-tools').innerHTML=isAdm()
+    ?`<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${portalSettings.neoba_show_phone===true?'checked':''} onchange="nbTogglePhone(this.checked)"> Show customer phone to NeoBa</label>`:'';
+}
+async function nbTogglePhone(on){
+  const{error}=await sb.from('portal_settings').upsert([{key:'neoba_show_phone',value:on,updated_at:new Date().toISOString()}],{onConflict:'key'});
+  if(error){toast('Error: '+error.message,'var(--red)');return;}
+  portalSettings.neoba_show_phone=on;toast(on?'Customer phone is now visible to NeoBa':'Customer phone hidden from NeoBa','var(--green)');
+}
+
+// ── Products ──
+const nbImgs=p=>{const a=Array.isArray(p.images)?p.images.filter(Boolean):[];return a.length?a:(p.image_url?[p.image_url]:[]);};
+function renderNbProducts(){
+  nbSetOptions('nbp-cat','All categories',nbCatList());
+  const q=(document.getElementById('nbp-q').value||'').toLowerCase(),fc=document.getElementById('nbp-cat').value;
+  const list=neobaProducts.filter(p=>p.status!=='Discontinued'&&(!fc||p.category===fc)&&(!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q))));
+  document.getElementById('nbp-count').textContent=`${list.length} products`;
+  document.getElementById('nbp-grid').innerHTML=list.map(p=>{const im=nbImgs(p)[0];
+    return`<div class="nbp-card" data-sku="${escH(p.sku)}" onclick="openNbProduct(this.dataset.sku)">
+      <div class="nbp-img"${im?` style="background-image:url('${escH(im)}')"`:''}>${im?'':'🖼️'}</div>
+      <div class="nbp-info"><div class="nbp-sku">${escH(p.sku)}</div><div class="nbp-name">${escH(p.name)}</div>
+      <div class="nbp-cat">${escH(p.category||'—')}</div><div class="nbp-cost">${fmtUSD(p.cost_excl)}</div></div></div>`;}).join('')
+    ||'<div class="empty-state" style="grid-column:1/-1;">No products yet — import the catalog under Billing &amp; Catalog</div>';
+}
+let _nbpSku=null,_nbpIdx=0;
+function openNbProduct(sku){
+  const p=neobaProducts.find(x=>(x.sku||'').toLowerCase()===String(sku).toLowerCase());
+  if(!p){toast('Product not found: '+sku,'var(--amber)');return;}
+  _nbpSku=p.sku;_nbpIdx=0;renderNbProduct();
+  document.getElementById('nbp-chat').onclick=()=>{closeModal('m-nbp');chatPrefill('@'+p.sku+' ');};
+  document.getElementById('nbp-chat').style.display=hasNeobaAccess()?'':'none';
+  openModal('m-nbp');
+}
+function renderNbProduct(){
+  const p=neobaProducts.find(x=>x.sku===_nbpSku);if(!p)return;
+  const imgs=nbImgs(p),own=Array.isArray(p.images)&&p.images.length,ads=neobaAddons.filter(a=>a.sku===p.sku&&a.status!=='Discontinued');
+  if(_nbpIdx>=imgs.length)_nbpIdx=0;
+  const canUp=hasNeobaAccess();
+  const colors=[p.base_colors&&('Body: '+p.base_colors),p.leather_colors&&('Upholstery: '+p.leather_colors)].filter(Boolean);
+  document.getElementById('nbp-title').textContent=`${p.sku} — ${p.name||''}`;
+  const row=(k,v)=>`<div class="nbm-row"><div class="k">${k}</div><div>${v||'—'}</div></div>`;
+  document.getElementById('nbp-body').innerHTML=`<div class="nbm-grid">
+    <div><div class="nbg-main"${imgs[_nbpIdx]?` style="background-image:url('${escH(imgs[_nbpIdx])}');cursor:zoom-in;" onclick="openLightbox(this.dataset.u)" data-u="${escH(imgs[_nbpIdx])}"`:''}>${imgs[_nbpIdx]?'':'🖼️'}</div>
+      <div class="nbg-th">${imgs.map((u,i)=>`<div class="t${i===_nbpIdx?' on':''}" style="background-image:url('${escH(u)}')" onclick="_nbpIdx=${i};renderNbProduct()">${own&&canUp?`<b onclick="event.stopPropagation();nbpDelImg(${i})">✕</b>`:''}</div>`).join('')}
+      ${canUp?`<label class="nbg-up" title="Upload photos (up to 5 recommended)">+<input type="file" accept="image/*" multiple style="display:none" onchange="nbpUpload(this)"></label>`:''}</div>
+      ${canUp?'<div class="nbm-hint">Photos are compressed automatically before upload.</div>':''}</div>
+    <div class="nbm-rows">
+      ${row('SKU',`<b>${escH(p.sku)}</b>`)}${row('Product Category',escH(p.category))}${row('Product Name',escH(p.name))}
+      ${row('Price Cost',`<b style="color:var(--gold);">${fmtUSD(p.cost_excl)}</b><div class="nbm-hint">excl. VAT${p.effective_date?' · effective '+nbDate(p.effective_date):''}</div>`)}
+      ${row('Color',colors.map(escH).join('<br>'))}
+      ${row('Add-ons',ads.length?ads.map(a=>`<div style="display:flex;justify-content:space-between;gap:10px;"><span>${escH(a.name)} <small style="color:var(--text3);">${escH(a.code)}</small></span><span style="color:var(--gold);">+${fmtUSD(a.cost_excl)}</span></div>`).join(''):'')}
+      ${row('Ship Est',p.ship_est!=null?fmtUSD(p.ship_est)+'<div class="nbm-hint">estimated shipping cost</div>':'')}
+      ${row('Weight',p.weight_lbs?escH(p.weight_lbs)+' lbs':'')}
+      ${row('Production lead time',p.lead_days?escH(p.lead_days)+' days':'')}
+      ${row('Warranty Time',escH(p.warranty))}
+    </div></div>`;
+}
+async function nbCompress(file,max=1400,q=.82){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('compress failed')),'image/jpeg',q);};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Cannot read image'));};img.src=u;});
+}
+async function nbpUpload(input){
+  const p=neobaProducts.find(x=>x.sku===_nbpSku);if(!p)return;
+  const files=[...input.files];input.value='';if(!files.length)return;
+  const cur=Array.isArray(p.images)?p.images.slice():[];
+  if(cur.length+files.length>8&&!confirm('This product will have more than 8 photos. Continue?'))return;
+  toast('Uploading…','var(--text2)');
+  try{
+    for(const f of files){
+      const blob=await nbCompress(f),path=`${p.sku.replace(/[^\w.-]/g,'_')}/${Date.now()}_${Math.random().toString(36).slice(2,6)}.jpg`;
+      const{error}=await sb.storage.from('neoba-products').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+      if(error)throw error;
+      cur.push(sb.storage.from('neoba-products').getPublicUrl(path).data.publicUrl);
+    }
+    const{error}=await sb.from('neoba_products').update({images:cur}).eq('sku',p.sku);if(error)throw error;
+    p.images=cur;_nbpIdx=cur.length-1;renderNbProduct();renderNbProducts();toast('✅ Photos uploaded','var(--green)');
+  }catch(e){console.error(e);toast('Upload error: '+(e.message||e)+' (did you run neoba-schema-v3.sql?)','var(--red)');}
+}
+async function nbpDelImg(i){
+  const p=neobaProducts.find(x=>x.sku===_nbpSku);if(!p||!confirm('Remove this photo?'))return;
+  const cur=(p.images||[]).slice(),[url]=cur.splice(i,1);
+  const{error}=await sb.from('neoba_products').update({images:cur}).eq('sku',p.sku);
+  if(error){toast('Error: '+error.message,'var(--red)');return;}
+  const m='/neoba-products/',k=(url||'').indexOf(m);if(k>=0)sb.storage.from('neoba-products').remove([decodeURIComponent(url.slice(k+m.length))]);
+  p.images=cur;_nbpIdx=0;renderNbProduct();renderNbProducts();
+}
+
+// ── Order modal ──
+let _nboId=null;const _nbInv={};
+async function nbLoadInvoice(o){
+  if(!o.crm_order_id)return null;
+  if(_nbInv[o.crm_order_id])return _nbInv[o.crm_order_id];
+  try{
+    const r=await fetch(`${CRM_URL}/rest/v1/invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`,{headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'}});
+    const a=r.ok?await r.json():[];return _nbInv[o.crm_order_id]=Array.isArray(a)?a:[];
+  }catch(e){console.warn('nbLoadInvoice',e);return null;}
+}
+function nbInvoiceHtml(o,items){
+  const skip=['id','invoice_id','product_name','qty','image_url','unit_price','amount','price','cost','is_gift','is_shipping','created_at','vendor','sort','position','discount','subtotal','total','commission','cost_price','sku','product_id','updated_at'];
+  const extra=i=>Object.entries(i).filter(([k,v])=>v!==null&&v!==''&&typeof v!=='object'&&!skip.includes(k)&&!/price|cost|amount|margin|commission|total|discount|_id$/i.test(k)&&typeof v!=='boolean')
+    .map(([k,v])=>`${escH(k.replace(/_/g,' '))}: ${escH(v)}`).join(' · ');
+  let rows;
+  if(items&&items.length)rows=items.filter(i=>!i.is_gift&&!i.is_shipping).map(i=>({img:i.image_url,name:i.product_name,qty:i.qty||1,sub:extra(i)}));
+  else rows=(o.neoba_lines||[]).map(l=>({img:nbImgs(neobaProducts.find(p=>p.sku===l.sku)||{})[0],name:l.name||l.sku,qty:l.qty,sub:[l.color,(l.addons||[]).map(a=>a.name).join(', ')].filter(Boolean).map(escH).join(' · ')}));
+  const warr=[...new Set((o.neoba_lines||[]).map(l=>neobaProducts.find(p=>p.sku===l.sku)?.warranty).filter(Boolean))];
+  return(rows.length?rows.map(r=>`<div class="nbi-item">${r.img?`<img src="${escH(r.img)}" onerror="this.style.display='none'">`:''}<div class="n">${escH(r.name)}${r.sub?`<small>${r.sub}</small>`:''}</div><div class="q">× ${escH(r.qty)}</div></div>`).join(''):'<div style="color:var(--text3);font-size:12px;">No line items available</div>')
+    +(warr.length?`<div class="nbm-hint" style="margin-top:8px;">Warranty: ${warr.map(escH).join(' / ')}</div>`:'');
+}
+async function openNbOrder(id){
+  const o=allOrders.find(x=>String(x.id)===String(id));
+  if(!o){toast('Order not found or no access','var(--amber)');return;}
+  _nboId=o.id;
+  await nbEnsurePo(o);
+  nbRenderOrder(o,null);openModal('m-nbo');
+  const items=await nbLoadInvoice(o);
+  if(_nboId===o.id&&items)document.getElementById('nbo-inv').innerHTML=nbInvoiceHtml(o,items);
+}
+function nbCanSet(st,cur){return isAdm()||NB_VENDOR_SET.includes(st);}
+function nbRenderOrder(o,items){
+  const st=nbStatusOf(o),pay=nbPay(o),adm=isAdm();
+  const vendorLocked=!adm&&['Delivered','Done','Cancelled'].includes(st);
+  const carriers=[...new Set(nbResale().map(x=>x.neoba_carrier).filter(Boolean))];
+  const showPhone=adm||portalSettings.neoba_show_phone===true;
+  const photos=allPhotos.filter(p=>String(p.order_id)===String(o.id)&&!(p.caption||'').startsWith('payment:')).slice().sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  document.getElementById('nbo-title').innerHTML=`${escH(o.invoice_no)} <span style="font-size:14px;color:var(--text3);">· ${escH(o.neoba_po_no||'PO pending')}</span>`;
+  document.getElementById('nbo-head-tools').innerHTML=adm?`<button class="btn btn-ghost btn-sm" onclick="closeModal('m-nbo');_currentFilteredList=allOrders.slice();openOrderView('${o.id}')">Maison view</button>`:'';
+  document.getElementById('nbo-chat').onclick=()=>{closeModal('m-nbo');chatPrefill('#'+o.invoice_no+' ');};
+  document.getElementById('nbo-chat').style.display=hasNeobaAccess()?'':'none';
+  const row=(k,v,hint)=>`<div class="nbm-row"><div class="k">${k}</div><div>${v||'—'}${hint?`<div class="nbm-hint">${hint}</div>`:''}</div></div>`;
+  const inp=(id,type,val,fn,dis)=>`<input type="${type}" id="${id}" value="${escH(val||'')}" ${dis?'disabled':''} onchange="${fn}">`;
+  document.getElementById('nbo-mbody').innerHTML=`<div class="nbm-grid">
+    <div>
+      <div class="nbm-sec">Invoice ${escH(o.invoice_no)} · synced from CRM</div>
+      <div id="nbo-inv">${nbInvoiceHtml(o,items&&items.length?items:(o.crm_order_id&&_nbInv[o.crm_order_id])||null)}</div>
+      <div class="nbm-hint" style="margin-top:6px;">Order date ${nbDate(o.order_date)} · prices are hidden on this view</div>
+    </div>
+    <div class="nbm-rows">
+      ${row('PO Number',`<b style="font-family:'JetBrains Mono',monospace;">${escH(o.neoba_po_no||'—')}</b>`)}
+      ${row('Customer Name',escH(o.customer_name))}${row('Salon Name',escH(o.business_name))}
+      ${row('Address',escH([o.address,o.state].filter(Boolean).join(', ')))}
+      ${showPhone?row('Phone',escH([o.phone_bus,o.phone_cell].filter(Boolean).join(' / ')),adm&&portalSettings.neoba_show_phone!==true?'Hidden from NeoBa (toggle on Orders page)':''):''}
+      ${row('Total Amount',`<b style="color:var(--gold);font-size:15px;">${fmtUSD(o.neoba_payable)}</b>`,`Paid ${fmtUSD(paidOf(o))} · Balance ${fmtUSD(Math.max(0,num(o.neoba_payable)-paidOf(o)))}`)}
+      ${row('Payment Status',nbPayPill(o)+(adm?`<div style="display:flex;gap:6px;margin-top:8px;"><select id="nbo-payov" style="flex:0 0 130px;"><option value="">Auto</option>${NB_PAY.map(x=>`<option${o.neoba_pay_override===x?' selected':''}>${x}</option>`).join('')}</select><input type="text" id="nbo-payrs" placeholder="Reason (required for manual)" value="${escH(o.neoba_pay_override_reason||'')}"><button class="btn btn-gold btn-sm" onclick="nboSavePay()">Save</button></div>`:(pay.manual&&o.neoba_pay_override_reason?`<div class="nbm-hint">${escH(o.neoba_pay_override_reason)}</div>`:'')))}
+      ${row('Order Status',`<select id="nbo-status-sel" ${vendorLocked?'disabled':''} onchange="nboSetStatus(this.value)">${NB_STATUSES.map(s=>`<option${s===st?' selected':''}${(!nbCanSet(s)&&s!==st)?' disabled':''}>${s}</option>`).join('')}</select>`,adm?'':'You can set: In Production · Ready to ship · Shipped. Other statuses are set by Maison.')}
+      ${row('Est Ship Date',inp('nbo-est','date',o.neoba_est_ship,"nboSaveFields({neoba_est_ship:this.value||null})",vendorLocked))}
+      ${row('Actual Ship Date',inp('nbo-act','date',o.neoba_actual_ship,"nboSaveFields({neoba_actual_ship:this.value||null})",vendorLocked))}
+      ${row('Tracking Number',`<div style="display:flex;gap:6px;"><input type="text" id="nbo-trk" value="${escH(o.tracking_number||'')}" ${vendorLocked?'disabled':''}><button class="btn btn-ghost btn-sm" onclick="nboSaveTracking()" ${vendorLocked?'disabled':''}>Save</button></div>`,o.tracking_number?`<a href="https://t.17track.net/en#nums=${encodeURIComponent(o.tracking_number)}" target="_blank" rel="noopener" style="color:var(--blue);">Track shipment ↗</a>`:'')}
+      ${row('Carrier',`<input type="text" id="nbo-car" list="nbo-carriers" value="${escH(o.neoba_carrier||'')}" placeholder="Type to add or pick" ${vendorLocked?'disabled':''} onchange="nboSaveFields({neoba_carrier:this.value.trim()||null})"><datalist id="nbo-carriers">${carriers.map(c=>`<option value="${escH(c)}">`).join('')}</datalist>`,'New carriers are added to the list automatically')}
+      ${row('Note',`<textarea id="nbo-note" rows="3" placeholder="Visible to both Maison and NeoBa">${escH(o.neoba_note||'')}</textarea><button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="nboSaveFields({neoba_note:document.getElementById('nbo-note').value.trim()||null})">Save note</button>`)}
+      ${adm?row('Internal note',`<textarea id="nbo-inote" rows="2" placeholder="Maison only — NeoBa cannot see this">${escH(o.neoba_note_internal||'')}</textarea><button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="nboSaveFields({neoba_note_internal:document.getElementById('nbo-inote').value.trim()||null})">Save internal note</button>`,'🔒 Hidden from NeoBa'):''}
+    </div></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div class="nbm-sec" style="margin:0;">Production progress</div>
+      ${hasNeobaAccess()&&!vendorLocked?`<label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload photos<input type="file" accept="image/*" multiple style="display:none" onchange="nboUpload(this)"></label>`:''}</div>
+    ${nbCarouselHtml(photos)}`;
+  nbCarInit(photos);
+}
+
+// ── Order actions ──
+async function nboSaveFields(patch,quiet){
+  const o=allOrders.find(x=>x.id===_nboId);if(!o)return false;
+  const{error}=await sb.from('vendor_orders').update(patch).eq('id',o.id);
+  if(error){toast('Error: '+error.message+' (run neoba-schema-v3.sql?)','var(--red)');return false;}
+  Object.assign(o,patch);const r=allOrdersRaw.find(x=>x.id===o.id);if(r)Object.assign(r,patch);
+  if(!quiet)toast('✅ Saved','var(--green)');
+  renderNbOrders();
+  return true;
+}
+async function nbNotify(o,msg){
+  await sb.from('notifications').insert({type:'status',order_id:parseInt(o.id),message:msg,created_by:currentUser.id,is_read:false,audience:isAdm()?'neoba':'admin'}).then(r=>{if(r.error)console.warn('notify:',r.error.message);});
+}
+async function nboSetStatus(val){
+  const o=allOrders.find(x=>x.id===_nboId);if(!o||val===nbStatusOf(o))return;
+  if(!isAdm()&&!NB_VENDOR_SET.includes(val)){toast('Only Maison can set this status','var(--amber)');nbRenderOrder(o);return;}
+  if(val==='Cancelled'&&!confirm('Cancel this order?')){nbRenderOrder(o);return;}
+  const patch={neoba_status:val,status:NB_LEGACY[val]};
+  if(val==='Shipped'&&!o.neoba_actual_ship)patch.neoba_actual_ship=new Date().toISOString().slice(0,10);
+  if(await nboSaveFields(patch,true)){
+    await nbNotify(o,`${currentProfile?.full_name||'User'} set order ${o.invoice_no} to "${val}"`);
+    toast('✅ Status: '+val,'var(--green)');renderNbDash();nbRenderOrder(o);
+  }
+}
+async function nboSavePay(){
+  const o=allOrders.find(x=>x.id===_nboId);if(!o||!isAdm())return;
+  const v=document.getElementById('nbo-payov').value,rs=document.getElementById('nbo-payrs').value.trim();
+  if(v&&!rs){toast('Please enter a reason for the manual payment status','var(--amber)');return;}
+  if(await nboSaveFields({neoba_pay_override:v||null,neoba_pay_override_reason:v?rs:null},true)){toast(v?'✅ Manual status saved':'✅ Back to automatic','var(--green)');nbRenderOrder(o);}
+}
+async function nboSaveTracking(){
+  const o=allOrders.find(x=>x.id===_nboId);if(!o)return;
+  const t=document.getElementById('nbo-trk').value.trim();if(!t){toast('Enter a tracking number','var(--amber)');return;}
+  const patch={tracking_number:t,tracking_updated_at:new Date().toISOString()};
+  if(['Confirmed','In Production','Ready to ship'].includes(nbStatusOf(o))){patch.neoba_status='Shipped';patch.status='shipped';if(!o.neoba_actual_ship)patch.neoba_actual_ship=new Date().toISOString().slice(0,10);}
+  if(!await nboSaveFields(patch,true))return;
+  let sync='';
+  if(o.crm_order_id){try{const r=await fetch(`${CRM_URL}/rest/v1/invoices?id=eq.${o.crm_order_id}`,{method:'PATCH',headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({tracking_number:t})});if(!r.ok)throw new Error(r.status);sync=' & synced to CRM';}catch(e){sync=' (⚠️ CRM sync failed)';}}
+  await nbNotify(o,`${currentProfile?.full_name||'User'} updated tracking for ${o.invoice_no}: ${t}`);
+  toast('✅ Tracking saved'+sync,sync.includes('⚠️')?'var(--amber)':'var(--green)');nbRenderOrder(o);renderNbDash();
+}
+async function nboUpload(input){
+  const o=allOrders.find(x=>x.id===_nboId);if(!o)return;
+  const files=[...input.files];input.value='';if(!files.length)return;
+  toast('Uploading…','var(--text2)');let n=0;
+  for(const f of files){
+    try{
+      const blob=await nbCompress(f,1600,.85),path=`${o.id}/progress/${Date.now()}_${Math.random().toString(36).slice(2,6)}.jpg`;
+      const{error}=await sb.storage.from('order-photos').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;
+      const url=sb.storage.from('order-photos').getPublicUrl(path).data.publicUrl;
+      const{data,error:e2}=await sb.from('order_photos').insert({order_id:o.id,storage_url:url,caption:'progress',uploaded_by:currentUser.id}).select().single();if(e2)throw e2;
+      allPhotos.push(data||{order_id:o.id,storage_url:url,caption:'progress',created_at:new Date().toISOString()});n++;
+    }catch(e){console.error(e);toast('Upload error: '+(e.message||e),'var(--red)');}
+  }
+  if(n){await nbNotify(o,`${currentProfile?.full_name||'User'} uploaded ${n} progress photo(s) for ${o.invoice_no}`);toast(`✅ ${n} photo(s) uploaded`,'var(--green)');}
+  nbRenderOrder(o);
+}
+async function nboDelPhoto(pid){
+  const p=allPhotos.find(x=>String(x.id)===String(pid));if(!p||!confirm('Delete this photo?'))return;
+  const m='/order-photos/',k=p.storage_url.indexOf(m);
+  if(k>=0)await sb.storage.from('order-photos').remove([decodeURIComponent(p.storage_url.slice(k+m.length))]);
+  const{error}=await sb.from('order_photos').delete().eq('id',pid);if(error){toast('Error: '+error.message,'var(--red)');return;}
+  allPhotos=allPhotos.filter(x=>String(x.id)!==String(pid));
+  const o=allOrders.find(x=>x.id===_nboId);if(o)nbRenderOrder(o);
+}
+
+// ── Curved carousel ──
+let _car={i:0,n:0,photos:[]};
+function nbCarouselHtml(photos){
+  if(!photos.length)return'<div class="ccar-empty">No progress photos yet</div>';
+  return`<div class="ccar" id="ccar">${photos.map((p,i)=>`<div class="ccar-card" data-i="${i}" style="background-image:url('${escH(p.storage_url)}')">
+      <div class="ccar-cap"><b>Photo ${i+1} of ${photos.length}</b>${nbDate(p.created_at)}</div></div>`).join('')}</div>
+    <div class="ccar-nav"><button class="btn btn-ghost btn-sm" onclick="nbCarGo(-1)">‹</button>
+      ${photos.map((_,i)=>`<span class="ccar-dot" data-d="${i}" onclick="nbCarSet(${i})"></span>`).join('')}
+      <button class="btn btn-ghost btn-sm" onclick="nbCarGo(1)">›</button>
+      ${photos[0]?'<button class="btn btn-ghost btn-sm" style="margin-left:10px;color:var(--red);" onclick="nboDelPhoto(_car.photos[_car.i].id)" id="ccar-del">Delete</button>':''}</div>`;
+}
+function nbCarInit(photos){
+  _car={i:Math.max(0,photos.length-1),n:photos.length,photos};
+  const el=document.getElementById('ccar');if(!el)return;
+  el.querySelectorAll('.ccar-card').forEach(c=>c.addEventListener('click',()=>{const i=+c.dataset.i;if(i===_car.i)openLightbox(photos[i].storage_url);else nbCarSet(i);}));
+  let x0=null;
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;});
+  el.addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>40)nbCarGo(d<0?1:-1);});
+  nbCarLayout();
+}
+function nbCarGo(d){nbCarSet(Math.min(_car.n-1,Math.max(0,_car.i+d)));}
+function nbCarSet(i){_car.i=i;nbCarLayout();}
+function nbCarLayout(){
+  const el=document.getElementById('ccar');if(!el)return;
+  const w=el.clientWidth||600,step=Math.min(150,w*.26);
+  el.querySelectorAll('.ccar-card').forEach(c=>{
+    const d=+c.dataset.i-_car.i,a=Math.abs(d);
+    c.style.transform=`translateX(${d*step}px) translateZ(${-a*140}px) rotateY(${-d*32}deg) scale(${d===0?1:.9})`;
+    c.style.zIndex=String(100-a);c.style.opacity=a>2?'0':(a===2?.55:(a===1?.8:1));
+    c.style.filter=d===0?'none':'grayscale(.9) brightness(.6)';c.style.pointerEvents=a>2?'none':'auto';
+    const cap=c.querySelector('.ccar-cap');if(cap)cap.style.opacity=d===0?1:0;
+  });
+  document.querySelectorAll('.ccar-dot').forEach(x=>x.classList.toggle('on',+x.dataset.d===_car.i));
+}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('m-nbo')?.classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+  if(e.key==='ArrowRight')nbCarGo(1);if(e.key==='ArrowLeft')nbCarGo(-1);
+});
+window.addEventListener('resize',()=>nbCarLayout());
+
+// product / order links used by chat, PO lines, Billing → English modals
+function openNeobaProduct(sku){openNbProduct(sku);}
 
 // ══ INIT ══
 (async()=>{
