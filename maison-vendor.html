@@ -282,6 +282,7 @@ th.num{text-align:right;}
 .ccar-dot.on{background:var(--gold);}
 .ccar-empty{height:150px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;border:1px dashed var(--border);border-radius:var(--r);}
 
+#sidebar-nav.nav-pending .nav-item{display:none!important;}
 /* ── MISC ── */
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
@@ -361,7 +362,7 @@ th.num{text-align:right;}
       <div class="sb-user-name" id="sb-name">—</div>
       <div class="sb-user-role" id="sb-role">—</div>
     </div>
-    <nav id="sidebar-nav">
+    <nav id="sidebar-nav" class="nav-pending">
       <div class="nav-item active" data-ws="kct,commission,resale" data-view="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
       <div class="nav-item" data-ws="resale" data-view="nbo"><span class="nav-icon">📦</span>Orders</div>
       <div class="nav-item" data-ws="resale" data-view="nbp"><span class="nav-icon">🛋️</span>Products</div>
@@ -490,6 +491,7 @@ th.num{text-align:right;}
         <input type="text" class="search-input" id="nbp-q" placeholder="🔍 Search SKU or product name…" oninput="renderNbProducts()">
         <select id="nbp-cat" onchange="renderNbProducts()"></select>
         <span id="nbp-count" style="font-size:12px;color:var(--text3);"></span>
+        <span id="nbp-admin" style="margin-left:auto;display:flex;gap:8px;"></span>
       </div>
       <div class="nbp-grid" id="nbp-grid"></div>
     </div>
@@ -975,7 +977,7 @@ th.num{text-align:right;}
   <div class="modal" style="max-width:920px;width:96vw;max-height:92vh;overflow-y:auto;">
     <div class="modal-title" id="nbp-title"></div>
     <div id="nbp-body"></div>
-    <div class="mfoot"><button class="btn btn-ghost btn-sm" id="nbp-chat">💬 Message about this product</button><button class="btn btn-ghost" onclick="closeModal('m-nbp')">Close</button></div>
+    <div class="mfoot"><button class="btn btn-ghost btn-sm" id="nbp-edit" style="margin-right:auto;display:none;">✏️ Edit product</button><button class="btn btn-ghost btn-sm" id="nbp-chat">💬 Message about this product</button><button class="btn btn-ghost" onclick="closeModal('m-nbp')">Close</button></div>
   </div>
 </div>
 
@@ -988,6 +990,19 @@ th.num{text-align:right;}
     </div>
     <div id="nbo-mbody"></div>
     <div class="mfoot"><button class="btn btn-ghost btn-sm" id="nbo-chat">💬 Message about this order</button><button class="btn btn-ghost" onclick="closeModal('m-nbo')">Close</button></div>
+  </div>
+</div>
+
+<!-- NeoBa workspace: product editor (admin) -->
+<div class="mbg" id="m-nbpe">
+  <div class="modal" style="max-width:860px;width:96vw;max-height:92vh;overflow-y:auto;">
+    <div class="modal-title" id="nbpe-title">Product</div>
+    <div id="nbpe-body"></div>
+    <div class="mfoot">
+      <button class="btn btn-ghost btn-sm" id="nbpe-del" style="margin-right:auto;color:var(--red);">Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('m-nbpe')">Cancel</button>
+      <button class="btn btn-gold" onclick="nbpeSave()">Save product</button>
+    </div>
   </div>
 </div>
 
@@ -1254,10 +1269,10 @@ async function afterLogin(){
   document.querySelectorAll('.admin-only').forEach(el=>el.style.display=prof.role==='admin'?'':'none');
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='block';
-  await loadWorkspaces();
-  await loadAll();
-  subscribeRealtime();
-  startWorkspace();
+  try{await loadWorkspaces();}catch(e){console.error('loadWorkspaces',e);}
+  try{await loadAll();}catch(e){console.error('loadAll',e);toast('Một số dữ liệu tải lỗi — xem console','var(--amber)');}
+  try{subscribeRealtime();}catch(e){console.error('realtime',e);}
+  startWorkspace();   // luôn chạy để áp menu theo quyền, kể cả khi loadAll lỗi
 }
 
 async function doLogout(){
@@ -1265,7 +1280,7 @@ async function doLogout(){
   if(realtimeSub)sb.removeChannel(realtimeSub);
   currentUser=null;currentProfile=null;currentWs=null;allOrdersRaw=[];allOrders=[];
   try{sessionStorage.removeItem('maison_ws');}catch(e){}
-  closeWheel();
+  closeWheel();document.getElementById('sidebar-nav')?.classList.add('nav-pending');
   document.getElementById('app').style.display='none';
   document.getElementById('login-screen').style.display='flex';
 }
@@ -1288,9 +1303,21 @@ async function loadAll(){
 async function loadOrders(){
   // Non-admin KHÔNG có quyền vendor nào → không thấy đơn nào (trước đây danh sách rỗng = thấy TẤT CẢ)
   if(currentProfile?.role!=='admin'&&!currentProfile?.vendor_access?.length){allOrdersRaw=[];allOrders=[];return;}
-  let q=sb.from('vendor_orders').select('*').order('order_date',{ascending:false});
-  if(currentProfile?.role!=='admin')q=q.in('vendor',currentProfile.vendor_access);
-  const{data}=await q;
+  let data;
+  if(currentProfile?.role==='admin'){
+    ({data}=await sb.from('vendor_orders').select('*').order('order_date',{ascending:false}));
+  }else{
+    const codes=currentProfile.vendor_access||[],rc=resaleCodes();
+    const rs=codes.filter(c=>rc.includes(String(c).toUpperCase())),cm=codes.filter(c=>!rs.includes(c));
+    data=[];
+    if(cm.length){const r=await sb.from('vendor_orders').select('*').in('vendor',cm);data=data.concat(r.data||[]);}
+    if(rs.length){ // vendor mua đứt: đọc view đã loại cột giá bán/hoa hồng; nếu chưa chạy SQL phase 3 thì đọc bảng như cũ
+      let r=await sb.from('neoba_orders').select('*').in('vendor',rs);
+      if(r.error){console.warn('neoba_orders chưa có (chạy neoba-phase3-rls.sql):',r.error.message);r=await sb.from('vendor_orders').select('*').in('vendor',rs);}
+      data=data.concat(r.data||[]);
+    }
+    data.sort((a,b)=>String(b.order_date||'').localeCompare(String(a.order_date||'')));
+  }
   allOrdersRaw=data||[];allOrders=wsFilterOrders(allOrdersRaw);
 }
 
@@ -3754,6 +3781,8 @@ function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 
 function nav(view){
+  const _ni=document.querySelector(`#sidebar-nav .nav-item[data-view="${view}"]`);
+  if(_ni&&getComputedStyle(_ni).display==='none')return;   // không vào view mà workspace/quyền hiện tại không cho
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('view-'+view)?.classList.add('active');
@@ -3938,6 +3967,7 @@ async function applyCatalog(prods,adds){
   if(e1.error)throw e1.error;
   if(adds.length){const e2=await sb.from('neoba_addons').upsert(adds.map(a=>({...a,updated_at:now})),{onConflict:'code'});if(e2.error)throw e2.error;}
   await loadNeoba();renderNbCatalog();
+  if(document.getElementById('nbp-grid'))renderNbProducts();
 }
 
 // ── B: NeoBa tự gửi bảng giá → Maison duyệt ──
@@ -4630,6 +4660,7 @@ function wsFilterOrders(list){
 const currentTemplate=()=>currentWs==='kct'?'kct':(workspaces.find(w=>w.id===currentWs)?.template||'commission');
 
 function applyNav(){
+  document.getElementById('sidebar-nav')?.classList.remove('nav-pending');
   const t=currentTemplate();
   document.querySelectorAll('#sidebar-nav .nav-item').forEach(el=>{
     const ok=(el.dataset.ws||'').split(',').includes(t)
@@ -4830,7 +4861,7 @@ async function nbEnsurePo(o){
     const re=new RegExp('^PO-'+yr+'-(\\d+)$');
     const mx=Math.max(0,...allOrdersRaw.map(x=>{const m=re.exec(x.neoba_po_no||'');return m?parseInt(m[1]):0;}));
     const no=`PO-${yr}-${String(mx+1+attempt).padStart(3,'0')}`;
-    const{error}=await sb.from('vendor_orders').update({neoba_po_no:no}).eq('id',o.id);
+    const{error}=await nbUpdateOrder(o.id,{neoba_po_no:no});
     if(!error){o.neoba_po_no=no;const r=allOrdersRaw.find(x=>x.id===o.id);if(r)r.neoba_po_no=no;return;}
     if(!/duplicate|unique|23505/i.test(error.message||error.code||''))break;
   }
@@ -4905,6 +4936,7 @@ async function nbTogglePhone(on){
 // ── Products ──
 const nbImgs=p=>{const a=Array.isArray(p.images)?p.images.filter(Boolean):[];return a.length?a:(p.image_url?[p.image_url]:[]);};
 function renderNbProducts(){
+  nbAdminBar();
   nbSetOptions('nbp-cat','All categories',nbCatList());
   const q=(document.getElementById('nbp-q').value||'').toLowerCase(),fc=document.getElementById('nbp-cat').value;
   const list=neobaProducts.filter(p=>p.status!=='Discontinued'&&(!fc||p.category===fc)&&(!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q))));
@@ -4923,6 +4955,7 @@ function openNbProduct(sku){
   _nbpSku=p.sku;_nbpIdx=0;renderNbProduct();
   document.getElementById('nbp-chat').onclick=()=>{closeModal('m-nbp');chatPrefill('@'+p.sku+' ');};
   document.getElementById('nbp-chat').style.display=hasNeobaAccess()?'':'none';
+  const be=document.getElementById('nbp-edit');be.style.display=isAdm()?'':'none';be.onclick=()=>openNbpEdit(p.sku);
   openModal('m-nbp');
 }
 function renderNbProduct(){
@@ -5057,7 +5090,7 @@ function nbRenderOrder(o,items){
 // ── Order actions ──
 async function nboSaveFields(patch,quiet){
   const o=allOrders.find(x=>x.id===_nboId);if(!o)return false;
-  const{error}=await sb.from('vendor_orders').update(patch).eq('id',o.id);
+  const{error}=await nbUpdateOrder(o.id,patch);
   if(error){toast('Error: '+error.message+' (run neoba-schema-v3.sql?)','var(--red)');return false;}
   Object.assign(o,patch);const r=allOrdersRaw.find(x=>x.id===o.id);if(r)Object.assign(r,patch);
   if(!quiet)toast('✅ Saved','var(--green)');
@@ -5162,6 +5195,106 @@ window.addEventListener('resize',()=>nbCarLayout());
 
 // product / order links used by chat, PO lines, Billing → English modals
 function openNeobaProduct(sku){openNbProduct(sku);}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 3 + admin product management
+// ══════════════════════════════════════════════════════════════════════════
+// Ghi đơn NeoBa: admin ghi thẳng; NeoBa đi qua hàm neoba_update_order (chỉ cột được phép, xem neoba-phase3-rls.sql)
+async function nbUpdateOrder(id,patch){
+  if(isAdm())return sb.from('vendor_orders').update(patch).eq('id',id);
+  const r=await sb.rpc('neoba_update_order',{p_id:id,p:patch});
+  if(r.error&&/Could not find the function|schema cache|does not exist/i.test(r.error.message||''))
+    return sb.from('vendor_orders').update(patch).eq('id',id);   // chưa chạy SQL phase 3 → như cũ
+  return r;
+}
+function nbAdminBar(){
+  const el=document.getElementById('nbp-admin');if(!el)return;
+  el.innerHTML=isAdm()
+    ?`<button class="btn btn-ghost btn-sm" onclick="document.getElementById('nb-import-file').click()">⬆ Import Excel</button>
+      <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`
+    :(hasNeobaAccess()?`<button class="btn btn-gold btn-sm" onclick="document.getElementById('nb-submit-file').click()">⬆ Submit price list (Excel)</button>`:'');
+}
+// ── Editor ──
+let _nbpeSku=null,_nbpeAdds=[];
+const NBPE_FIELDS=[
+  ['sku','SKU / Model code','text'],['category','Product Category','cat'],['name','Product Name','text'],['status','Status','status'],
+  ['cost_excl','Price Cost (USD, excl. VAT)','number'],['effective_date','Price effective date','date'],
+  ['base_colors','Body colors (comma separated)','text'],['leather_colors','Upholstery colors','text'],
+  ['ship_est','Ship Est (USD)','number'],['weight_lbs','Weight (lbs)','number'],['lead_days','Production lead time (days)','number'],['warranty','Warranty Time','text'],
+  ['moq','MOQ','number'],['per_pallet','Units per pallet','number'],['box_l','Box length (in)','number'],['box_w','Box width (in)','number'],['box_h','Box height (in)','number'],
+  ['certs','Certifications','text'],['voltage','Voltage','text'],['origin','Country of origin','text'],['spec_url','Spec / drawing URL','text'],['price_terms','Price terms / notes','text'],
+  ['features','Standard features','area']];
+function openNbpEdit(sku){
+  if(!isAdm())return;
+  const p=sku?neobaProducts.find(x=>x.sku===sku):null;
+  _nbpeSku=p?p.sku:null;
+  _nbpeAdds=p?neobaAddons.filter(a=>a.sku===p.sku).map(a=>({...a,_orig:a.code})):[];
+  document.getElementById('nbpe-title').textContent=p?`Edit ${p.sku}`:'New product';
+  document.getElementById('nbpe-del').style.display=p?'':'none';
+  document.getElementById('nbpe-del').onclick=()=>nbpeDelete();
+  const v=k=>escH(p?.[k]??'');
+  const field=([k,l,t])=>{
+    const ro=(k==='sku'&&p)?' disabled':'';
+    let inp;
+    if(t==='cat')inp=`<select id="nbpe-${k}"><option value=""></option>${nbCatList().map(c=>`<option${p?.category===c?' selected':''}>${escH(c)}</option>`).join('')}</select>`;
+    else if(t==='status')inp=`<select id="nbpe-${k}"><option${(p?.status||'Active')==='Active'?' selected':''}>Active</option><option${p?.status==='Discontinued'?' selected':''}>Discontinued</option></select>`;
+    else if(t==='area')inp=`<textarea id="nbpe-${k}" rows="2">${v(k)}</textarea>`;
+    else inp=`<input type="${t==='number'?'number':t==='date'?'date':'text'}" ${t==='number'?'step="any"':''} id="nbpe-${k}" value="${v(k)}"${ro}>`;
+    return`<div class="fg${t==='area'?' span2':''}"><label class="fl">${l}</label>${inp}</div>`;
+  };
+  document.getElementById('nbpe-body').innerHTML=`<div class="fgrid2">${NBPE_FIELDS.map(field).join('')}</div>
+    ${p?'<div class="nbm-hint" style="margin:-4px 0 12px;">Existing POs keep the price locked at the time they were created.</div>':''}
+    <div class="nbm-sec" style="margin-top:14px;">Add-ons</div><div id="nbpe-adds"></div>
+    <button class="btn btn-ghost btn-sm" onclick="nbpeAddRow()">+ Add-on</button>`;
+  nbpeRenderAdds();
+  openModal('m-nbpe');
+}
+function nbpeRenderAdds(){
+  document.getElementById('nbpe-adds').innerHTML=_nbpeAdds.map((a,i)=>`<div style="display:grid;grid-template-columns:110px 1fr 110px 90px 30px;gap:6px;margin-bottom:6px;">
+    <input type="text" placeholder="Code" value="${escH(a.code||'')}" ${a._orig?'disabled':''} oninput="_nbpeAdds[${i}].code=this.value.trim()">
+    <input type="text" placeholder="Name" value="${escH(a.name||'')}" oninput="_nbpeAdds[${i}].name=this.value">
+    <input type="number" step="any" placeholder="Cost (excl. VAT)" value="${a.cost_excl??''}" oninput="_nbpeAdds[${i}].cost_excl=this.value">
+    <select onchange="_nbpeAdds[${i}].status=this.value"><option${(a.status||'Active')==='Active'?' selected':''}>Active</option><option${a.status==='Discontinued'?' selected':''}>Discontinued</option></select>
+    <button class="btn btn-ghost btn-sm" style="padding:0;color:var(--red);" onclick="_nbpeAdds.splice(${i},1);nbpeRenderAdds()">✕</button></div>`).join('')
+    ||'<div style="font-size:12px;color:var(--text3);margin-bottom:8px;">No add-ons</div>';
+}
+function nbpeAddRow(){_nbpeAdds.push({code:'',name:'',cost_excl:'',status:'Active'});nbpeRenderAdds();}
+async function nbpeSave(){
+  const g=k=>document.getElementById('nbpe-'+k)?.value;
+  const sku=(_nbpeSku||g('sku')||'').trim();
+  if(!sku){toast('SKU is required','var(--amber)');return;}
+  if(!_nbpeSku&&neobaProducts.some(x=>x.sku.toLowerCase()===sku.toLowerCase())){toast('SKU already exists — edit it instead','var(--amber)');return;}
+  const nv=k=>{const x=g(k);return x===''||x==null?null:num(x);},sv=k=>{const x=(g(k)||'').trim();return x||null;};
+  const cost=nv('cost_excl');if(cost===null||cost<0){toast('Enter a valid Price Cost','var(--amber)');return;}
+  const rate=num(portalSettings.neoba_vat_rate),incl=portalSettings.neoba_price_basis==='incl';
+  const row={sku,category:sv('category'),name:sv('name'),status:g('status')||'Active',cost_excl:cost,cost_input:incl?Math.round(cost*(1+rate)*100)/100:cost,
+    effective_date:sv('effective_date'),base_colors:sv('base_colors'),leather_colors:sv('leather_colors'),features:sv('features'),
+    ship_est:nv('ship_est'),weight_lbs:nv('weight_lbs'),lead_days:nv('lead_days'),warranty:sv('warranty'),moq:nv('moq'),per_pallet:nv('per_pallet'),
+    box_l:nv('box_l'),box_w:nv('box_w'),box_h:nv('box_h'),certs:sv('certs'),voltage:sv('voltage'),origin:sv('origin'),spec_url:sv('spec_url'),price_terms:sv('price_terms'),
+    updated_at:new Date().toISOString()};
+  const adds=_nbpeAdds.filter(a=>(a.name||'').trim()||(a.code||'').trim()).map((a,i)=>({code:(a.code||'').trim()||`${sku}-AD${Date.now()%100000}${i}`,sku,name:(a.name||'').trim(),
+    cost_input:num(a.cost_excl)*(incl?1+rate:1),cost_excl:num(a.cost_excl),status:a.status||'Active',updated_at:row.updated_at}));
+  if(new Set(adds.map(a=>a.code)).size!==adds.length){toast('Duplicate add-on codes','var(--amber)');return;}
+  try{
+    let r=await sb.from('neoba_products').upsert(row,{onConflict:'sku'});
+    if(r.error&&/ship_est/.test(r.error.message||'')){const{ship_est,...rest}=row;r=await sb.from('neoba_products').upsert(rest,{onConflict:'sku'});toast('⚠️ Run neoba-schema-v3.sql to store Ship Est','var(--amber)');}
+    if(r.error)throw r.error;
+    if(adds.length){const e=await sb.from('neoba_addons').upsert(adds,{onConflict:'code'});if(e.error)throw e.error;}
+    const gone=_nbpeAdds.length||_nbpeSku?neobaAddons.filter(a=>a.sku===sku&&!adds.some(x=>x.code===a.code)).map(a=>a.code):[];
+    if(gone.length){const e=await sb.from('neoba_addons').delete().in('code',gone);if(e.error)throw e.error;}
+    await loadNeoba();closeModal('m-nbpe');renderNbProducts();renderNbCatalog();
+    if(document.getElementById('m-nbp').classList.contains('open')){_nbpSku=sku;renderNbProduct();}
+    toast('✅ Product saved','var(--green)');
+  }catch(e){console.error(e);toast('Error: '+(e.message||e),'var(--red)');}
+}
+async function nbpeDelete(){
+  const sku=_nbpeSku;if(!sku)return;
+  const used=allOrdersRaw.filter(o=>(o.neoba_lines||[]).some(l=>l.sku===sku)).length;
+  if(!confirm(used?`${sku} is used in ${used} PO(s). POs keep their locked data, but the product leaves the catalog.\nDelete it anyway? (Tip: set Status = Discontinued to hide it instead.)`:`Delete ${sku}?`))return;
+  const a=await sb.from('neoba_addons').delete().eq('sku',sku);if(a.error){toast('Error: '+a.error.message,'var(--red)');return;}
+  const r=await sb.from('neoba_products').delete().eq('sku',sku);if(r.error){toast('Error: '+r.error.message,'var(--red)');return;}
+  await loadNeoba();closeModal('m-nbpe');closeModal('m-nbp');renderNbProducts();renderNbCatalog();toast('Product deleted','var(--green)');
+}
 
 // ══ INIT ══
 (async()=>{
