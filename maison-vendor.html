@@ -220,6 +220,24 @@ th.num{text-align:right;}
 .chat-ac .it small{color:var(--text3);margin-left:auto;}
 @media(max-width:700px){.npo-line{grid-template-columns:1fr 1fr;}.chat-msg{max-width:92%;}.chat-tools input{width:150px;}}
 
+#wheel-screen{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(8,9,16,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+#wheel-screen svg{width:min(94vw,92vh,600px);height:auto;overflow:visible;}
+.wslice{cursor:pointer;}
+.wslice path{fill:#ECECF1;stroke:#ECECF1;stroke-width:9;stroke-linejoin:round;transition:fill .18s,stroke .18s;}
+.wslice:hover path{fill:#9b8ff0;stroke:#9b8ff0;}
+.wslice text{font-family:'Inter',sans-serif;fill:#1B1D2E;pointer-events:none;transition:fill .18s;}
+.wslice:hover text{fill:#fff;}
+.wslice .wl{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;}
+.wslice .wh{font-size:9.5px;font-weight:500;opacity:.55;}
+.wslice .wi{font-size:26px;}
+.wslice.cur path{fill:#E1DCF8;stroke:#E1DCF8;}
+.wheel-center-name{font-family:'Inter',sans-serif;font-size:19px;font-weight:700;fill:#fff;}
+.wheel-center-sub{font-family:'Inter',sans-serif;font-size:11px;fill:#b9b6c9;}
+.wheel-close{position:absolute;top:18px;right:22px;font-size:26px;color:#b9b6c9;cursor:pointer;background:none;border:none;}
+#ws-switch-btn{width:100%;margin-bottom:8px;}
+.kct-sum h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--text2);margin:20px 0 8px;font-weight:600;}
+.kct-sum td a{color:var(--gold);cursor:pointer;text-decoration:none;}
+
 /* ── MISC ── */
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
@@ -282,6 +300,12 @@ th.num{text-align:right;}
   <!-- Mobile: nút mở menu + overlay tối khi sidebar mở -->
   <button id="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Mở menu">☰</button>
   <div id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+<!-- WORKSPACE WHEEL -->
+<div id="wheel-screen">
+  <button class="wheel-close" id="wheel-close" onclick="closeWheel()" style="display:none;">✕</button>
+  <svg id="wheel-svg" viewBox="-270 -270 540 540"></svg>
+</div>
+
   <!-- SIDEBAR -->
   <div id="sidebar">
     <div class="sidebar-gold-bar"></div>
@@ -294,18 +318,20 @@ th.num{text-align:right;}
       <div class="sb-user-role" id="sb-role">—</div>
     </div>
     <nav id="sidebar-nav">
-      <div class="nav-item active" data-view="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
-      <div class="nav-item" data-view="orders"><span class="nav-icon">📦</span>Đơn hàng</div>
-      <div class="nav-item" data-view="notifications"><span class="nav-icon">🔔</span>Thông báo <span class="notif-badge" id="notif-badge" style="display:none;">0</span></div>
-      <div class="nav-item admin-only" data-view="accounts"><span class="nav-icon">👥</span>Tài khoản</div>
-      <div class="nav-item hide-nbo" data-view="reports"><span class="nav-icon">📈</span>Báo cáo</div>
-      <div class="nav-item hide-nbo" data-view="reconciliation"><span class="nav-icon">🧾</span>Đối soát <span class="notif-badge" id="recon-badge" style="display:none;">0</span></div>
-      <div class="nav-item neoba-only" data-view="neoba"><span class="nav-icon">🏭</span>NeoBa</div>
-      <div class="nav-item neoba-only" data-view="chat"><span class="nav-icon">💬</span>Trao đổi <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
-      <div class="nav-item admin-only" data-view="simulator"><span class="nav-icon">🧮</span>Ước tính hoa hồng</div>
-      <div class="nav-item admin-only" data-view="diagram"><span class="nav-icon">🗺️</span>Sơ đồ hệ thống</div>
+      <div class="nav-item active" data-ws="kct,commission,resale" data-view="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item" data-ws="kct,commission,resale" data-view="orders"><span class="nav-icon">📦</span>Đơn hàng</div>
+      <div class="nav-item" data-ws="kct,commission,resale" data-view="notifications"><span class="nav-icon">🔔</span>Thông báo <span class="notif-badge" id="notif-badge" style="display:none;">0</span></div>
+      <div class="nav-item neoba-only" data-ws="resale" data-view="neoba"><span class="nav-icon">🏭</span>NeoBa</div>
+      <div class="nav-item neoba-only" data-ws="resale" data-view="chat"><span class="nav-icon">💬</span>Trao đổi <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
+      <div class="nav-item hide-nbo" data-ws="kct,commission" data-view="reports"><span class="nav-icon">📈</span>Báo cáo</div>
+      <div class="nav-item hide-nbo" data-ws="commission" data-view="reconciliation"><span class="nav-icon">🧾</span>Đối soát <span class="notif-badge" id="recon-badge" style="display:none;">0</span></div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="vendors"><span class="nav-icon">🧩</span>Vendors</div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="accounts"><span class="nav-icon">👥</span>Tài khoản</div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="simulator"><span class="nav-icon">🧮</span>Ước tính hoa hồng</div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="diagram"><span class="nav-icon">🗺️</span>Sơ đồ hệ thống</div>
     </nav>
     <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" id="ws-switch-btn" style="display:none;" onclick="openWheel()">⇄ Đổi workspace</button>
       <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="doLogout()">⟵ Đăng xuất</button>
     </div>
   </div>
@@ -323,6 +349,7 @@ th.num{text-align:right;}
         <div class="tw"><table><thead><tr><th>Invoice</th><th>Business Name</th><th>Customer</th><th>Vendor</th><th class="num">Total ($)</th><th>Trạng thái</th><th>Tracking</th></tr></thead>
         <tbody id="dash-orders"></tbody></table></div>
       </div>
+      <div id="kct-summary"></div>
     </div>
 
     <!-- ORDERS -->
@@ -383,6 +410,15 @@ th.num{text-align:right;}
           <div class="ei">📦</div><p>Chưa có đơn hàng</p>
         </div>
       </div>
+    </div>
+
+    <!-- VENDORS (workspace admin) -->
+    <div class="view" id="view-vendors">
+      <div class="page-title">Vendors</div>
+      <div class="page-sub">Mỗi workspace là một ô trên vòng tròn chọn sau đăng nhập</div>
+      <div style="margin-bottom:12px;"><button class="btn btn-gold btn-sm" onclick="openWsModal()">+ Thêm vendor</button></div>
+      <div class="card"><div class="tw"><table><thead><tr><th>Workspace</th><th>Mô hình</th><th>Mã vendor (cột vendor)</th><th>Màu</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="ws-admin-body"></tbody></table></div></div>
     </div>
 
     <!-- NEOBA -->
@@ -843,6 +879,24 @@ th.num{text-align:right;}
   </div>
 </div>
 
+<div class="mbg" id="m-ws">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-title" id="ws-title">Thêm vendor</div>
+    <div class="fgrid2">
+      <div class="fg"><label class="fl">Tên hiển thị</label><input type="text" id="ws-name" placeholder="VD: ABC Vendor"></div>
+      <div class="fg"><label class="fl">ID (slug)</label><input type="text" id="ws-id" placeholder="abc"></div>
+      <div class="fg"><label class="fl">Mô hình</label>
+        <select id="ws-template"><option value="commission">Hoa hồng (giao diện như Bolsa)</option><option value="resale" disabled>Mua đứt (như NeoBa) — hỗ trợ nhiều vendor ở Giai đoạn 2</option></select></div>
+      <div class="fg"><label class="fl">Mã vendor (cách nhau dấu phẩy)</label><input type="text" id="ws-codes" placeholder="ABC"></div>
+      <div class="fg"><label class="fl">Màu</label><input type="color" id="ws-color" value="#6EB3F7" style="padding:2px;height:40px;"></div>
+      <div class="fg"><label class="fl">Icon (emoji)</label><input type="text" id="ws-icon" value="📦" maxlength="4"></div>
+      <div class="fg"><label class="fl">Thứ tự trên vòng tròn</label><input type="number" id="ws-sort" value="30"></div>
+    </div>
+    <div class="nb-note">Sau khi thêm, vào Tài khoản để tick quyền vendor mới cho tài khoản tương ứng. Cột <b>vendor</b> của đơn (✏️ Chỉnh sửa) sẽ có thêm mã này để gán đơn.</div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-ws')">Huỷ</button><button class="btn btn-gold" onclick="saveWorkspace()">Lưu</button></div>
+  </div>
+</div>
+
 <!-- Add Design File Modal -->
 <div class="mbg" id="m-add-file">
   <div class="modal" style="max-width:420px;">
@@ -929,16 +983,7 @@ th.num{text-align:right;}
         <select id="acc-role"><option value="vendor">Vendor</option><option value="admin">Admin</option></select>
       </div>
       <div class="fg"><label class="fl">Quyền xem Vendor</label>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text2);">
-            <input type="checkbox" id="acc-bolsa" value="BOLSA"> BOLSA</label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text2);">
-            <input type="checkbox" id="acc-ons" value="ONS"> ONS</label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text2);">
-            <input type="checkbox" id="acc-tspa" value="TSPA"> TSPA</label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text2);">
-            <input type="checkbox" id="acc-neoba" value="NEOBA"> NEOBA <span style="color:var(--text3);">(chỉ tick riêng)</span></label>
-        </div>
+        <div id="acc-vendors" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;"></div>
       </div>
     </div>
     <div class="mfoot">
@@ -1113,18 +1158,20 @@ async function afterLogin(){
   document.getElementById('sb-name').textContent=prof.full_name||currentUser.email;
   document.getElementById('sb-role').textContent=prof.role==='admin'?'Administrator':'Vendor';
   document.querySelectorAll('.admin-only').forEach(el=>el.style.display=prof.role==='admin'?'':'none');
-  document.querySelectorAll('.neoba-only').forEach(el=>el.style.display=hasNeobaAccess()?'':'none');
-  document.querySelectorAll('.hide-nbo').forEach(el=>el.style.display=isNeobaOnlyUser()?'none':'');
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='block';
+  await loadWorkspaces();
   await loadAll();
   subscribeRealtime();
+  startWorkspace();
 }
 
 async function doLogout(){
   await sb.auth.signOut();
   if(realtimeSub)sb.removeChannel(realtimeSub);
-  currentUser=null;currentProfile=null;
+  currentUser=null;currentProfile=null;currentWs=null;allOrdersRaw=[];allOrders=[];
+  try{sessionStorage.removeItem('maison_ws');}catch(e){}
+  closeWheel();
   document.getElementById('app').style.display='none';
   document.getElementById('login-screen').style.display='flex';
 }
@@ -1146,22 +1193,22 @@ async function loadAll(){
 
 async function loadOrders(){
   // Non-admin KHÔNG có quyền vendor nào → không thấy đơn nào (trước đây danh sách rỗng = thấy TẤT CẢ)
-  if(currentProfile?.role!=='admin'&&!currentProfile?.vendor_access?.length){allOrders=[];return;}
+  if(currentProfile?.role!=='admin'&&!currentProfile?.vendor_access?.length){allOrdersRaw=[];allOrders=[];return;}
   let q=sb.from('vendor_orders').select('*').order('order_date',{ascending:false});
   if(currentProfile?.role!=='admin')q=q.in('vendor',currentProfile.vendor_access);
   const{data}=await q;
-  allOrders=data||[];
+  allOrdersRaw=data||[];allOrders=wsFilterOrders(allOrdersRaw);
 }
 
 async function loadPhotos(){
-  if(!allOrders.length)return;
+  if(!allOrders.length){allPhotos=[];return;}
   const ids=allOrders.map(o=>o.id);
   const{data}=await sb.from('order_photos').select('*').in('order_id',ids).order('created_at',{ascending:false});
   allPhotos=data||[];
 }
 
 async function loadFiles(){
-  if(!allOrders.length)return;
+  if(!allOrders.length){allFiles=[];return;}
   const ids=allOrders.map(o=>o.id);
   const{data,error}=await sb.from('order_files').select('*').in('order_id',ids).order('created_at',{ascending:false});
   if(error){console.error('loadFiles:',error);allFiles=[];return;}
@@ -1207,9 +1254,12 @@ function subscribeRealtime(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'vendor_orders'},payload=>{
       const n=payload.new;
       if(currentProfile?.role==='admin'||currentProfile?.vendor_access?.includes(n.vendor)){
-        allOrders.unshift(n);
-        renderOrders();renderDashboard();populateMonthFilter();
-        toast(`📦 Đơn mới: ${n.invoice_no} — ${n.business_name}`,'var(--green)');
+        allOrdersRaw.unshift(n);
+        if(wsFilterOrders([n]).length){
+          allOrders.unshift(n);
+          renderOrders();renderDashboard();populateMonthFilter();
+          toast(`📦 Đơn mới: ${n.invoice_no} — ${n.business_name}`,'var(--green)');
+        }
       }
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'vendor_orders'},payload=>{
@@ -1254,8 +1304,9 @@ function renderDashboard(){
     <div class="kpi" onclick="goToOrdersFiltered({status:'cancelled'})"><div class="kpi-label">Đã huỷ</div><div class="kpi-val" style="color:var(--text3)">${cancelled}</div><div class="kpi-sub">đơn</div></div>
     <div class="kpi gold" onclick="goToOrdersFiltered({status:'not_cancelled'})"><div class="kpi-label">Tổng doanh số</div><div class="kpi-val" style="color:var(--gold)">${fmtUSD(totalAmt)}</div><div class="kpi-sub">USD</div></div>
     <div class="kpi" onclick="goToOrdersFiltered({comm:'received',status:'not_cancelled'})"><div class="kpi-label">HH đã thu</div><div class="kpi-val" style="color:var(--green)">${fmtUSD(commRecv)}</div><div class="kpi-sub" style="color:var(--amber);" onclick="event.stopPropagation();goToOrdersFiltered({comm:'pending',status:'not_cancelled'})">⏳ Chưa thu: ${fmtUSD(commPend)}</div></div>`;
-  if(!commOrders.length&&!isAdm())document.getElementById('dash-kpis').lastElementChild?.remove();
+  if(!commOrders.length&&(!isAdm()||currentTemplate()==='resale'))document.getElementById('dash-kpis').lastElementChild?.remove();
   document.getElementById('dash-kpis').insertAdjacentHTML('beforeend',neobaDashKpis(activeOrders));
+  renderKctSummary();
   const recent=allOrders.slice(0,8);
   document.getElementById('dash-orders').innerHTML=recent.length
     ?recent.map(o=>`<tr onclick="nav('orders')" style="cursor:pointer;">
@@ -1992,10 +2043,8 @@ function openAccountModal(id=null){
   document.getElementById('acc-email').value=acc?.email||'';
   document.getElementById('acc-pass').value='';
   document.getElementById('acc-role').value=acc?.role||'vendor';
-  document.getElementById('acc-bolsa').checked=acc?.vendor_access?.includes('BOLSA')||false;
-  document.getElementById('acc-ons').checked=acc?.vendor_access?.includes('ONS')||false;
-  document.getElementById('acc-tspa').checked=acc?.vendor_access?.includes('TSPA')||false;
-  document.getElementById('acc-neoba').checked=acc?.vendor_access?.includes('NEOBA')||false;
+  const _codes=[...new Set([...allVendorCodes(),...(acc?.vendor_access||[])])];
+  document.getElementById('acc-vendors').innerHTML=_codes.map(c=>`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text2);"><input type="checkbox" class="acc-vcode" value="${escH(c)}" ${(acc?.vendor_access||[]).includes(c)?'checked':''}> ${escH(c)}${resaleCodes().includes(c)?' <span style="color:var(--text3);">(mua đứt — chỉ tick riêng)</span>':''}</label>`).join('');
   openModal('m-account');
 }
 
@@ -2005,7 +2054,7 @@ async function saveAccount(){
   const email=document.getElementById('acc-email').value.trim();
   const pass=document.getElementById('acc-pass').value;
   const role=document.getElementById('acc-role').value;
-  const vendor_access=['BOLSA','ONS','TSPA','NEOBA'].filter(v=>document.getElementById('acc-'+v.toLowerCase()).checked);
+  const vendor_access=[...document.querySelectorAll('.acc-vcode:checked')].map(x=>x.value);
   if(!full_name||!email){toast('Nhập đủ thông tin','var(--amber)');return;}
   if(!id){
     if(!pass){toast('Nhập mật khẩu cho tài khoản mới','var(--amber)');return;}
@@ -3594,7 +3643,11 @@ function statusBadge(s){
   const{cls,lbl}=m[s]||{cls:'s-pending',lbl:'Pending'};
   return`<span class="status ${cls}">${lbl}</span>`;
 }
-function vendorTag(v){const m={BOLSA:'bolsa',ONS:'ons',TSPA:'tspa',NEOBA:'neoba'};return`<span class="tag tag-${m[v?.toLowerCase()]||'bolsa'}">${v||'—'}</span>`;}
+function vendorTag(v){
+  const up=(v||'').toUpperCase();
+  if(LEGACY_TAGS.includes(up))return`<span class="tag tag-${up.toLowerCase()}">${escH(v)}</span>`;
+  const c=wsOfVendor(up)?.color||'#9896A6';
+  return`<span class="tag" style="background:${c}22;color:${c};">${escH(v||'—')}</span>`;}
 
 function toast(msg,color='var(--text)'){
   const el=document.getElementById('toast');
@@ -3614,6 +3667,7 @@ function nav(view){
   if(view==='simulator'&&!_simScenarios.length){addSimScenario();addSimScenario();}
   if(view==='diagram'&&!_diagramFrame)initDiagramView();
   if(view==='neoba')renderNeoba();
+  if(view==='vendors')renderVendorsAdmin();
   if(view==='chat')enterChat();
   toggleSidebar(false); // trên mobile: chọn xong mục nào thì tự đóng menu
 }
@@ -3634,7 +3688,7 @@ document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=
 let neobaProducts=[],neobaAddons=[],neobaPayments=[];
 let portalSettings={neoba_price_basis:'excl',neoba_vat_rate:0.08,neoba_vat_deductible:true};
 const isAdm=()=>currentProfile?.role==='admin';
-const isResale=o=>(o?.vendor||'').toUpperCase()==='NEOBA';
+const isResale=o=>resaleCodes().includes((o?.vendor||'').toUpperCase());
 const hasNeobaAccess=()=>isAdm()||!!currentProfile?.vendor_access?.includes('NEOBA');
 const isNeobaOnlyUser=()=>!isAdm()&&!!currentProfile?.vendor_access?.length&&currentProfile.vendor_access.every(v=>v==='NEOBA');
 const hideMargin=o=>isResale(o)&&!isAdm();           // NeoBa KHÔNG được thấy giá bán / Gap
@@ -4440,6 +4494,199 @@ function neobaDashKpis(active){
   }
   return`<div class="kpi" onclick="nav('neoba');nbTab('debt')"><div class="kpi-label">Đã nhận thanh toán</div><div class="kpi-val" style="color:var(--green)">${fmtUSD(paid)}</div></div>
     <div class="kpi" onclick="nav('neoba');nbTab('debt')"><div class="kpi-label">Còn phải thu</div><div class="kpi-val" style="color:var(--amber)">${fmtUSD(owe)}</div></div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// WORKSPACES — vòng tròn chọn sau đăng nhập; mỗi workspace = 1 giao diện + 1 tập vendor
+//   kct        : Maison De KCT — báo cáo tổng + công cụ admin
+//   commission : giao diện hiện tại (Bolsa: BOLSA + TSPA + ONS)
+//   resale     : NeoBa (mua đứt)
+// ══════════════════════════════════════════════════════════════════════════
+const DEFAULT_WS=[
+  {id:'neoba',name:'NeoBa Vendor',template:'resale',vendor_codes:['NEOBA'],color:'#52D49A',icon:'🏭',sort:10,active:true,lang:'en'},
+  {id:'bolsa',name:'Bolsa Vendor',template:'commission',vendor_codes:['BOLSA','TSPA','ONS'],color:'#F5A623',icon:'📦',sort:20,active:true,lang:'vi'}];
+let workspaces=DEFAULT_WS.slice(),currentWs=null,allOrdersRaw=[];
+const LEGACY_TAGS=['BOLSA','ONS','TSPA','NEOBA'];
+
+async function loadWorkspaces(){
+  const{data,error}=await sb.from('vendor_workspaces').select('*').order('sort',{ascending:true});
+  if(error)console.warn('vendor_workspaces chưa có — dùng cấu hình mặc định (chạy workspaces.sql):',error.message);
+  if(!error&&data?.length)workspaces=data;
+  window._wsAll=(!error&&data)?data:null;
+  workspaces=workspaces.filter(w=>w.active!==false);
+}
+const allVendorCodes=()=>[...new Set(workspaces.flatMap(w=>w.vendor_codes||[]))];
+const wsOfVendor=v=>workspaces.find(w=>(w.vendor_codes||[]).includes((v||'').toUpperCase()));
+const resaleCodes=()=>workspaces.filter(w=>w.template==='resale').flatMap(w=>w.vendor_codes||[]);
+const wsAccessible=w=>isAdm()||(currentProfile?.vendor_access||[]).some(c=>(w.vendor_codes||[]).includes(c));
+function myWorkspaces(){
+  const l=workspaces.filter(wsAccessible);
+  return isAdm()?[{id:'kct',name:'Maison De KCT',template:'kct',vendor_codes:[],color:'#C9A84C',icon:'🏢'},...l]:l;
+}
+function wsFilterOrders(list){
+  const w=currentWs&&currentWs!=='kct'?workspaces.find(x=>x.id===currentWs):null;
+  return w?list.filter(o=>(w.vendor_codes||[]).includes((o.vendor||'').toUpperCase())):list;
+}
+const currentTemplate=()=>currentWs==='kct'?'kct':(workspaces.find(w=>w.id===currentWs)?.template||'commission');
+
+function applyNav(){
+  const t=currentTemplate();
+  document.querySelectorAll('#sidebar-nav .nav-item').forEach(el=>{
+    const ok=(el.dataset.ws||'').split(',').includes(t)
+      &&(!el.classList.contains('admin-only')||isAdm())
+      &&(!el.classList.contains('neoba-only')||hasNeobaAccess())
+      &&(!el.classList.contains('hide-nbo')||!isNeobaOnlyUser());
+    el.style.display=ok?'':'none';
+  });
+}
+function fillVendorSelects(){
+  const codes=currentWs==='kct'?allVendorCodes():(workspaces.find(w=>w.id===currentWs)?.vendor_codes||[]);
+  ['ord-vendor','rpt-vendor'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;const cur=el.value;
+    el.innerHTML='<option value="">Tất cả Vendor</option>'+codes.map(c=>`<option>${escH(c)}</option>`).join('');
+    if(codes.includes(cur))el.value=cur;
+  });
+  const cv=document.getElementById('cost-vendor');
+  if(cv){const cur=cv.value;
+    cv.innerHTML=allVendorCodes().map(c=>`<option value="${escH(c)}">${escH(c)}${resaleCodes().includes(c)?' (mua đứt)':''}</option>`).join('');
+    if(cur)cv.value=cur;}
+}
+// ── Khởi động workspace sau đăng nhập ──
+function startWorkspace(){
+  const list=myWorkspaces();
+  if(!list.length){toast('Tài khoản chưa có quyền vào workspace nào. Liên hệ admin.','var(--amber)');return;}
+  let saved=null;try{saved=sessionStorage.getItem('maison_ws');}catch(e){}
+  if(saved&&list.some(w=>w.id===saved))return enterWorkspace(saved);
+  if(list.length===1)return enterWorkspace(list[0].id);
+  openWheel();
+}
+async function enterWorkspace(id){
+  const w=myWorkspaces().find(x=>x.id===id);if(!w)return;
+  currentWs=id;try{sessionStorage.setItem('maison_ws',id);}catch(e){}
+  closeWheel();
+  document.querySelector('.sb-brand').textContent=w.name;
+  allOrders=wsFilterOrders(allOrdersRaw);
+  allPhotos=[];allFiles=[];
+  await Promise.all([loadPhotos(),loadFiles(),loadNeoba()]);
+  fillVendorSelects();applyNav();
+  document.getElementById('ws-switch-btn').style.display=myWorkspaces().length>1?'':'none';
+  renderDashboard();renderOrders();populateMonthFilter();
+  nav('dashboard');
+}
+// ── Vòng tròn ──
+function wheelPath(r1,r2,a0,a1){
+  const p=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(2),(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+  const[x1,y1]=p(r2,a0),[x2,y2]=p(r2,a1),[x3,y3]=p(r1,a1),[x4,y4]=p(r1,a0),lg=(a1-a0)>180?1:0;
+  return`M${x1} ${y1}A${r2} ${r2} 0 ${lg} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${lg} 0 ${x4} ${y4}Z`;
+}
+function wheelLines(name){
+  const words=String(name).split(/\s+/),lines=[];let cur='';
+  words.forEach(w=>{if((cur+' '+w).trim().length>11&&cur){lines.push(cur);cur=w;}else cur=(cur+' '+w).trim();});
+  if(cur)lines.push(cur);return lines;
+}
+function openWheel(){
+  const list=myWorkspaces(),n=list.length,svg=document.getElementById('wheel-svg');
+  const R1=120,R2=235,gap=n>1?3.2:0,pad=4.5; // pad: thu nhỏ để stroke bo góc
+  let h='';
+  list.forEach((w,i)=>{
+    const sw=360/n,a0=i*sw+gap/2,a1=(i+1)*sw-gap/2,mid=(a0+a1)/2,rm=(R1+R2)/2;
+    const aPad=n>1?pad/ rm*180/Math.PI:0;
+    const d=n===1?`M0 ${-(R2-pad)}A${R2-pad} ${R2-pad} 0 1 1 -0.01 ${-(R2-pad)}Z`:wheelPath(R1+pad,R2-pad,a0+aPad,a1-aPad);
+    const cx=rm*Math.sin(mid*Math.PI/180),cy=-rm*Math.cos(mid*Math.PI/180),lines=wheelLines(w.name.toUpperCase());
+    const y0=cy-8-(lines.length-1)*8;
+    h+=`<g class="wslice${w.id===currentWs?' cur':''}" onclick="enterWorkspace('${w.id}')">
+      <path d="${d}"/>
+      <text class="wi" x="${cx.toFixed(1)}" y="${(y0-14).toFixed(1)}" text-anchor="middle">${w.icon||'🏢'}</text>
+      ${lines.map((l,k)=>`<text class="wl" x="${cx.toFixed(1)}" y="${(y0+k*15+8).toFixed(1)}" text-anchor="middle">${escH(l)}</text>`).join('')}
+      ${w.id===currentWs?`<text class="wh" x="${cx.toFixed(1)}" y="${(y0+lines.length*15+10).toFixed(1)}" text-anchor="middle">you are here</text>`:''}</g>`;
+  });
+  const nm=escH(currentProfile?.full_name||'');
+  h+=`<circle r="${R1-12}" fill="#2a2b38"/><circle r="${R1-12}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
+    <circle cy="-30" r="30" fill="#C9A84C"/><text x="0" y="-20" text-anchor="middle" style="font-family:'Cormorant Garant',serif;font-size:30px;fill:#1B1D2E;font-weight:600;">${escH((currentProfile?.full_name||'M').trim().charAt(0).toUpperCase())}</text>
+    <text class="wheel-center-name" x="0" y="25" text-anchor="middle">${nm.length>16?nm.slice(0,15)+'…':nm}</text>
+    <text class="wheel-center-sub" x="0" y="43" text-anchor="middle">Choose a workspace</text>`;
+  svg.innerHTML=h;
+  document.getElementById('wheel-close').style.display=currentWs?'block':'none';
+  document.getElementById('wheel-screen').style.display='flex';
+}
+function closeWheel(){document.getElementById('wheel-screen').style.display='none';}
+document.addEventListener('keydown',e=>{
+  const ws=document.getElementById('wheel-screen');if(!ws||ws.style.display!=='flex')return;
+  if(e.key==='Escape'&&currentWs)closeWheel();
+  const k=parseInt(e.key);if(k>=1&&k<=9){const l=myWorkspaces();if(l[k-1])enterWorkspace(l[k-1].id);}
+});
+// ── KCT: báo cáo tổng ──
+function renderKctSummary(){
+  const el=document.getElementById('kct-summary');if(!el)return;
+  if(currentWs!=='kct'){el.innerHTML='';return;}
+  const act=allOrders.filter(o=>o.status!=='cancelled'),res=resaleCodes();
+  const codes=[...new Set([...allVendorCodes(),...act.map(o=>(o.vendor||'—').toUpperCase())])];
+  const sum=(arr,f)=>arr.reduce((s,o)=>s+f(o),0);
+  const rows=codes.map(c=>{
+    const os=act.filter(o=>(o.vendor||'—').toUpperCase()===c),isR=res.includes(c);
+    return{c,isR,n:os.length,rev:sum(os,o=>num(o.total_amount)),cost:sum(os,o=>num(o.cost_price)),inc:sum(os,totalCommOf),
+      recv:isR?null:sum(os.filter(o=>!o.commission_received),totalCommOf),
+      pay:isR?sum(os,o=>Math.max(0,num(o.neoba_payable)-paidOf(o))):null};
+  }).filter(r=>r.n);
+  const T=k=>rows.reduce((s,r)=>s+(r[k]||0),0);
+  const months=[...new Set(act.map(o=>o.billing_month).filter(Boolean))].sort().reverse().slice(0,12),mc=rows.map(r=>r.c);
+  const link=c=>{const w=wsOfVendor(c);return w?`<a onclick="enterWorkspace('${w.id}')">${escH(c)} ↗</a>`:escH(c);};
+  el.innerHTML=`<div class="kct-sum">
+    <h3>Theo vendor (đơn chưa huỷ)</h3>
+    <div class="card"><div class="tw"><table><thead><tr><th>Vendor</th><th>Mô hình</th><th class="num">Đơn</th><th class="num">Doanh số</th><th class="num">Cost</th><th class="num">Thu nhập Maison</th><th class="num">Phải thu (HH chưa thu)</th><th class="num">Phải trả (NeoBa)</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td class="bold">${link(r.c)}</td><td>${r.isR?'Mua đứt':'Hoa hồng'}</td><td class="num">${r.n}</td><td class="num">${fmtUSD(r.rev)}</td><td class="num">${fmtUSD(r.cost)}</td>
+        <td class="num" style="color:var(--gold);">${fmtUSD(r.inc)}</td><td class="num" style="color:var(--amber);">${r.recv==null?'—':fmtUSD(r.recv)}</td><td class="num" style="color:var(--red);">${r.pay==null?'—':fmtUSD(r.pay)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty-state">Chưa có dữ liệu</td></tr>'}
+      <tr style="font-weight:700;"><td>TỔNG</td><td></td><td class="num">${T('n')}</td><td class="num">${fmtUSD(T('rev'))}</td><td class="num">${fmtUSD(T('cost'))}</td><td class="num" style="color:var(--gold);">${fmtUSD(T('inc'))}</td><td class="num">${fmtUSD(T('recv'))}</td><td class="num">${fmtUSD(T('pay'))}</td></tr>
+    </tbody></table></div></div>
+    <h3>Thu nhập Maison theo tháng hoàn thiện (12 tháng gần nhất)</h3>
+    <div class="card"><div class="tw"><table><thead><tr><th>Tháng</th>${mc.map(c=>`<th class="num">${escH(c)}</th>`).join('')}<th class="num">Tổng</th></tr></thead><tbody>
+      ${months.map(m=>{const os=act.filter(o=>o.billing_month===m);
+        return`<tr><td class="bold">${m}</td>${mc.map(c=>`<td class="num">${fmtUSD(sum(os.filter(o=>(o.vendor||'—').toUpperCase()===c),totalCommOf))}</td>`).join('')}<td class="num" style="color:var(--gold);">${fmtUSD(sum(os,totalCommOf))}</td></tr>`;}).join('')||`<tr><td colspan="${mc.length+2}" class="empty-state">Chưa có tháng hoàn thiện</td></tr>`}
+    </tbody></table></div></div></div>`;
+}
+// ── Admin: quản lý vendor/workspace ──
+function renderVendorsAdmin(){
+  const body=document.getElementById('ws-admin-body');if(!body)return;
+  const list=window._wsAll||workspaces;
+  body.innerHTML=list.map(w=>`<tr><td class="bold">${w.icon||''} ${escH(w.name)} <span style="color:var(--text3);font-weight:400;">(${escH(w.id)})</span></td>
+    <td>${w.template==='resale'?'Mua đứt':'Hoa hồng'}</td><td>${(w.vendor_codes||[]).map(escH).join(', ')}</td>
+    <td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${escH(w.color||'#888')};vertical-align:middle;"></span></td>
+    <td>${w.active===false?'<span style="color:var(--text3)">Tắt</span>':'<span style="color:var(--green)">Bật</span>'}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="openWsModal('${escH(w.id)}')">Sửa</button>
+      <button class="btn btn-ghost btn-sm" onclick="toggleWs('${escH(w.id)}')">${w.active===false?'Bật':'Tắt'}</button></td></tr>`).join('')
+    ||'<tr><td colspan="6" class="empty-state">Chưa chạy workspaces.sql — đang dùng cấu hình mặc định</td></tr>';
+}
+function openWsModal(id){
+  const w=id?(window._wsAll||workspaces).find(x=>x.id===id):null;
+  document.getElementById('ws-title').textContent=w?'Sửa vendor':'Thêm vendor';
+  document.getElementById('ws-name').value=w?.name||'';
+  document.getElementById('ws-id').value=w?.id||'';document.getElementById('ws-id').readOnly=!!w;
+  document.getElementById('ws-template').value=w?.template==='resale'?'resale':'commission';
+  document.getElementById('ws-template').disabled=!!w;
+  document.getElementById('ws-codes').value=(w?.vendor_codes||[]).join(', ');
+  document.getElementById('ws-color').value=w?.color||'#6EB3F7';
+  document.getElementById('ws-icon').value=w?.icon||'📦';
+  document.getElementById('ws-sort').value=w?.sort??30;
+  openModal('m-ws');
+}
+async function saveWorkspace(){
+  const id=document.getElementById('ws-id').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
+  const name=document.getElementById('ws-name').value.trim();
+  const codes=document.getElementById('ws-codes').value.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(!id||!name||!codes.length){toast('Nhập đủ ID, tên và mã vendor','var(--amber)');return;}
+  const clash=workspaces.find(w=>w.id!==id&&w.vendor_codes.some(c=>codes.includes(c)));
+  if(clash){toast(`Mã vendor đã thuộc workspace "${clash.name}"`,'var(--amber)');return;}
+  const row={id,name,template:document.getElementById('ws-template').value,vendor_codes:codes,color:document.getElementById('ws-color').value,
+    icon:document.getElementById('ws-icon').value.trim()||'📦',sort:parseInt(document.getElementById('ws-sort').value)||30};
+  const{error}=await sb.from('vendor_workspaces').upsert(row,{onConflict:'id'});
+  if(error){toast('Lỗi: '+error.message+' (đã chạy workspaces.sql chưa?)','var(--red)');return;}
+  await loadWorkspaces();fillVendorSelects();renderVendorsAdmin();closeModal('m-ws');toast('✅ Đã lưu vendor','var(--green)');
+}
+async function toggleWs(id){
+  const w=(window._wsAll||workspaces).find(x=>x.id===id);if(!w)return;
+  const{error}=await sb.from('vendor_workspaces').update({active:w.active===false}).eq('id',id);
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
+  await loadWorkspaces();renderVendorsAdmin();
 }
 
 // ══ INIT ══
