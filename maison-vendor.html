@@ -2384,7 +2384,7 @@ async function syncFromCRM(){
       // Chenh lech tổng (baseline gap CRM tự tính, dùng khi admin CHƯA từng nhập cost tay)
       const totalChenh=invItems.reduce((s,i)=>s+parseFloat(i.chenh_lech||0),0);
       const statusMap={'Đang sản xuất':'production','Đã nhận hàng':'delivered','Đã ship':'shipped','Hoàn thành':'completed','Cancelled':'cancelled'};
-      const mappedStatus=statusMap[inv.order_status]||(inv.payment_status==='paid'?'completed':'pending');
+      const mappedStatus=statusMap[inv.order_status]||(String(inv.payment_status||'').toLowerCase()==='paid in full'?'completed':'pending');
       const totalAmount=parseFloat(inv.total)||0;
       // Nếu đơn này đã có cost_price nhập tay (admin điều chỉnh giá hỗ trợ) → gap
       // tự tính lại theo total mới nhất, KHÔNG dùng totalChenh của CRM nữa.
@@ -2416,7 +2416,11 @@ async function syncFromCRM(){
         total_amount:totalAmount,
         deposit1:parseFloat(inv.deposit)||0,
         deposit2:parseFloat(inv.deposit2)||0,
-        balance_due:parseFloat(inv.balance_due)||0,
+        // Cùng quy tắc với edge function sync-invoice-to-finance v11 + CRM mới:
+        // Paid in Full → balance = 0; ngược lại = max(0, Total − Deposit1 − Deposit2).
+        balance_due:String(inv.payment_status||'').toLowerCase()==='paid in full'
+          ?0
+          :Math.max(0,Math.round((totalAmount-(parseFloat(inv.deposit)||0)-(parseFloat(inv.deposit2)||0))*100)/100),
         note:finalNote,
         payment_method:finalPaymentMethod,
         tracking_number:inv.tracking_number||'',
@@ -3183,7 +3187,7 @@ const RECON_STATUS_COLOR={draft:'var(--text3)',sent:'var(--blue)',flagged:'var(-
 function reconEligibleOrders(){
   return allOrders.filter(o=>
     ['BOLSA','TSPA'].includes((o.vendor||'').toUpperCase())
-    && (parseFloat(o.balance_due)||0)===0
+    && (parseFloat(o.balance_due)||0)<=0.005   // đã trả đủ hoặc trả dư
     && !o.commission_received
   );
 }
