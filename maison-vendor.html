@@ -283,6 +283,110 @@ th.num{text-align:right;}
 .ccar-empty{height:150px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;border:1px dashed var(--border);border-radius:var(--r);}
 
 #sidebar-nav.nav-pending .nav-item{display:none!important;}
+/* ══ THEME C: sidebar tối + vùng nội dung sáng ══ */
+#main,.mbg,#toast{
+  --bg:#EEF1F6;--card:#FFFFFF;--card2:#F2F4F9;
+  --gold:#1F6FD1;--gold2:#2A8BE6;--gold-dim:rgba(31,111,209,.09);          /* "gold" nay là xanh nhấn chủ đạo */
+  --text:#17284A;--text2:#55627E;--text3:#8792A8;
+  --green:#1E9E74;--red:#D9534F;--blue:#2A7DE1;--amber:#E0901A;
+  --border:rgba(23,40,74,.15);--border2:rgba(23,40,74,.09);
+  --navy:#1B3A6B;--teal:#1F8A9E;--mint:#4A9E8A;--orange:#E8A33D;
+  --shadow:0 1px 2px rgba(23,40,74,.05),0 6px 18px rgba(23,40,74,.06);
+  color-scheme:light;
+}
+#main{background:var(--bg);color:var(--text);}
+#main input[type=email],#main input[type=password],#main input[type=text],#main input[type=number],#main input[type=date],#main select,#main textarea,
+.mbg input[type=email],.mbg input[type=password],.mbg input[type=text],.mbg input[type=number],.mbg input[type=date],.mbg select,.mbg textarea{
+  color-scheme:light;background-color:#fff;border:1px solid rgba(23,40,74,.16);color:var(--text);}
+#main input:focus,#main select:focus,#main textarea:focus,.mbg input:focus,.mbg select:focus,.mbg textarea:focus{border-color:var(--blue);background-color:#fff;box-shadow:0 0 0 3px rgba(42,125,225,.12);}
+#main select option,.mbg select option{background:#fff;color:var(--text);}
+#main select,.mbg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2355627E' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");}
+#main .page-title,.mbg .modal-title{font-family:'Inter',sans-serif;font-weight:800;letter-spacing:-.4px;color:var(--navy);}
+#main .page-title{font-size:26px;}
+.mbg .modal-title{font-size:20px;}
+#main .page-sub{color:var(--text3);}
+#main .card,.mbg .modal,#main .nb-box{box-shadow:var(--shadow);border-color:var(--border2);}
+.mbg{background:rgba(15,25,50,.55);}
+.mbg .modal{background:#fff;color:var(--text);}
+#main td,.mbg td{border-bottom:1px solid rgba(23,40,74,.07);color:var(--text2);}
+#main th,.mbg th{color:var(--text3);border-bottom:1px solid rgba(23,40,74,.1);background:transparent;}
+#main tr.order-row:hover td{background:rgba(42,125,225,.05);}
+#main tr.order-row.expanded td{background:rgba(42,125,225,.08);}
+#main td.bold,.mbg td.bold{color:var(--text);}
+#main .btn-gold,.mbg .btn-gold{background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;box-shadow:0 4px 12px rgba(27,58,107,.22);}
+#main .btn-ghost,.mbg .btn-ghost{color:var(--text2);border-color:rgba(23,40,74,.18);background:#fff;}
+#main .btn-ghost:hover,.mbg .btn-ghost:hover{color:var(--navy);border-color:var(--blue);}
+#main .btn-red,.mbg .btn-red{background:rgba(217,83,79,.1);}
+#main .kpi{box-shadow:var(--shadow);}
+#main .kpi-val,#main .nbm-row,.mbg .nbm-row{font-family:'Inter',sans-serif;}
+#main .kpi-val{font-weight:800;color:var(--navy);}
+#main .kpi.gold{background:#fff;border-color:rgba(31,111,209,.25);}
+#main .notif-item.unread{background:rgba(42,125,225,.06);border-left-color:var(--blue);}
+#main .chat-msg,.mbg .chat-msg{color:var(--text);}
+#main .npo-totals,#main .chat-pins{background:rgba(42,125,225,.06);}
+#main .nbi-item,.mbg .nbi-item{background:#F2F4F9;}
+#main .ccar-card,.mbg .ccar-card{box-shadow:0 14px 30px rgba(23,40,74,.28);}
+.mbg .mfoot{border-top-color:rgba(23,40,74,.1);}
+/* sidebar giữ tối nhưng nhấn xanh–teal thay vì vàng */
+#sidebar{--gold:#4FB3C8;--gold2:#7FD1E0;--gold-dim:rgba(79,179,200,.12);--border:rgba(79,179,200,.18);}
+#sidebar{background:linear-gradient(180deg,#0E1630,#0A1024);}
+.sidebar-gold-bar{background:linear-gradient(180deg,transparent,#1F8A9E 30%,#4FB3C8 60%,transparent);}
+.nav-item.active{border-left-color:#4FB3C8;color:#7FD1E0;background:rgba(79,179,200,.12);}
+.sb-brand{color:#7FD1E0;}
+#mobile-menu-btn{color:#7FD1E0;}
+
+/* ══ DASHBOARD V2 ══ */
+#view-dashboard.dvmode>*:not(#dv-root):not(#kct-summary){display:none!important;}
+.dv-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-bottom:18px;}
+.dv-c4{grid-column:span 4;}.dv-c5{grid-column:span 5;}.dv-c6{grid-column:span 6;}.dv-c7{grid-column:span 7;}.dv-c8{grid-column:span 8;}.dv-c12{grid-column:span 12;}
+@media(max-width:1100px){.dv-c4,.dv-c5,.dv-c6,.dv-c7,.dv-c8{grid-column:span 12;}}
+.dv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin-bottom:18px;}
+.dv-kpi{background:#fff;border-radius:16px;padding:20px 22px 18px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;animation:dvUp .5s both;}
+.dv-kpi:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(23,40,74,.13);}
+.dv-kpi-val{font-size:clamp(22px,2.1vw,30px);white-space:nowrap;font-weight:800;letter-spacing:-1px;color:var(--navy);line-height:1.1;}
+.dv-kpi-label{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--text);margin-top:10px;}
+.dv-kpi-bar{height:6px;border-radius:3px;background:var(--c,#4A9E8A);margin:9px 0 8px;width:100%;}
+.dv-kpi-sub{font-size:11px;color:var(--text3);}
+.dv-kpi::after{content:attr(data-ico);position:absolute;right:16px;bottom:12px;font-size:20px;opacity:.9;}
+.dv-card{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:var(--shadow);animation:dvUp .55s both;min-width:0;}
+.dv-card h4{font-size:14px;font-weight:800;color:var(--navy);letter-spacing:.2px;text-transform:uppercase;margin:0;}
+.dv-card .dv-sub{font-size:11px;color:var(--text3);margin:3px 0 14px;}
+.dv-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:11px;color:var(--text2);}
+.dv-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+.dv-svg{width:100%;height:auto;display:block;overflow:visible;}
+.dv-svg text{font-family:'Inter',sans-serif;}
+.dv-bar{transform-box:fill-box;transform-origin:50% 100%;animation:dvGrow .7s cubic-bezier(.2,.8,.2,1) both;transition:opacity .2s;}
+.dv-bar:hover{opacity:1!important;}
+.dv-arc{animation:dvDraw .9s ease both;}
+.dv-lvl{transform-box:fill-box;transform-origin:50% 50%;animation:dvPop .5s both;}
+.dv-donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;}
+.dv-donut-legend{display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--text2);min-width:150px;}
+.dv-donut-legend b{color:var(--text);display:block;font-size:13px;}
+.dv-donut-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;}
+.dv-hrow{display:grid;grid-template-columns:minmax(80px,1.2fr) 3fr auto;gap:10px;align-items:center;margin-bottom:11px;font-size:12px;color:var(--text2);}
+.dv-hrow .t{height:10px;border-radius:5px;background:#E8ECF4;overflow:hidden;}
+.dv-hrow .f{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--navy),var(--teal));transform-origin:left;animation:dvX .8s both;}
+.dv-hrow b{color:var(--text);font-variant-numeric:tabular-nums;}
+.dv-empty{padding:26px 0;text-align:center;color:var(--text3);font-size:12px;}
+.dv-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+@keyframes dvUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dvGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes dvX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes dvPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes dvDraw{from{stroke-dasharray:0 999}}
+#kct-summary h3{font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.3px;margin:22px 0 10px;}
+@media(prefers-reduced-motion:reduce){.dv-kpi,.dv-card,.dv-bar,.dv-arc,.dv-lvl,.dv-hrow .f{animation:none!important;}}
+
+#main .filters select,#main .filters .filter-select{width:auto;min-width:150px;}
+#main .filters .search-input{width:260px;}
+@media(max-width:820px){
+  #main .filters select,#main .filters .filter-select,#main .filters .search-input{width:100%;}
+  .dv-kpis{grid-template-columns:1fr 1fr;gap:12px;}
+  .dv-kpi{padding:14px 14px 12px;}.dv-kpi-val{font-size:22px;}.dv-kpi::after{display:none;}
+  .dv-card{padding:16px 14px;}.dv-grid{gap:12px;}
+  .dv-donut-wrap{flex-direction:column;}
+}
+
 /* ── MISC ── */
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
@@ -1405,7 +1509,7 @@ function updateNotifBadge(){
 
 // ══ DASHBOARD ══
 function renderDashboard(){
-  if(nbDashHook())return;
+  if(dvHook())return;
   // Đơn cancelled loại trừ khỏi TẤT CẢ chỉ số tổng (kể cả Tổng đơn) — chỉ
   // riêng ô "Đã huỷ" mới đếm trên allOrders gốc.
   const activeOrders=allOrders.filter(o=>o.status!=='cancelled');
@@ -5304,6 +5408,228 @@ async function nbpeDelete(){
   const r=await sb.from('neoba_products').delete().eq('sku',sku);if(r.error){toast('Error: '+r.error.message,'var(--red)');return;}
   await loadNeoba();closeModal('m-nbpe');closeModal('m-nbp');renderNbProducts();renderNbCatalog();toast('Product deleted','var(--green)');
 }
+
+// ══════════════════════════════════════════════════════════════════════════
+// DASHBOARD V2 — bộ biểu đồ SVG (cột, donut, kim tự tháp bậc thang, đường, thanh ngang)
+// ══════════════════════════════════════════════════════════════════════════
+const DVC={navy:'#1B3A6B',teal:'#1F8A9E',mint:'#4A9E8A',orange:'#E8A33D',blue:'#2A7DE1',red:'#E0645C',violet:'#8E6BBF',pink:'#D9638C',grey:'#C9D0DE'};
+const DV_PAL=[DVC.navy,DVC.teal,DVC.mint,DVC.orange,DVC.violet,DVC.pink];
+const DV_VENDOR={BOLSA:DVC.navy,TSPA:DVC.teal,ONS:DVC.mint,NEOBA:DVC.orange};
+const dvVC=(c,i)=>DV_VENDOR[String(c).toUpperCase()]||DV_PAL[(i+4)%DV_PAL.length];
+const dvMoney=v=>{const a=Math.abs(v),s=v<0?'-':'';return s+'$'+(a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e4?Math.round(a/1e3)+'K':a>=1e3?(a/1e3).toFixed(1)+'K':Math.round(a));};
+const dvUSD=v=>'$'+Math.round(v).toLocaleString('en-US');
+const dvPct=(a,b)=>b>0?Math.round(a/b*100):0;
+function dvNice(max){if(max<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(max))),n=max/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+const dvMonthKey=o=>/^\d{4}-\d{2}/.test(o.billing_month||'')?o.billing_month.slice(0,7):String(o.order_date||'').slice(0,7);
+const dvMonthLbl=m=>m?('T'+parseInt(m.slice(5,7))+'/'+m.slice(2,4)):'';
+const dvLastMonths=(orders,n=6,keyf=dvMonthKey)=>[...new Set(orders.map(keyf).filter(m=>/^\d{4}-\d{2}$/.test(m)))].sort().slice(-n);
+
+function dvKpi(label,val,sub,color,go,ico){
+  return`<div class="dv-kpi" style="--c:${color}" data-ico="${ico||''}" ${go?`onclick="${go}"`:''}><div class="dv-kpi-val">${val}</div><div class="dv-kpi-label">${label}</div><div class="dv-kpi-bar"></div><div class="dv-kpi-sub">${sub||'&nbsp;'}</div></div>`;
+}
+const dvCard=(title,sub,inner,cls,delay)=>`<div class="dv-card ${cls||''}" style="animation-delay:${delay||0}ms"><h4>${title}</h4><div class="dv-sub">${sub||''}</div>${inner}</div>`;
+const dvLegend=items=>`<div class="dv-legend">${items.map(i=>`<span><i style="background:${i.color}"></i>${escH(i.name)}</span>`).join('')}</div>`;
+
+// Cột (đơn / chồng). series=[{name,color,data:[..]}]
+const dvMob=()=>window.innerWidth<820;
+function dvBars(labels,series,{stacked=true,h=250,w}={}){
+  w=dvMob()?400:(w||720);
+  if(!labels.length)return'<div class="dv-empty">Chưa có dữ liệu</div>';
+  const W=w,H=h,L=44,R=8,T=22,B=single=>single?14:26,single=series.length===1;
+  const tot=labels.map((_,i)=>stacked?series.reduce((s,x)=>s+(x.data[i]||0),0):Math.max(...series.map(x=>x.data[i]||0)));
+  const max=dvNice(Math.max(...tot,1)),ch=H-T-B(single),n=labels.length,gw=(W-L-R)/n,bw=Math.min(54,gw*(stacked?.62:.8)/(stacked?1:series.length));
+  const y=v=>T+ch-(v/max)*ch;
+  let g='';for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#E4E8F0" stroke-dasharray="${k?'3 4':'0'}"/><text x="${L-8}" y="${yy+3.5}" text-anchor="end" font-size="10" fill="#8792A8">${dvMoney(v)}</text>`;}
+  let bars='';
+  labels.forEach((lb,i)=>{
+    const cx=L+gw*i+gw/2,last=i===n-1,op=last?1:.78;let acc=0;
+    if(stacked){
+      const topK=(()=>{for(let k=series.length-1;k>=0;k--)if((series[k].data[i]||0)>0)return k;return -1;})();
+      series.forEach((s,k)=>{const v=s.data[i]||0;if(v<=0)return;const y0=y(acc+v),hh=y(acc)-y0;
+        bars+=`<rect class="dv-bar" style="animation-delay:${i*60}ms;opacity:${op}" x="${cx-bw/2}" y="${y0}" width="${bw}" height="${Math.max(hh,1)}" rx="${k===topK?5:0}" fill="${s.color}"><title>${escH(lb)} · ${escH(s.name)}: ${fmtUSD(v)}</title></rect>`;acc+=v;});
+      bars+=`<text x="${cx}" y="${y(tot[i])-7}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17284A">${tot[i]?dvMoney(tot[i]):''}</text>`;
+      bars+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="#55627E">${escH(lb)}</text>`;
+    }else{
+      const sw=bw;series.forEach((s,k)=>{const v=s.data[i]||0,x=cx-(series.length*sw)/2+k*sw+1,y0=y(v),hh=T+ch-y0;
+        bars+=`<rect class="dv-bar" style="animation-delay:${i*60+k*40}ms;opacity:${op}" x="${x}" y="${y0}" width="${sw-2}" height="${Math.max(hh,1)}" rx="5" fill="${s.color}"><title>${escH(lb)} · ${escH(s.name)}: ${fmtUSD(v)}</title></rect>`;
+        if(hh>58&&series.length===1)bars+=`<text transform="translate(${x+(sw-2)/2+4},${T+ch-8}) rotate(-90)" font-size="11" font-weight="800" fill="#fff" letter-spacing=".5">${escH(lb)}</text>`;
+        if(v)bars+=`<text x="${x+(sw-2)/2}" y="${y0-6}" text-anchor="middle" font-size="10" font-weight="700" fill="#17284A">${dvMoney(v)}</text>`;});
+      if(!(series.length===1&&tot[i]>0&&(T+ch-y(tot[i]))>58))bars+=`<text x="${cx}" y="${H-3}" text-anchor="middle" font-size="10.5" fill="#55627E">${escH(lb)}</text>`;
+    }
+  });
+  return`<svg class="dv-svg" viewBox="0 0 ${W} ${H}">${g}${bars}</svg>`+(series.length>1?dvLegend(series):'');
+}
+// Donut kiểu bánh xe có khe
+function dvDonut(items,{center='',sub='',size=190}={}){
+  const tot=items.reduce((s,i)=>s+i.value,0);if(tot<=0)return'<div class="dv-empty">Chưa có dữ liệu</div>';
+  const r=66,C=2*Math.PI*r,gap=items.filter(i=>i.value>0).length>1?3:0;let off=0,arcs='';
+  items.forEach((it,k)=>{if(it.value<=0)return;const len=it.value/tot*C;
+    arcs+=`<circle class="dv-arc" style="animation-delay:${k*120}ms" cx="100" cy="100" r="${r}" fill="none" stroke="${it.color}" stroke-width="30" stroke-dasharray="${Math.max(len-gap,0.5)} ${C-Math.max(len-gap,0.5)}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"><title>${escH(it.label)}: ${it.fmt||fmtUSD(it.value)} (${dvPct(it.value,tot)}%)</title></circle>`;off+=len;});
+  return`<div class="dv-donut-wrap"><svg viewBox="0 0 200 200" width="${size}" height="${size}">${arcs}
+    <text x="100" y="${sub?98:106}" text-anchor="middle" font-size="22" font-weight="800" fill="#17284A">${center}</text>${sub?`<text x="100" y="118" text-anchor="middle" font-size="10" fill="#8792A8">${sub}</text>`:''}</svg>
+    <div class="dv-donut-legend">${items.map(i=>`<div><i style="background:${i.color}"></i>${escH(i.label)}<b>${i.fmt||fmtUSD(i.value)} · ${dvPct(i.value,tot)}%</b></div>`).join('')}</div></div>`;
+}
+// Kim tự tháp bậc thang (levels từ trên xuống dưới)
+function dvPyramid(levels){
+  const tot=levels.reduce((s,l)=>s+l.n,0);if(!levels.length)return'<div class="dv-empty">Chưa có dữ liệu</div>';
+  const rh=44,gap=5,W=470,cx=118,H=levels.length*(rh+gap),minW=64,maxW=224;
+  let out='';
+  levels.forEach((l,i)=>{
+    const w=minW+(maxW-minW)*(levels.length>1?i/(levels.length-1):1),y=i*(rh+gap),letter=String.fromCharCode(65+i);
+    out+=`<g class="dv-lvl" style="animation-delay:${i*90}ms"><rect x="${cx-w/2}" y="${y}" width="${w}" height="${rh}" rx="9" fill="${l.color}"><title>${escH(l.label)}: ${l.n}</title></rect>
+      <text x="${cx}" y="${y+rh/2+6}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${l.n}</text>
+      <circle cx="268" cy="${y+rh/2}" r="13" fill="${l.color}"/><text x="268" y="${y+rh/2+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${letter}</text>
+      <text x="292" y="${y+rh/2-2}" font-size="13" font-weight="800" fill="#17284A">${escH(l.label)}</text>
+      <text x="292" y="${y+rh/2+13}" font-size="11" fill="#8792A8">${dvPct(l.n,tot)}% tổng đơn${l.sub?' · '+escH(l.sub):''}</text></g>`;
+  });
+  return`<svg class="dv-svg" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+// Đường cong (hành trình) với vùng tô
+function dvLine(labels,values,{color=DVC.teal,fmt=dvMoney,h=200,w}={}){
+  w=dvMob()?380:(w||640);
+  if(!labels.length)return'<div class="dv-empty">Chưa có dữ liệu</div>';
+  const W=w,H=h,L=16,R=16,T=26,B=26,max=dvNice(Math.max(...values,1)),n=labels.length,step=n>1?(W-L-R)/(n-1):0;
+  const P=values.map((v,i)=>[n>1?L+step*i:W/2,T+(H-T-B)*(1-v/max)]);
+  let d=`M${P[0][0]},${P[0][1]}`;for(let i=1;i<n;i++){const[a,b]=[P[i-1],P[i]],mx=(a[0]+b[0])/2;d+=` C${mx},${a[1]} ${mx},${b[1]} ${b[0]},${b[1]}`;}
+  const id='g'+Math.random().toString(36).slice(2,7);
+  return`<svg class="dv-svg" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#E4E8F0"/>
+    ${n>1?`<path d="${d} L${P[n-1][0]},${H-B} L${P[0][0]},${H-B} Z" fill="url(#${id})"/>`:''}
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
+    ${P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="${color}" stroke-width="3"><title>${escH(labels[i])}: ${fmt(values[i])}</title></circle><text x="${p[0]}" y="${p[1]-11}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17284A">${fmt(values[i])}</text><text x="${p[0]}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="#55627E">${escH(labels[i])}</text>`).join('')}</svg>`;
+}
+function dvHBars(items,fmt=fmtUSD){
+  if(!items.length)return'<div class="dv-empty">Chưa có dữ liệu</div>';
+  const max=Math.max(...items.map(i=>i.value),1);
+  return items.map((i,k)=>`<div class="dv-hrow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(i.label)}">${escH(i.label)}</span><div class="t"><div class="f" style="width:${Math.max(3,i.value/max*100)}%;animation-delay:${k*80}ms"></div></div><b>${fmt(i.value)}</b></div>`).join('');
+}
+
+// ── Dữ liệu dùng chung ──
+const DV_STAGES=[ // nhóm trạng thái legacy → 4 bậc
+  {key:'pending',label:'Chờ xử lý',color:DVC.orange,sts:['pending']},
+  {key:'production',label:'Đang sản xuất',color:DVC.blue,sts:['production']},
+  {key:'shipping',label:'Đã ship / đã nhận',color:DVC.teal,sts:['shipped','delivered']},
+  {key:'done',label:'Hoàn thành',color:DVC.mint,sts:['completed']}];
+const dvStageLevels=act=>DV_STAGES.map(s=>({label:s.label,color:s.color,n:act.filter(o=>s.sts.includes(o.status)).length}));
+function dvRecentTable(orders,cols){
+  const rows=orders.slice(0,8);
+  return`<div class="tw"><table><thead><tr>${cols.map(c=>`<th${c.num?' class="num"':''}>${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr style="cursor:pointer" onclick="${cols.open(o)}">${cols.map(c=>`<td${c.num?' class="num"':''}${c.st?` style="${c.st}"`:''}>${c.f(o)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="empty-state">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
+}
+const dvOrderCols=open=>Object.assign([
+  {h:'Invoice',f:o=>`<b>${escH(o.invoice_no||'—')}</b>`},{h:'Business',f:o=>escH(o.business_name||'—')},{h:'Vendor',f:o=>vendorTag(o.vendor)},
+  {h:'Total ($)',num:1,f:o=>fmtUSD(shownTotal(o))},{h:'Trạng thái',f:o=>statusBadge(o.status)},{h:'Tracking',f:o=>`<span style="font-family:'JetBrains Mono';font-size:11px;color:var(--blue)">${escH(o.tracking_number||'—')}</span>`}],{open});
+
+// ── Điểm vào ──
+function dvHook(){
+  const v=document.getElementById('view-dashboard');if(!v)return false;
+  v.classList.add('dvmode');
+  let root=document.getElementById('dv-root');
+  if(!root){root=document.createElement('div');root.id='dv-root';v.insertBefore(root,document.getElementById('kct-summary')||null);}
+  const t=currentTemplate();
+  try{root.innerHTML=currentWs==='kct'?dvKct():(t==='resale'?dvNeoba():dvCommission());}
+  catch(e){console.error('dashboard v2',e);root.innerHTML='<div class="dv-empty">Không dựng được dashboard: '+escH(e.message)+'</div>';}
+  if(currentWs==='kct')renderKctSummary();else{const k=document.getElementById('kct-summary');if(k)k.innerHTML='';}
+  return true;
+}
+const dvHead=(t,s)=>`<div class="page-title">${t}</div><div class="page-sub">${s}</div>`;
+
+function dvKct(){
+  const act=allOrders.filter(o=>o.status!=='cancelled'),res=resaleCodes(),sum=(a,f)=>a.reduce((s,o)=>s+f(o),0);
+  const codes=[...new Set(act.map(o=>(o.vendor||'—').toUpperCase()))];
+  const isRes=c=>res.includes(c);
+  const rev=sum(act,o=>num(o.total_amount)),inc=sum(act,totalCommOf);
+  const recv=sum(act.filter(o=>!isResale(o)&&!o.commission_received),totalCommOf);
+  const pay=sum(act.filter(isResale),o=>Math.max(0,num(o.neoba_payable)-paidOf(o)));
+  const months=dvLastMonths(act);
+  const series=codes.map((c,i)=>({name:c,color:dvVC(c,i),data:months.map(m=>sum(act.filter(o=>dvMonthKey(o)===m&&(o.vendor||'—').toUpperCase()===c),totalCommOf))}));
+  const donut=codes.map((c,i)=>({label:c+(isRes(c)?' (mua đứt)':' (hoa hồng)'),color:dvVC(c,i),value:Math.max(0,sum(act.filter(o=>(o.vendor||'—').toUpperCase()===c),totalCommOf))}));
+  const revM=months.map(m=>sum(act.filter(o=>dvMonthKey(o)===m),o=>num(o.total_amount)));
+  const top={};act.forEach(o=>{const k=o.business_name||'—';top[k]=(top[k]||0)+num(o.total_amount);});
+  const topItems=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([label,value])=>({label,value}));
+  const prod=act.filter(o=>o.status==='production').length;
+  return dvHead('Maison De KCT','Tổng quan toàn bộ vendor')+`
+  <div class="dv-kpis">
+    ${dvKpi('Doanh số',dvUSD(rev),`${act.length} đơn chưa huỷ`,DVC.mint,"nav('orders')",'💵')}
+    ${dvKpi('Thu nhập Maison',dvUSD(inc),'hoa hồng + Price Gap',DVC.navy,'','🏦')}
+    ${dvKpi('Hoa hồng chưa thu',dvUSD(recv),'vendor hoa hồng',DVC.orange,"nav('orders')",'⏳')}
+    ${dvKpi('Phải trả NeoBa',dvUSD(pay),'công nợ còn lại',DVC.red,"enterWorkspace('neoba')",'📤')}
+    ${dvKpi('Đang sản xuất',prod,'đơn',DVC.blue,"nav('orders')",'🏭')}
+  </div>
+  <div class="dv-grid">
+    ${dvCard('Thu nhập Maison theo tháng','Theo tháng hoàn thiện · tách theo vendor',dvBars(months.map(dvMonthLbl),series,{stacked:true}),'dv-c8',60)}
+    ${dvCard('Tỷ trọng thu nhập','Theo vendor',dvDonut(donut,{center:dvMoney(inc),sub:'tổng thu nhập'}),'dv-c4',120)}
+  </div>
+  <div class="dv-grid">
+    ${dvCard('Trạng thái đơn','Các đơn chưa huỷ',dvPyramid(dvStageLevels(act)),'dv-c5',180)}
+    ${dvCard('Xu hướng doanh số','Tổng doanh số theo tháng',dvLine(months.map(dvMonthLbl),revM),'dv-c7',240)}
+  </div>
+  <div class="dv-grid">${dvCard('Top salon','Theo doanh số',dvHBars(topItems),'dv-c12',300)}</div>
+  <div class="dv-card" style="margin-bottom:18px;animation-delay:340ms"><h4>Đơn hàng gần nhất</h4><div class="dv-sub">8 đơn mới nhất</div>${dvRecentTable(allOrders,dvOrderCols(o=>"nav('orders')"))}</div>`;
+}
+function dvCommission(){
+  const act=allOrders.filter(o=>o.status!=='cancelled'),sum=(a,f)=>a.reduce((s,o)=>s+f(o),0);
+  const adm=isAdm(),total=act.length,rev=sum(act,shownTotal);
+  const recvO=act.filter(o=>o.commission_received),pendO=act.filter(o=>!o.commission_received);
+  const recv=sum(recvO,totalCommOf),pend=sum(pendO,totalCommOf);
+  const months=dvLastMonths(act);
+  const bars=[{name:'Đã thu',color:DVC.mint,data:months.map(m=>sum(recvO.filter(o=>dvMonthKey(o)===m),totalCommOf))},
+              {name:'Chưa thu',color:DVC.orange,data:months.map(m=>sum(pendO.filter(o=>dvMonthKey(o)===m),totalCommOf))}];
+  const codes=[...new Set(act.map(o=>(o.vendor||'—').toUpperCase()))];
+  const cnt=m=>act.filter(o=>dvMonthKey(o)===m).length;
+  const prod=act.filter(o=>o.status==='production').length,shipped=act.filter(o=>['shipped','delivered'].includes(o.status)).length,done=act.filter(o=>o.status==='completed').length;
+  return dvHead(currentWs==='bolsa'?'Bolsa Vendor':'Dashboard','Tổng quan đơn hàng & hoa hồng')+`
+  <div class="dv-kpis">
+    ${dvKpi('Tổng đơn',total,'chưa tính đơn huỷ',DVC.navy,"goToOrdersFiltered({status:'not_cancelled'})",'📦')}
+    ${dvKpi('Đang sản xuất',prod,'đơn',DVC.blue,"goToOrdersFiltered({status:'production'})",'🏭')}
+    ${dvKpi('Đã ship',shipped,'đơn',DVC.teal,"goToOrdersFiltered({status:'shipped_delivered'})",'🚚')}
+    ${dvKpi('Hoàn thành',done,'đơn',DVC.mint,"goToOrdersFiltered({status:'completed'})",'✅')}
+    ${dvKpi('Doanh số',dvUSD(rev),'USD',DVC.orange,"goToOrdersFiltered({status:'not_cancelled'})",'💵')}
+    ${adm||recv||pend?dvKpi('HH đã thu',fmtUSD(recv),'hoa hồng',DVC.mint,"goToOrdersFiltered({comm:'received',status:'not_cancelled'})",'💰'):''}
+  </div>
+  <div class="dv-grid">
+    ${dvCard('Hoa hồng theo tháng','Đã thu và chưa thu',dvBars(months.map(dvMonthLbl),bars,{stacked:true}),'dv-c8',60)}
+    ${dvCard('Hoa hồng','Đã thu so với chưa thu',dvDonut([{label:'Đã thu',color:DVC.mint,value:recv},{label:'Chưa thu',color:DVC.orange,value:pend}],{center:dvPct(recv,recv+pend)+'%',sub:'đã thu'}),'dv-c4',120)}
+  </div>
+  <div class="dv-grid">
+    ${dvCard('Trạng thái đơn','Các đơn chưa huỷ',dvPyramid(dvStageLevels(act)),'dv-c6',180)}
+    ${dvCard('Số đơn theo tháng','Xu hướng',dvLine(months.map(dvMonthLbl),months.map(cnt),{fmt:v=>String(v),color:DVC.navy}),'dv-c6',240)}
+  </div>
+  ${codes.length>1?`<div class="dv-grid">${dvCard('Doanh số theo vendor','Tổng doanh số',dvHBars(codes.map(c=>({label:c,value:sum(act.filter(o=>(o.vendor||'—').toUpperCase()===c),shownTotal)}))),'dv-c12',280)}</div>`:''}
+  <div class="dv-card" style="margin-bottom:18px;animation-delay:320ms"><h4>Đơn hàng gần nhất</h4><div class="dv-sub">8 đơn mới nhất</div>${dvRecentTable(allOrders,dvOrderCols(o=>"nav('orders')"))}</div>`;
+}
+function dvNeoba(){
+  const orders=nbResale(),act=orders.filter(o=>nbStatusOf(o)!=='Cancelled'),sum=(a,f)=>a.reduce((s,o)=>s+f(o),0);
+  const cnt=s=>act.filter(o=>nbStatusOf(o)===s).length;
+  const pay=sum(act,o=>num(o.neoba_payable)),paid=sum(act,paidOf),bal=Math.max(0,pay-paid);
+  const flt=s=>`nav('nbo');document.getElementById('nbo-status').value='${s}';renderNbOrders()`;
+  const grp=(label,sts,color)=>({label,color,n:act.filter(o=>sts.includes(nbStatusOf(o))).length});
+  const levels=[grp('Confirmed / On Hold',['Confirmed','On Hold'],DVC.orange),grp('In Production',['In Production'],DVC.blue),grp('Ready to ship',['Ready to ship'],DVC.violet),
+                grp('Shipped / Delivered',['Shipped','Delivered'],DVC.teal),grp('Done',['Done'],DVC.mint)];
+  const key=o=>String(o.order_date||'').slice(0,7),months=dvLastMonths(act,6,key);
+  const bars=[{name:'Total payable',color:DVC.navy,data:months.map(m=>sum(act.filter(o=>key(o)===m),o=>num(o.neoba_payable)))},
+              {name:'Paid',color:DVC.mint,data:months.map(m=>sum(act.filter(o=>key(o)===m),paidOf))}];
+  const gap=isAdm()?sum(act,priceGapOf):0;
+  const cols=[{h:'INV',f:o=>`<b>${escH(o.invoice_no)}</b>`},{h:'PO Number',f:o=>escH(o.neoba_po_no||'—')},{h:'Salon',f:o=>escH(o.business_name)},
+    {h:'Total',num:1,f:o=>fmtUSD(o.neoba_payable)},{h:'Payment',f:o=>nbPayPill(o)},{h:'Order Status',f:o=>nbPill(nbStatusOf(o),NB_STATUS_COLOR[nbStatusOf(o)])}];
+  cols.open=o=>`openNbOrder('${o.id}')`;
+  return dvHead('Dashboard','Overview of purchase orders and payments')+`
+  <div class="dv-kpis">
+    ${dvKpi('Active orders',act.length,'excluding cancelled',DVC.navy,"nav('nbo')",'📦')}
+    ${dvKpi('In Production',cnt('In Production'),'orders',DVC.blue,flt('In Production'),'🏭')}
+    ${dvKpi('Ready to ship',cnt('Ready to ship'),'orders',DVC.violet,flt('Ready to ship'),'📮')}
+    ${dvKpi('Total payable',dvUSD(pay),'all active POs',DVC.orange,"nav('neoba')",'💵')}
+    ${dvKpi('Balance due',dvUSD(bal),`paid ${dvUSD(paid)}`,DVC.red,"nav('neoba')",'⏳')}
+    ${isAdm()?dvKpi('Price Gap',fmtUSD(gap),'Maison only',DVC.mint,'','🏦'):''}
+  </div>
+  <div class="dv-grid">
+    ${dvCard('Order pipeline','Active orders by stage',dvPyramid(levels).replace(/tổng đơn/g,'of orders'),'dv-c7',60)}
+    ${dvCard('Payments','Paid vs balance',dvDonut([{label:'Paid',color:DVC.mint,value:paid},{label:'Balance',color:DVC.orange,value:bal}],{center:dvPct(paid,pay)+'%',sub:'paid'}),'dv-c5',120)}
+    ${dvCard('Payable vs paid','By order month',dvBars(months.map(dvMonthLbl),bars,{stacked:false,h:240,w:1100}),'dv-c12',180)}
+  </div>
+  <div class="dv-card" style="margin-bottom:18px;animation-delay:240ms"><h4>Latest orders</h4><div class="dv-sub">Most recent 8</div>${dvRecentTable(orders,cols)}</div>`;
+}
+
+function renderNbDash(){dvHook();}
 
 // ══ INIT ══
 (async()=>{
