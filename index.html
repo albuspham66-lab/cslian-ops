@@ -2288,7 +2288,7 @@ function updateCIButtons(rec){
            <span class="status-chip chip-wait">⏳ Chờ check out</span>`;
     const _ciStr=fmtTime(rec.checkin_time)?(rec.checkin_time.includes('T')||rec.checkin_time.length>8?pad2(new Date(fmtTime(rec.checkin_time)).getUTCHours())+':'+pad2(new Date(fmtTime(rec.checkin_time)).getUTCMinutes()):rec.checkin_time.slice(0,5)):'00:00';
     const [ch,cm]=_ciStr.split(':').map(Number);
-    if(ch*60+cm>22*60+10)chips+=`<span class="status-chip chip-late">⚠️ Đi trễ ${ch*60+cm-22*60} phút</span>`;
+    {const _off=ch>=22?(ch-22)*60+cm:(ch>=12?0:(ch+2)*60+cm);if(_off>10)chips+=`<span class="status-chip chip-late">⚠️ Đi trễ ${_off} phút — mất khung đầu</span>`;}
   } else {
     btnIn.className='ci-btn btn-in';btnIn.disabled=false;
     btnOut.className='ci-btn btn-dis';btnOut.disabled=true;
@@ -2418,22 +2418,27 @@ async function doCheckOut(){
 // ============================================================
 // ATTENDANCE TABLE
 // ============================================================
-function calcKhung(ci,co){
-  if(!ci||!co)return 0;
+// Ca đêm 22:00–06:00 chia 4 khung 2h. Luật (Calvin chốt 02/12/2026):
+//  - Khung 1 (22–24h): được trễ tối đa 10 phút; vào >22:10 là mất khung 1.
+//  - Khung 2,3,4: phải có mặt đúng giờ bắt đầu khung (trễ 1 phút là mất khung đó).
+//  - Về sớm: phải check-out đủ hết khung (sớm 1 phút là mất khung đó).
+//  - Vào trước 22:00 coi như đúng 22:00. Check-in sau 00:00 tính từ nửa đêm.
+const KHUNG_LABEL=['22–24h','0–2h','2–4h','4–6h'];
+function calcKhungDetail(ci,co){
+  const res={k:0,lost:[0,1,2,3],ciOff:0,coOff:0};
+  if(!ci||!co)return res;
   const [ch,cm]=ci.split(':').map(Number),[oh,om]=co.split(':').map(Number);
-  // ciOff: minutes after 22:00 when checkin happened (clamped to >=0; before 22:00 counts as 0)
-  const ciOff=ch>=22?(ch-22)*60+cm:0;
-  if((oh>8||(oh===8&&om>=30))&&oh<22)return 0;
-  const coOff=oh>=22?(oh-22)*60+om:(oh+8)*60+om;
-  // Count a khung (2h block) as worked if the actual [ciOff,coOff] interval covers
-  // at least half (60 min) of that block — avoids losing a full block for being
-  // just 1 minute late, while still penalizing genuinely-late or genuinely-early-leave cases.
-  let k=0;[[0,120],[120,240],[240,360],[360,480]].forEach(function(r){
-    const overlap=Math.min(coOff,r[1])-Math.max(ciOff,r[0]);
-    if(overlap>=60)k++;
+  if((oh>8||(oh===8&&om>=30))&&oh<22)return res;
+  const ciOff=ch>=22?(ch-22)*60+cm:(ch>=12?0:(ch+2)*60+cm);
+  const coOff=oh>=22?(oh-22)*60+om:(oh+2)*60+om;
+  res.ciOff=ciOff;res.coOff=coOff;res.lost=[];
+  [[0,120],[120,240],[240,360],[360,480]].forEach(function(r,i){
+    const grace=i===0?10:0;
+    if(ciOff<=r[0]+grace&&coOff>=r[1])res.k++;else res.lost.push(i);
   });
-  return k;
+  return res;
 }
+function calcKhung(ci,co){return calcKhungDetail(ci,co).k;}
 function fmtTime(t){
   // Returns '' (falsy) when no value — safe to use as boolean
   if(!t)return'';
@@ -2466,10 +2471,10 @@ function calcDayLogic(rec,empType,luongNgay,luongGio){
   }
   const ciHHMM=toHHMM(fmtTime(rec.checkin_time));
   const [ch,cm]=ciHHMM.split(':').map(Number),ciT=ch*60+cm;
-  const isLate=ciT>22*60+10,lateMin=isLate?ciT-22*60:0;
   const coHHMM=toHHMM(fmtTime(rec.checkout_time));
-  const k=calcKhung(ciHHMM,coHHMM);
-  return{hours:k*2,salary:k*2*luongGio,isLate,lateMin};
+  const kd=calcKhungDetail(ciHHMM,coHHMM);
+  const isLate=kd.k>0&&kd.ciOff>10,lateMin=isLate?kd.ciOff:0;
+  return{hours:kd.k*2,salary:kd.k*2*luongGio,isLate,lateMin,lost:kd.lost,ciOff:kd.ciOff,coOff:kd.coOff};
 }
 
 var _attCache={};
@@ -2514,7 +2519,8 @@ async function renderAttTable(){
       if(rec.status==='NP'){statusHtml=`<span class="pill pill-np">NP</span>`;np++;totalH+=r.hours;totalS+=r.salary;hShow=r.hours+'h';sShow=vnd(r.salary);}
       else if(rec.status==='NKP'){statusHtml=`<span class="pill pill-nkp">NKP</span>`;nkp++;}
       else{wd++;totalH+=r.hours;totalS+=r.salary;if(r.isLate){late++;noteHtml=`<span class="pill pill-late">Trễ ${r.lateMin}p</span>`;}
-        if(r.hours>0){hShow=`<span style="color:${r.hours<8?'var(--warn)':'var(--success)'}">${r.hours}h</span>`;sShow=vnd(r.salary);statusHtml=`<span class="pill pill-ok">Đủ công</span>`;}
+        if(r.hours>0&&r.lost&&r.lost.length){noteHtml+=` <span style="font-size:11px;color:var(--warn)">mất khung ${r.lost.map(i=>KHUNG_LABEL[i]).join(', ')}${r.coOff<480&&r.lost.includes(3)?' (về sớm)':''}</span>`;}
+        if(r.hours>0){hShow=`<span style="color:${r.hours<8?'var(--warn)':'var(--success)'}">${r.hours}h</span>`;sShow=vnd(r.salary);statusHtml=r.hours<8?`<span class="pill pill-late">Thiếu công</span>`:`<span class="pill pill-ok">Đủ công</span>`;}
         if(rec.note)noteHtml+=` <span style="font-size:11px;color:var(--text2)">${rec.note}</span>`;}
     }
     tbody+=`<tr class="${trClass}"><td style="font-size:11px">${pad2(d)}/${pad2(curMonth+1)}${isToday?' <span style="font-size:9px;background:var(--accent);color:#fff;border-radius:3px;padding:1px 4px">HN</span>':''}</td>
