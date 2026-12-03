@@ -625,6 +625,11 @@ html.mv-ai-open[data-skin=glass] #main{margin-right:420px;}
 html[data-skin=glass] #mv-ai-fab{transition:right .35s ease,opacity .2s;}
 html.mv-ai-open[data-skin=glass] #mv-ai-fab{opacity:0;pointer-events:none;}
 #mv-hot-t{display:none!important;}
+.mv-pinbtn{display:none}
+html[data-skin=glass] .mv-pinbtn{display:grid;place-items:center;position:absolute;top:14px;right:14px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:rgba(245,239,232,.7);cursor:pointer;font-size:14px;z-index:3;transition:background .15s,color .15s,transform .2s}
+html[data-skin=glass] .mv-pinbtn:hover{background:rgba(255,255,255,.2);color:#fff}
+html.mv-pinned[data-skin=glass] .mv-pinbtn{background:var(--mv-accent,#f5a65b);color:#2a1a0c;transform:rotate(-35deg)}
+@media(max-width:900px){.mv-pinbtn{display:none!important}}
 html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:16px;}
 @media(max-width:900px){#mv-hot-t,#mv-hot-l{display:none!important;}}
 
@@ -6446,7 +6451,12 @@ async function notifDismissAll(){
   const M=()=>document.getElementById('main'),T=()=>document.getElementById('mv-top'),R=document.documentElement;
   const gl=()=>R.dataset.skin==='glass'&&innerWidth>900;
   let last=0,tmr=null;
-  const sb=(on)=>{if(!gl()||R.classList.contains('mv-sb-open')===on)return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};
+  const pinned=()=>{try{return localStorage.getItem('mv_sb_pin')==='1';}catch(e){return false;}};
+  const pinApply=()=>{const on=pinned()&&gl();R.classList.toggle('mv-pinned',on);if(on)R.classList.add('mv-sb-open');};
+  window.mvPinToggle=()=>{try{localStorage.setItem('mv_sb_pin',pinned()?'0':'1');}catch(e){}R.classList.add('mv-anim');pinApply();if(!pinned())R.classList.remove('mv-sb-open');clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};
+  setTimeout(()=>{  {const host=document.querySelector('#sidebar');if(host&&!host.querySelector('.mv-pinbtn')){const b=document.createElement('button');b.className='mv-pinbtn';b.title='Ghim thanh bên để cố định';b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z"/><path d="M12 14v7"/></svg>';b.onclick=window.mvPinToggle;if(getComputedStyle(host).position==='static')host.style.position='relative';host.appendChild(b);}}
+  window.mvPinApply=pinApply;pinApply();setInterval(pinApply,1500);},300);
+  const sb=(on)=>{if(!gl()||R.classList.contains('mv-sb-open')===on)return;if(!on&&pinned())return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};
   const setT=h=>{const t=T();if(t)t.classList.toggle('mv-hide',h);};
   document.addEventListener('scroll',e=>{
     if(!gl()||e.target!==M())return;const y=M().scrollTop,dn=y>last;last=y;
