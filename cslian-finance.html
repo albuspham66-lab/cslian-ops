@@ -1438,7 +1438,7 @@ const CRM_STORAGE_URL = 'https://ajsakaddylbpppxlidfe.supabase.co';
 const CRM_STORAGE_KEY = 'sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
 
 let CFG = { url:SUPA_URL, key:SUPA_KEY, rate:25000, target:23500, extraPct:30, p1base:5310000 };
-try { const s=JSON.parse(localStorage.getItem('cslian_cfg_v4')||'{}'); CFG={...CFG,...s}; } catch(e){}
+try { const s=JSON.parse(localStorage.getItem('cslian_cfg_v4')||'{}'); CFG={...CFG,...s}; CFG.url=SUPA_URL; CFG.key=SUPA_KEY; } catch(e){}
 
 // (Đã chuyển ngân sách sang DB-backed monthly_budget — xem khai báo monthlyBudgets phía trên)
 
