@@ -617,11 +617,15 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
 /* tự ẩn topbar & sidebar khi cuộn, rê chuột để hiện */
 html[data-skin=glass] #mv-top{transition:transform .3s ease,opacity .3s ease;}
 html[data-skin=glass] #mv-top.mv-hide{transform:translateY(-115%);opacity:0;pointer-events:none;}
-html[data-skin=glass] #sidebar{transition:transform .35s ease,opacity .3s ease;}
-html[data-skin=glass] #sidebar.mv-hide{transform:translateX(-112%);opacity:0;pointer-events:none;}
-#mv-hot-t,#mv-hot-l{position:fixed;z-index:35;display:none;}
-html[data-skin=glass] #mv-hot-t{display:block;top:0;left:240px;right:0;height:22px;}
-html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:18px;}
+html[data-skin=glass] #sidebar{transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .35s ease,opacity .3s ease;}
+html.mv-sb-open[data-skin=glass] #sidebar{transform:none;opacity:1;pointer-events:auto;}
+html[data-skin=glass] #main{margin-left:26px;margin-right:0;transition:margin .35s ease;}
+html.mv-sb-open[data-skin=glass] #main{margin-left:250px;}
+html.mv-ai-open[data-skin=glass] #main{margin-right:420px;}
+html[data-skin=glass] #mv-ai-fab{transition:right .35s ease,opacity .2s;}
+html.mv-ai-open[data-skin=glass] #mv-ai-fab{opacity:0;pointer-events:none;}
+#mv-hot-t{display:none!important;}
+html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:16px;}
 @media(max-width:900px){#mv-hot-t,#mv-hot-l{display:none!important;}}
 </style>
 </head>
@@ -6375,8 +6379,8 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 
 // ── Trợ lý AI cục bộ: trả lời từ số liệu Maison đang có trong bộ nhớ ──
 const mvAiChips=['Doanh số tháng này?','Có bao nhiêu đơn tháng này?','So sánh tháng này với tháng trước','Hoa hồng chưa thu là bao nhiêu?','Đơn nào chưa có tracking?','Lợi nhuận tháng này?'];
-function mvAiOpen(){if(document.documentElement.dataset.skin!=='glass')return;mvPop();const a=document.getElementById('mv-ai');a.classList.add('open');if(!document.getElementById('mv-ai-bd').children.length)mvAiHello();setTimeout(()=>document.getElementById('mv-ai-in').focus(),250);}
-function mvAiClose(){document.getElementById('mv-ai').classList.remove('open');}
+function mvAiOpen(){if(document.documentElement.dataset.skin!=='glass')return;mvPop();const a=document.getElementById('mv-ai');a.classList.add('open');document.documentElement.classList.add('mv-ai-open');if(!document.getElementById('mv-ai-bd').children.length)mvAiHello();setTimeout(()=>document.getElementById('mv-ai-in').focus(),250);}
+function mvAiClose(){document.getElementById('mv-ai').classList.remove('open');document.documentElement.classList.remove('mv-ai-open');}
 function mvAiHello(){document.getElementById('mv-ai-bd').innerHTML=`<div class="hello"><div class="mv-orb"></div><h3>Chào ${escH((currentProfile?.full_name||'bạn').split(' ').pop())}, tôi là Maison AI</h3><p>Hỏi tôi về doanh số, đơn hàng, hoa hồng, tracking… Tôi trả lời từ số liệu ngay trong trang này, không cần internet hay API key.</p><div class="mv-chips">${mvAiChips.map(c=>`<div class="mv-chip" onclick="mvAiAsk(this.textContent)">${c}</div>`).join('')}</div></div>`;}
 function mvAiAsk(q){document.getElementById('mv-ai-in').value=q;mvAiSend();}
 function mvAiPush(cls,html){const bd=document.getElementById('mv-ai-bd');bd.querySelector('.hello')?.remove();bd.insertAdjacentHTML('beforeend',`<div class="mv-msg ${cls}">${html}</div>`);bd.scrollTop=bd.scrollHeight;}
@@ -6433,27 +6437,29 @@ async function notifDismissAll(){
   allNotifs=[];renderNotifs();updateNotifBadge();try{mvNotifRender();mvTopRefresh();}catch(e){}toast('Đã xoá thông báo','var(--green)');
 }
 
-// ── tự ẩn topbar/sidebar khi cuộn xuống; rê chuột sát mép để hiện ──
+// ── topbar ẩn khi cuộn; sidebar ẩn/hiện theo vị trí chuột, nội dung tự co giãn ──
 (function(){
-  const M=()=>document.getElementById('main'),T=()=>document.getElementById('mv-top'),S=()=>document.getElementById('sidebar');
-  const gl=()=>document.documentElement.dataset.skin==='glass'&&innerWidth>900;
-  let last=0;
-  function set(el,hide){if(el)el.classList.toggle('mv-hide',hide);}
-  function showAll(){set(T(),false);}
+  const M=()=>document.getElementById('main'),T=()=>document.getElementById('mv-top'),R=document.documentElement;
+  const gl=()=>R.dataset.skin==='glass'&&innerWidth>900;
+  let last=0,tmr=null;
+  const sb=(on)=>{if(!gl())return;R.classList.toggle('mv-sb-open',on);};
+  const setT=h=>{const t=T();if(t)t.classList.toggle('mv-hide',h);};
   document.addEventListener('scroll',e=>{
     if(!gl()||e.target!==M())return;const y=M().scrollTop,dn=y>last;last=y;
-    if(y<40){set(T(),false);set(S(),false);return;}
-    if(dn&&y>80){set(T(),true);set(S(),true);}else if(!dn){set(T(),false);}
+    if(y<40)setT(false);else if(dn&&y>80)setT(true);else if(!dn)setT(false);
   },true);
   document.addEventListener('mousemove',e=>{
-    if(!gl()||!M()||M().scrollTop<40)return;
-    const t=T(),sb=S();
-    if(e.clientY<26&&e.clientX>230)set(t,false);
-    else if(t&&!t.classList.contains('mv-hide')&&e.clientY>150&&!t.matches(':hover')&&!document.querySelector('.mv-pop.open'))set(t,true);
-    if(e.clientX<18)set(sb,false);
-    else if(sb&&e.clientX>260&&!sb.classList.contains('mv-hide'))set(sb,true);
+    if(!gl())return;
+    if(e.clientX<16){clearTimeout(tmr);sb(true);}
+    else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(()=>sb(false),220);}
+    if(M()&&M().scrollTop>=40){
+      const t=T();
+      if(e.clientY<26&&e.clientX>16)setT(false);
+      else if(t&&!t.classList.contains('mv-hide')&&e.clientY>150&&!document.querySelector('.mv-pop.open'))setT(true);
+    }
   });
 })();
+
 </script>
 </body>
 </html>
