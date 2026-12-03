@@ -2416,11 +2416,9 @@ async function syncFromCRM(){
         total_amount:totalAmount,
         deposit1:parseFloat(inv.deposit)||0,
         deposit2:parseFloat(inv.deposit2)||0,
-        // Cùng quy tắc với edge function sync-invoice-to-finance v11 + CRM mới:
-        // Paid in Full → balance = 0; ngược lại = max(0, Total − Deposit1 − Deposit2).
-        balance_due:String(inv.payment_status||'').toLowerCase()==='paid in full'
-          ?0
-          :Math.max(0,Math.round((totalAmount-(parseFloat(inv.deposit)||0)-(parseFloat(inv.deposit2)||0))*100)/100),
+        // Cùng quy tắc với edge function v12 / sync-invoice-to-vendor v2:
+        // balance = max(0, Total − Deposit1 − Deposit2), không phụ thuộc payment_status.
+        balance_due:Math.max(0,Math.round((totalAmount-(parseFloat(inv.deposit)||0)-(parseFloat(inv.deposit2)||0))*100)/100),
         note:finalNote,
         payment_method:finalPaymentMethod,
         tracking_number:inv.tracking_number||'',
