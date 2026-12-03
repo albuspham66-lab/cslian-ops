@@ -327,13 +327,25 @@ th.num{text-align:right;}
 #main .nbi-item,.mbg .nbi-item{background:#F2F4F9;}
 #main .ccar-card,.mbg .ccar-card{box-shadow:0 14px 30px rgba(23,40,74,.28);}
 .mbg .mfoot{border-top-color:rgba(23,40,74,.1);}
-/* sidebar giữ tối nhưng nhấn xanh–teal thay vì vàng */
-#sidebar{--gold:#4FB3C8;--gold2:#7FD1E0;--gold-dim:rgba(79,179,200,.12);--border:rgba(79,179,200,.18);}
-#sidebar{background:linear-gradient(180deg,#0E1630,#0A1024);}
-.sidebar-gold-bar{background:linear-gradient(180deg,transparent,#1F8A9E 30%,#4FB3C8 60%,transparent);}
-.nav-item.active{border-left-color:#4FB3C8;color:#7FD1E0;background:rgba(79,179,200,.12);}
-.sb-brand{color:#7FD1E0;}
-#mobile-menu-btn{color:#7FD1E0;}
+/* sidebar đồng bộ CRM (chế độ sáng): gradient đỏ đô + chữ trắng */
+#sidebar{--gold:#fff;--gold2:rgba(255,255,255,.65);--gold-dim:rgba(255,255,255,.18);--border:rgba(255,255,255,.14);
+  --text:#fff;--text2:rgba(255,255,255,.8);--text3:rgba(255,255,255,.45);}
+#sidebar{background:linear-gradient(160deg,#7B1818 0%,#9B2020 50%,#5C1010 100%);border-right:none;box-shadow:4px 0 24px rgba(92,16,16,.28);}
+.sidebar-gold-bar{background:linear-gradient(180deg,transparent,rgba(255,255,255,.9) 30%,rgba(255,255,255,.6) 60%,transparent);}
+.sidebar-header{border-bottom-color:rgba(255,255,255,.12);}
+.sb-brand{color:#fff;}
+.sb-sub{color:rgba(255,255,255,.55);}
+.sb-user{background:rgba(255,255,255,.12);}
+.sb-user-name{color:#fff;}
+.sb-user-role{color:rgba(255,255,255,.7);}
+#sidebar .nav-item{color:rgba(255,255,255,.8);}
+#sidebar .nav-item:hover{background:rgba(255,255,255,.12);color:#fff;}
+#sidebar .nav-item.active{color:#fff;border-left-color:#fff;background:rgba(255,255,255,.18);}
+#sidebar .notif-badge{background:#fff;color:#7B1818;}
+.sidebar-footer{border-top-color:rgba(255,255,255,.12);}
+#sidebar .btn-ghost{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.25);}
+#sidebar .btn-ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);color:#fff;}
+#mobile-menu-btn{background:#7B1818;color:#fff;border-color:rgba(255,255,255,.25);}
 
 /* ══ DASHBOARD V2 ══ */
 #view-dashboard.dvmode>*:not(#dv-root):not(#kct-summary){display:none!important;}

@@ -244,6 +244,43 @@ html,body{overflow-x:hidden;max-width:100%}
 .dv-track{background:var(--bg4);border-radius:5px;height:10px;overflow:hidden}
 .dv-fill{height:100%;border-radius:5px;transition:width .5s}
 .dv-sub{font-size:10px;color:var(--text3);margin-top:4px}
+/* ══ DASHBOARD — phong cách Maison (thẻ trắng bo tròn, bảng màu navy/teal/mint/cam, biểu đồ SVG) ══ */
+#page-dashboard{--dx-card:#fff;--dx-ink:#17284A;--dx-ink2:#55627E;--dx-ink3:#8792A8;--dx-track:#E8ECF4;--dx-title:#1B3A6B;--dx-border:transparent;--dx-shadow:0 1px 2px rgba(23,40,74,.05),0 6px 18px rgba(23,40,74,.06);--dx-hover:0 10px 28px rgba(23,40,74,.13)}
+html:not([data-csilan-mode="light"]) #page-dashboard{--dx-card:#1a1e2a;--dx-ink:#f0f2f8;--dx-ink2:#aab1c6;--dx-ink3:#7a839c;--dx-track:rgba(255,255,255,.09);--dx-title:#dfe6fb;--dx-border:rgba(255,255,255,.07);--dx-shadow:0 4px 18px rgba(0,0,0,.35);--dx-hover:0 10px 28px rgba(0,0,0,.5)}
+.dx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-bottom:18px}
+.dx-kpi{background:var(--dx-card);border:1px solid var(--dx-border);border-radius:16px;padding:20px 22px 18px;box-shadow:var(--dx-shadow);position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;animation:dxUp .5s both}
+.dx-kpi:hover{transform:translateY(-3px);box-shadow:var(--dx-hover)}
+.dx-kpi-val{font-size:clamp(22px,2.1vw,30px);white-space:nowrap;font-weight:800;letter-spacing:-1px;color:var(--dx-title);line-height:1.1;font-variant-numeric:tabular-nums}
+.dx-kpi-label{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--dx-ink);margin-top:10px}
+.dx-kpi-bar{height:6px;border-radius:3px;background:var(--dx-track);margin:9px 0 8px;width:100%;overflow:hidden}
+.dx-kpi-bar i{display:block;height:100%;border-radius:3px;background:var(--c);transform-origin:left;animation:dxX .8s both}
+.dx-kpi-sub{font-size:11px;color:var(--dx-ink3)}
+.dx-kpi::after{content:attr(data-ico);position:absolute;right:16px;bottom:12px;font-size:20px;opacity:.9}
+.dx-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-bottom:18px}
+.dx-c4{grid-column:span 4}.dx-c5{grid-column:span 5}.dx-c6{grid-column:span 6}.dx-c7{grid-column:span 7}.dx-c8{grid-column:span 8}.dx-c12{grid-column:span 12}
+@media(max-width:1100px){.dx-c4,.dx-c5,.dx-c6,.dx-c7,.dx-c8{grid-column:span 12}}
+.dx-card{background:var(--dx-card);border:1px solid var(--dx-border);border-radius:16px;padding:20px 22px;box-shadow:var(--dx-shadow);animation:dxUp .55s both;min-width:0}
+.dx-card h4{font-size:14px;font-weight:800;color:var(--dx-title);letter-spacing:.2px;text-transform:uppercase;margin:0}
+.dx-card .dx-sub{font-size:11px;color:var(--dx-ink3);margin:3px 0 14px}
+.dx-svg{width:100%;height:auto;display:block;overflow:visible}
+.dx-svg text{font-family:'Be Vietnam Pro',sans-serif}
+.dx-bar{transform-box:fill-box;transform-origin:50% 100%;animation:dxGrow .7s cubic-bezier(.2,.8,.2,1) both;transition:opacity .2s}
+.dx-bar:hover{opacity:1!important}
+.dx-arc{animation:dxDraw .9s ease both}
+.dx-donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.dx-donut-legend{display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--dx-ink2);min-width:140px}
+.dx-donut-legend b{color:var(--dx-ink);display:block;font-size:13px;font-variant-numeric:tabular-nums}
+.dx-donut-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.dx-empty{padding:26px 0;text-align:center;color:var(--dx-ink3);font-size:12px}
+@keyframes dxUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dxGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes dxX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes dxDraw{from{stroke-dasharray:0 999}}
+@media(prefers-reduced-motion:reduce){.dx-kpi,.dx-card,.dx-bar,.dx-arc,.dx-kpi-bar i{animation:none!important}}
+@media(max-width:820px){.dx-kpis{grid-template-columns:1fr 1fr;gap:12px}.dx-kpi{padding:14px 14px 12px}.dx-kpi-val{font-size:22px}.dx-kpi::after{display:none}.dx-card{padding:16px 14px}.dx-grid{gap:12px}.dx-donut-wrap{flex-direction:column}}
+/* các thẻ còn lại của Dashboard (tracking tuần, leaderboard…) đồng bộ khung thẻ */
+#page-dashboard .card{background:var(--dx-card);border:1px solid var(--dx-border);border-radius:16px;box-shadow:var(--dx-shadow)}
+#page-dashboard .card-title{font-size:14px;font-weight:800;letter-spacing:.2px;text-transform:uppercase;color:var(--dx-title)}
 @media(max-width:800px){.dh-top{grid-template-columns:minmax(0,1fr);gap:18px}.dh-big{font-size:32px}.dh-bars{height:130px}}
 @media(max-width:600px){#dash-vendor.dash-vendor-grid{grid-template-columns:minmax(0,1fr)!important}.dh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dh-rings{gap:10px;justify-content:space-between}}
 
@@ -986,25 +1023,15 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
         </div>
       </div>
 
-      <!-- HERO: số lớn + vòng tiến độ + biểu đồ cột + 4 thẻ số liệu -->
-      <div class="dash-hero" id="dash-hero"><div style="text-align:center;padding:40px;color:var(--text3)"><div class="spinner"></div></div></div>
+      <!-- HERO: 4 thẻ KPI + tiến độ so với Plan + doanh số 6 tháng (phong cách Maison) -->
+      <div id="dash-hero"><div style="text-align:center;padding:40px;color:var(--text3)"><div class="spinner"></div></div></div>
 
-      <!-- VENDOR BREAKDOWN -->
-      <div class="card" style="margin-bottom:20px">
-        <div class="card-title"><span class="dot" style="background:var(--success)"></span>Doanh thu theo Vendor</div>
-        <div id="dash-vendor" class="dash-vendor-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px"></div>
+      <div class="dx-grid">
+        <div class="dx-card dx-c4" id="dash-vendor-card"><h4>Doanh thu theo vendor</h4><div class="dx-sub">Tỷ trọng BOLSA · ONS · TSPA</div><div id="dash-vendor"></div></div>
+        <div class="dx-card dx-c8" id="dash-chart-revenue"><h4>Doanh số theo kỳ</h4><div class="dx-sub">Cột = doanh số · đường nét đứt = target · % so với kỳ trước</div><div id="dx-rev"></div></div>
       </div>
-
-      <!-- CHARTS ROW -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px">
-        <div class="card" id="dash-chart-revenue" style="min-width:0">
-          <div class="card-title"><span class="dot"></span>Doanh số theo tháng</div>
-          <canvas id="chart-revenue" height="150"></canvas>
-        </div>
-        <div class="card" id="dash-chart-orders" style="min-width:0">
-          <div class="card-title"><span class="dot" style="background:var(--warn)"></span>Đơn hàng theo tháng</div>
-          <canvas id="chart-orders" height="150"></canvas>
-        </div>
+      <div class="dx-grid">
+        <div class="dx-card dx-c12" id="dash-chart-orders"><h4>Đơn hàng theo kỳ</h4><div class="dx-sub">Đường = số đơn · nét đứt = target</div><div id="dx-ord"></div></div>
       </div>
 
         <div id="dash-daily-summary" style="margin-top:8px"></div>
@@ -7174,6 +7201,73 @@ function localDateStr(d){
   var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
   return y+'-'+m+'-'+dd;
 }
+// ══ Dashboard — bộ biểu đồ SVG phong cách Maison ══
+function dxPal(){
+  var l=document.documentElement.getAttribute('data-csilan-mode')==='light';
+  return l?{navy:'#1B3A6B',teal:'#1F8A9E',mint:'#4A9E8A',orange:'#E8A33D',blue:'#2A7DE1',violet:'#8E6BBF',ink:'#17284A',ink2:'#55627E',ink3:'#8792A8',grid:'#E4E8F0',dot:'#fff',up:'#1E9E74',down:'#D9534F',track:'#E8ECF4'}
+         :{navy:'#6C93F0',teal:'#3FB6CB',mint:'#5CC9A7',orange:'#F0B04F',blue:'#5B9BF5',violet:'#A98BD6',ink:'#f0f2f8',ink2:'#aab1c6',ink3:'#7a839c',grid:'rgba(255,255,255,.09)',dot:'#1a1e2a',up:'#34d399',down:'#ff7a7a',track:'rgba(255,255,255,.1)'};
+}
+function dxEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dxMoney(v){var a=Math.abs(v),sg=v<0?'-':'';return sg+'$'+(a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e4?Math.round(a/1e3)+'K':a>=1e3?(a/1e3).toFixed(1)+'K':Math.round(a));}
+function dxUSD(v){return '$'+Math.round(v).toLocaleString('en-US');}
+function dxNice(max){if(max<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(max))),n=max/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function dxMob(){return window.innerWidth<820;}
+function dxKpi(label,val,sub,color,pct,ico,delay){
+  var bar=pct==null?'<i style="width:100%"></i>':'<i style="width:'+Math.max(2,Math.min(100,pct))+'%"></i>';
+  return '<div class="dx-kpi" style="--c:'+color+';animation-delay:'+(delay||0)+'ms" data-ico="'+(ico||'')+'"><div class="dx-kpi-val">'+val+'</div><div class="dx-kpi-label">'+label+'</div><div class="dx-kpi-bar">'+bar+'</div><div class="dx-kpi-sub">'+(sub||'&nbsp;')+'</div></div>';
+}
+// Cột đơn: labels[], values[], tuỳ chọn target (số), pcts[] (% so kỳ trước), highlightLast
+function dxBars(labels,values,o){
+  o=o||{};var P=dxPal(),color=o.color||P.navy;
+  if(!labels.length)return '<div class="dx-empty">Chưa có dữ liệu</div>';
+  var W=dxMob()?400:(o.w||720),H=o.h||240,L=46,R=10,T=26,B=o.pcts?42:26,n=labels.length;
+  var max=dxNice(Math.max.apply(null,values.concat([o.target||0,1]))*1.05),ch=H-T-B,gw=(W-L-R)/n,bw=Math.min(56,gw*.62);
+  var y=function(v){return T+ch-(v/max)*ch;};
+  var g='';for(var k=0;k<=4;k++){var v=max*k/4,yy=y(v);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+P.grid+'" stroke-dasharray="'+(k?'3 4':'0')+'"/><text x="'+(L-8)+'" y="'+(yy+3.5)+'" text-anchor="end" font-size="10" fill="'+P.ink3+'">'+dxMoney(v)+'</text>';}
+  var bars='';
+  labels.forEach(function(lb,i){
+    var cx=L+gw*i+gw/2,v=values[i]||0,last=o.highlightLast!==false&&i===n-1,y0=y(v),hh=T+ch-y0;
+    bars+='<rect class="dx-bar" style="animation-delay:'+(i*60)+'ms;opacity:'+(last?1:.78)+'" x="'+(cx-bw/2)+'" y="'+y0+'" width="'+bw+'" height="'+Math.max(hh,1)+'" rx="6" fill="'+color+'"><title>'+dxEsc(lb)+': '+dxUSD(v)+'</title></rect>';
+    if(v)bars+='<text x="'+cx+'" y="'+(y0-7)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+P.ink+'">'+dxMoney(v)+'</text>';
+    bars+='<text x="'+cx+'" y="'+(T+ch+16)+'" text-anchor="middle" font-size="10.5" fill="'+P.ink2+'">'+dxEsc(lb)+'</text>';
+    if(o.pcts&&o.pcts[i]!=null){var pc=o.pcts[i];bars+='<text x="'+cx+'" y="'+(T+ch+31)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(pc>=0?P.up:P.down)+'">'+(pc>=0?'▲ +':'▼ ')+pc+'%</text>';}
+  });
+  var tl='';
+  if(o.target){var ty=y(o.target);tl='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="'+P.orange+'" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(W-R)+'" y="'+(ty-6)+'" text-anchor="end" font-size="10" font-weight="700" fill="'+P.orange+'">Target '+dxMoney(o.target)+'</text>';}
+  return '<svg class="dx-svg" viewBox="0 0 '+W+' '+H+'">'+g+bars+tl+'</svg>';
+}
+// Đường cong có vùng tô; fmt = hàm định dạng nhãn
+function dxLine(labels,values,o){
+  o=o||{};var P=dxPal(),color=o.color||P.teal,fmt=o.fmt||dxMoney;
+  if(!labels.length)return '<div class="dx-empty">Chưa có dữ liệu</div>';
+  var W=dxMob()?380:(o.w||720),H=o.h||210,L=34,R=22,T=28,B=28,n=labels.length;
+  var max=dxNice(Math.max.apply(null,values.concat([o.target||0,1]))*1.05),step=n>1?(W-L-R)/(n-1):0;
+  var pts=values.map(function(v,i){return [n>1?L+step*i:W/2,T+(H-T-B)*(1-v/max)];});
+  var d='M'+pts[0][0]+','+pts[0][1];
+  for(var i=1;i<n;i++){var a=pts[i-1],b=pts[i],mx=(a[0]+b[0])/2;d+=' C'+mx+','+a[1]+' '+mx+','+b[1]+' '+b[0]+','+b[1];}
+  var id='dxg'+Math.random().toString(36).slice(2,7);
+  var grid='';for(var k=0;k<=3;k++){var gy=T+(H-T-B)*k/3;grid+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="'+P.grid+'" stroke-dasharray="'+(k===3?'0':'3 4')+'"/>';}
+  var tl='';
+  if(o.target){var ty=T+(H-T-B)*(1-o.target/max);tl='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="'+P.orange+'" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(W-R)+'" y="'+(ty-6)+'" text-anchor="end" font-size="10" font-weight="700" fill="'+P.orange+'">Target '+fmt(o.target)+'</text>';}
+  var dots=pts.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="'+P.dot+'" stroke="'+color+'" stroke-width="3"><title>'+dxEsc(labels[i])+': '+fmt(values[i])+'</title></circle><text x="'+p[0]+'" y="'+(p[1]-11)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+P.ink+'">'+fmt(values[i])+'</text><text x="'+p[0]+'" y="'+(H-8)+'" text-anchor="middle" font-size="10.5" fill="'+P.ink2+'">'+dxEsc(labels[i])+'</text>';}).join('');
+  return '<svg class="dx-svg" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".28"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'+grid+
+    (n>1?'<path d="'+d+' L'+pts[n-1][0]+','+(H-B)+' L'+pts[0][0]+','+(H-B)+' Z" fill="url(#'+id+')"/>':'')+
+    '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/>'+tl+dots+'</svg>';
+}
+// Donut có khe, số tổng ở giữa. items=[{label,color,value,fmt?}]
+function dxDonut(items,o){
+  o=o||{};var P=dxPal(),size=o.size||180;
+  var tot=items.reduce(function(a,i){return a+i.value;},0);
+  if(tot<=0)return '<div class="dx-empty">Chưa có dữ liệu</div>';
+  var r=66,C=2*Math.PI*r,live=items.filter(function(i){return i.value>0;}).length,gap=live>1?3:0,off=0,arcs='';
+  items.forEach(function(it,k){if(it.value<=0)return;var len=it.value/tot*C,dl=Math.max(len-gap,.5);
+    arcs+='<circle class="dx-arc" style="animation-delay:'+(k*120)+'ms" cx="100" cy="100" r="'+r+'" fill="none" stroke="'+it.color+'" stroke-width="30" stroke-dasharray="'+dl+' '+(C-dl)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 100 100)"><title>'+dxEsc(it.label)+': '+(it.fmt||dxUSD(it.value))+'</title></circle>';off+=len;});
+  return '<div class="dx-donut-wrap"><svg viewBox="0 0 200 200" width="'+size+'" height="'+size+'">'+arcs+
+    '<text x="100" y="'+(o.sub?98:106)+'" text-anchor="middle" font-size="22" font-weight="800" fill="'+P.ink+'">'+(o.center||'')+'</text>'+(o.sub?'<text x="100" y="118" text-anchor="middle" font-size="10" fill="'+P.ink3+'">'+o.sub+'</text>':'')+'</svg>'+
+    '<div class="dx-donut-legend">'+items.filter(function(i){return i.value>0;}).map(function(i){return '<div><i style="background:'+i.color+'"></i>'+dxEsc(i.label)+'<b>'+(i.fmt||dxUSD(i.value))+(o.noPct?'':' · '+Math.round(i.value/tot*100)+'%')+'</b></div>';}).join('')+'</div></div>';
+}
+
+window.addEventListener('csilan-theme',function(){try{var d=document.getElementById('page-dashboard');if(d&&d.classList.contains('active')&&typeof scheduleRenderDashboard==='function')scheduleRenderDashboard();}catch(e){}});
 async function renderDashboard(){
   try{
   var fromDate=document.getElementById('dash-from').value;
@@ -7226,19 +7320,13 @@ async function renderDashboard(){
   var vendorOns=ords.reduce(function(s,o){return s+(o.revenue_ons||0);},0);
   var vendorTspa=ords.reduce(function(s,o){return s+(o.revenue_tspa||0);},0);
   var vendorTotal=vendorBolsa+vendorOns+vendorTspa||1;
-  function vendorBar(val,total,color){var pct=Math.round(val/total*100);return `<div style="margin-top:6px;background:var(--bg4);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;border-radius:4px;background:${color};width:${Math.min(100,pct)}%;transition:width .5s"></div></div><div style="font-size:10px;color:var(--text3);margin-top:3px">${pct}% tổng DT</div>`;}
-  function vendorCard(name,val,color,barColor){
-    var pct=Math.round(val/vendorTotal*100);
-    return `<div class="dv-card" style="--vc:${color}">
-      <div class="dv-head"><span class="dv-name">${name}</span><span class="dv-pct">${pct}%</span></div>
-      <div class="dv-val">$${val.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
-      <div class="dv-track"><div class="dv-fill" style="width:${Math.min(100,pct)}%;background:${barColor}"></div></div>
-      <div class="dv-sub">${pct}% tổng DT</div></div>`;
-  }
-  document.getElementById('dash-vendor').innerHTML=
-    vendorCard('BOLSA',vendorBolsa,'#60a5fa','#3b82f6')+
-    vendorCard('ONS',vendorOns,'#fb923c','#f97316')+
-    vendorCard('TSPA',vendorTspa,'#a78bfa','#8b5cf6');
+  (function(){var P=dxPal();
+    document.getElementById('dash-vendor').innerHTML=dxDonut([
+      {label:'BOLSA',color:P.navy,value:vendorBolsa},
+      {label:'TSPA',color:P.teal,value:vendorTspa},
+      {label:'ONS',color:P.mint,value:vendorOns}
+    ],{center:dxMoney(vendorBolsa+vendorOns+vendorTspa),sub:'tổng doanh thu',size:170});
+  })();
 
   // ── Row 4: Charts DS + Đơn theo tháng với % chênh lệch ───────────────
   var monthlyData={};
@@ -7254,91 +7342,47 @@ async function renderDashboard(){
   var maxDS=Math.max(...dsData,tgt.target_doanh_so)*1.15||1000;
   var maxDon=Math.max(...donData,tgt.target_don_hang)*1.2||5;
 
-  // ── HERO: [DS active / số đơn] + vòng tiến độ + biểu đồ cột 6 tháng + 4 thẻ số liệu ──
+  // ── HERO (phong cách Maison): 4 thẻ KPI + tiến độ so với Plan + doanh số 6 tháng ──
   try{
+    var P=dxPal();
     var hmEnd=toDate.slice(0,7),hmArr=[];
     var hc=new Date(hmEnd+'-01');hc.setMonth(hc.getMonth()-5);
     for(var hi=0;hi<6;hi++){hmArr.push(hc.getFullYear()+'-'+String(hc.getMonth()+1).padStart(2,'0'));hc.setMonth(hc.getMonth()+1);}
     var hmRes=await sb.from('orders').select('order_date,billing_month,total_amount').gte('billing_month',hmArr[0]).lte('billing_month',toDate.slice(0,7)).or('order_status.is.null,order_status.neq.Cancelled');
     var hmMap={};(hmRes.data||[]).forEach(function(o){var m=o.billing_month||(o.order_date||'').slice(0,7);if(m)hmMap[m]=(hmMap[m]||0)+(o.total_amount||0);});
     var hmVals=hmArr.map(function(m){return Math.round(hmMap[m]||0);});
-    var hmMax=Math.max.apply(null,hmVals.concat([1]));
-    function fmtK(v){return v>=1000?(v/1000).toFixed(v>=10000?0:1)+'k':String(v);}
-    var barsHtml=hmArr.map(function(m,i){
-      var h=Math.max(3,Math.round(hmVals[i]/hmMax*100));
-      var last=i===hmArr.length-1;
-      return '<div class="dh-bcol"><div class="dh-bval">$'+fmtK(hmVals[i])+'</div><div class="dh-bar'+(last?' last':'')+'" style="height:'+h+'px"></div><div class="dh-blab">'+m.slice(5)+'/'+m.slice(2,4)+'</div></div>';
-    }).join('');
-    function ring(pct,color,label,center){
-      var r=34,c=2*Math.PI*r,v=Math.max(0,Math.min(100,pct));
-      return '<div class="dh-ring"><svg viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="'+r+'" fill="none" stroke="var(--bg4)" stroke-width="8"/><circle cx="42" cy="42" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(c*v/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 42 42)"/></svg><div class="dh-ring-c">'+center+'</div><div class="dh-ring-l">'+label+'</div></div>';
-    }
     var fmt0=function(n){return n.toLocaleString('en-US',{maximumFractionDigits:0});};
+    var gapCol=function(g){return g<=0?P.up:P.down;};
+    var reached=Math.min(totalDS,planDSTeam),missing=Math.max(0,planDSTeam-totalDS),over=Math.max(0,totalDS-planDSTeam);
+    var pl=function(v){return planDSTeam>0?Math.round(v/planDSTeam*100)+'% Plan':'';};
+    var donutItems=planDSTeam>0?[
+      {label:'Đạt Plan',color:P.teal,value:reached,fmt:'$'+fmt0(reached)+' · '+pl(reached)},
+      {label:'Còn thiếu',color:P.grid,value:missing,fmt:'$'+fmt0(missing)+' · '+pl(missing)},
+      {label:'Vượt Plan',color:P.mint,value:over,fmt:'+$'+fmt0(over)+' · +'+pl(over)}
+    ]:[{label:'Doanh số',color:P.teal,value:totalDS}];
     var heroHtml=
-      '<div class="dh-top">'+
-        '<div class="dh-main">'+
-          '<div class="dh-cap">Doanh số active / số đơn · '+fromLabel+' → '+toLabel+'</div>'+
-          '<div class="dh-big"><span style="color:var(--accent)">$'+fmt0(totalDS)+'</span><span class="dh-slash"> / </span><span style="color:var(--warn)">'+totalDon+'</span><small> đơn</small></div>'+
-          '<div class="dh-sub">Plan team $'+fmt0(planDSTeam)+' · Gap <span style="color:'+(gapDS<=0?'var(--success)':'var(--danger)')+'">$'+fmt0(Math.abs(gapDS))+'</span> &nbsp;|&nbsp; Plan '+planDon+' đơn · Gap <span style="color:'+(gapDon<=0?'var(--success)':'var(--danger)')+'">'+Math.abs(gapDon)+'</span></div>'+
-          '<div class="dh-rings">'+
-            ring(pctDS,'var(--accent)','% Doanh số',pctDS.toFixed(0)+'%')+
-            ring(pctDon,'var(--warn)','% Đơn hàng',pctDon.toFixed(0)+'%')+
-            ring(convRate,'var(--manager)','Conversion',totalBaoGia>0?convRate.toFixed(0)+'%':'—')+
-          '</div>'+
-        '</div>'+
-        '<div class="dh-chart"><div class="dh-cap">Doanh số 6 tháng gần nhất</div><div class="dh-bars">'+barsHtml+'</div></div>'+
+      '<div class="dx-kpis">'+
+        dxKpi('Doanh số active','$'+fmt0(totalDS),'Plan team $'+fmt0(planDSTeam)+' · Gap <b style="color:'+gapCol(gapDS)+'">$'+fmt0(Math.abs(gapDS))+'</b>',P.navy,pctDS,'💵',0)+
+        dxKpi('Đơn hàng',String(totalDon),'Plan '+planDon+' · Gap <b style="color:'+gapCol(gapDon)+'">'+Math.abs(gapDon)+'</b>',P.orange,pctDon,'📦',60)+
+        dxKpi('AOV','$'+fmt0(aov),'Doanh số ÷ Đơn hàng',P.mint,null,'📈',120)+
+        dxKpi('Conversion',totalBaoGia>0?convRate.toFixed(1)+'%':'—','Đơn ÷ Báo giá'+(totalBaoGia>0?' · '+totalBaoGia+' báo giá':''),P.violet,totalBaoGia>0?convRate:0,'🔄',180)+
       '</div>'+
-      '<div class="dh-tiles">'+
-        '<div class="dh-tile" style="--tc:var(--accent);--tb:var(--info-bg)"><div class="dh-tl">💵 Doanh số Active</div><div class="dh-tv">$'+fmt0(totalDS)+'</div><div class="dh-ts">Plan team: $'+fmt0(planDSTeam)+' · Gap: <span style="color:'+(gapDS<=0?'var(--success)':'var(--danger)')+'">$'+fmt0(Math.abs(gapDS))+'</span></div></div>'+
-        '<div class="dh-tile" style="--tc:var(--warn);--tb:var(--warn-bg)"><div class="dh-tl">📦 Đơn hàng</div><div class="dh-tv">'+totalDon+'</div><div class="dh-ts">Plan: '+planDon+' · Gap: <span style="color:'+(gapDon<=0?'var(--success)':'var(--danger)')+'">'+Math.abs(gapDon)+'</span></div></div>'+
-        '<div class="dh-tile" style="--tc:var(--success);--tb:var(--success-bg)"><div class="dh-tl">📈 AOV</div><div class="dh-tv">$'+fmt0(aov)+'</div><div class="dh-ts">Doanh số ÷ Đơn hàng</div></div>'+
-        '<div class="dh-tile" style="--tc:var(--manager);--tb:var(--manager-bg)"><div class="dh-tl">🔄 Conversion Rate</div><div class="dh-tv">'+(totalBaoGia>0?convRate.toFixed(1)+'%':'—')+'</div><div class="dh-ts">'+totalDon+' đơn / '+(totalBaoGia||0)+' báo giá</div></div>'+
+      '<div class="dx-grid">'+
+        '<div class="dx-card dx-c4" style="animation-delay:120ms"><h4>Tiến độ so với Plan</h4><div class="dx-sub">'+fromLabel+' → '+toLabel+'</div>'+
+          dxDonut(donutItems,{center:pctDS.toFixed(0)+'%',sub:'Plan doanh số',size:170,noPct:true})+
+          '<div style="margin-top:14px;font-size:11px;color:'+P.ink3+';text-align:center">Đơn: <b style="color:'+P.ink+'">'+pctDon.toFixed(0)+'%</b> Plan · Conversion: <b style="color:'+P.ink+'">'+(totalBaoGia>0?convRate.toFixed(0)+'%':'—')+'</b></div></div>'+
+        '<div class="dx-card dx-c8" style="animation-delay:180ms"><h4>Doanh số 6 tháng gần nhất</h4><div class="dx-sub">Tháng hiện tại được tô đậm</div>'+
+          dxBars(hmArr.map(function(m){return 'T'+parseInt(m.slice(5))+'/'+m.slice(2,4);}),hmVals,{color:P.navy,h:230,w:900})+'</div>'+
       '</div>';
     document.getElementById('dash-hero').innerHTML=heroHtml;
   }catch(e){console.warn('[dash hero]',e);}
 
-  try{if(chartRevenue&&typeof chartRevenue.destroy==='function')chartRevenue.destroy();}catch(e){}chartRevenue=null;
-  chartRevenue=new Chart(document.getElementById('chart-revenue').getContext('2d'),{
-    type:'bar',
-    data:{labels,datasets:[
-      {label:'Doanh số ($)',data:dsData,backgroundColor:'rgba(79,127,255,0.6)',borderColor:'rgba(79,127,255,1)',borderWidth:1,borderRadius:6},
-      {label:'Target ($)',data:allMonths.map(function(){return tgt.target_doanh_so;}),type:'line',borderColor:'rgba(255,181,71,0.8)',borderWidth:2,borderDash:[5,5],pointRadius:0,fill:false}
-    ]},
-    options:{responsive:true,plugins:{
-      legend:{labels:{color:'#8b92a8',font:{size:11}}},
-      tooltip:{callbacks:{afterBody:function(ctx){var i=ctx[0].dataIndex;var pct=dsPctChange[i];return pct!==null?[(pct>=0?'▲ +':'▼ ')+pct+'% so tháng trước']:[];}}}
-    },scales:{
-      x:{ticks:{color:_chartCol().t},grid:{color:_chartCol().g}},
-      y:{min:0,max:Math.round(maxDS),ticks:{color:_chartCol().t,callback:function(v){return '$'+v.toLocaleString();}},grid:{color:_chartCol().g}}
-    }}
-  });
-
-  // % chênh lệch hiển thị inline dưới chart
-  var dsChgHtml=dsPctChange.map(function(pct,i){if(pct===null)return '<span style="flex:1"></span>';var c=pct>=0?'#10b981':'#ef4444';return '<span style="flex:1;text-align:center;font-size:10px;color:'+c+'">'+(pct>=0?'▲+':'▼')+pct+'%</span>';}).join('');
-  var dsChgRow=document.getElementById('chart-revenue').parentElement.querySelector('.pct-change-row');
-  if(!dsChgRow){dsChgRow=document.createElement('div');dsChgRow.className='pct-change-row';dsChgRow.style.cssText='display:flex;padding:4px 0 0 42px;gap:0';document.getElementById('chart-revenue').parentElement.appendChild(dsChgRow);}
-  dsChgRow.innerHTML=dsChgHtml;
-
-  try{if(chartOrders&&typeof chartOrders.destroy==='function')chartOrders.destroy();}catch(e){}chartOrders=null;
-  chartOrders=new Chart(document.getElementById('chart-orders').getContext('2d'),{
-    type:'bar',
-    data:{labels,datasets:[
-      {label:'Số đơn',data:donData,backgroundColor:'rgba(255,181,71,0.6)',borderColor:'rgba(255,181,71,1)',borderWidth:1,borderRadius:6},
-      {label:'Target đơn',data:allMonths.map(function(){return tgt.target_don_hang;}),type:'line',borderColor:'rgba(34,199,122,0.8)',borderWidth:2,borderDash:[5,5],pointRadius:0,fill:false}
-    ]},
-    options:{responsive:true,plugins:{
-      legend:{labels:{color:'#8b92a8',font:{size:11}}},
-      tooltip:{callbacks:{afterBody:function(ctx){var i=ctx[0].dataIndex;var pct=donPctChange[i];return pct!==null?[(pct>=0?'▲ +':'▼ ')+pct+'% so tháng trước']:[];}}}
-    },scales:{
-      x:{ticks:{color:_chartCol().t},grid:{color:_chartCol().g}},
-      y:{min:0,max:Math.round(maxDon),ticks:{color:_chartCol().t,stepSize:1},grid:{color:_chartCol().g}}
-    }}
-  });
-
-  var donChgHtml=donPctChange.map(function(pct,i){if(pct===null)return '<span style="flex:1"></span>';var c=pct>=0?'#10b981':'#ef4444';return '<span style="flex:1;text-align:center;font-size:10px;color:'+c+'">'+(pct>=0?'▲+':'▼')+pct+'%</span>';}).join('');
-  var donChgRow=document.getElementById('chart-orders').parentElement.querySelector('.pct-change-row');
-  if(!donChgRow){donChgRow=document.createElement('div');donChgRow.className='pct-change-row';donChgRow.style.cssText='display:flex;padding:4px 0 0 42px;gap:0';document.getElementById('chart-orders').parentElement.appendChild(donChgRow);}
-  donChgRow.innerHTML=donChgHtml;
+  // ── Biểu đồ theo kỳ (SVG, phong cách Maison) ──
+  (function(){var P=dxPal();
+    var el1=document.getElementById('dx-rev'),el2=document.getElementById('dx-ord');
+    if(el1)el1.innerHTML=dxBars(labels,dsData,{color:P.navy,target:tgt.target_doanh_so,pcts:dsPctChange,h:270,w:900});
+    if(el2)el2.innerHTML=dxLine(labels,donData,{color:P.teal,target:tgt.target_don_hang,fmt:function(v){return String(Math.round(v));},h:200,w:1100});
+  })();
 
   // ── Row 5: Tracking từng Sale — Tháng: tuần | Quý: tháng | Năm: quý ──
   var todayD=new Date(today);
