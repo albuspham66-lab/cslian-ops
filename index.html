@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png"/>
 <link rel="shortcut icon" href="icon-192.png"/>
 <title>C-Slian Operations System</title>
+<script>try{document.documentElement.dataset.skin=localStorage.getItem("ops_skin")||"glass";}catch(e){document.documentElement.dataset.skin="glass";}</script>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -572,6 +573,94 @@ select{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;p
 .doc-item-cat{font-size:10px;padding:1px 6px;border-radius:4px;margin-top:3px;display:inline-block}
 
 </style>
+<style id="ops-glass-css">
+/* ══════ SKIN GLASS (tối ấm, kính mờ) — đồng bộ với Maison ══════ */
+#ops-brand,#ops-pop,#ops-wallf,#ops-hot-l{display:none;}
+html[data-skin=glass],html[data-skin=glass][data-csilan-mode]{
+ --mv-blur:18px;--mv-dim:.34;--mv-accent:#f5a65b;color-scheme:dark;
+ --bg:transparent;--bg2:rgba(255,255,255,.075);--bg3:rgba(255,255,255,.075);--bg4:rgba(255,255,255,.13);
+ --border:rgba(255,255,255,.12);--border2:rgba(255,255,255,.18);
+ --text:#f5efe8;--text2:rgba(245,239,232,.74);--text3:rgba(245,239,232,.5);
+ --accent:var(--mv-accent);--accent2:color-mix(in srgb,var(--mv-accent) 78%,#fff);--accent-glow:color-mix(in srgb,var(--mv-accent) 22%,transparent);
+ --success:#5fe0a8;--success-bg:rgba(95,224,168,.13);--danger:#ff8a80;--danger-bg:rgba(255,138,128,.13);--warn:#ffc266;--warn-bg:rgba(255,194,102,.13);
+ --info:#7fb8ff;--info-bg:rgba(127,184,255,.13);--manager:#a78bfa;--leader:#5fe0a8;--radius:14px;--radius-lg:22px;--shadow:0 14px 40px rgba(0,0,0,.35);}
+html[data-skin=glass] body{background:#17110e;}
+html[data-skin=glass] body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:var(--mv-wall,none),repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 54px),
+   radial-gradient(1100px 650px at 80% 6%,rgba(222,156,96,.42),transparent 62%),radial-gradient(900px 600px at 8% 92%,rgba(128,80,50,.55),transparent 66%),
+   linear-gradient(160deg,#42301f 0%,#2a1e17 45%,#17110e 100%);background-size:cover;background-position:center;}
+html[data-skin=glass] body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(10,6,4,var(--mv-dim));}
+html[data-skin=glass] #app,html[data-skin=glass] #login-screen{position:relative;z-index:1;}
+html[data-skin=glass] #login-screen{background:transparent;}
+html[data-skin=glass] #csilan-theme-btn{display:none;}
+/* kính */
+html[data-skin=glass] .card,html[data-skin=glass] .stat-card,html[data-skin=glass] .modal-box,html[data-skin=glass] .login-card,html[data-skin=glass] .ci-hero{
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);
+  border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.12);color:var(--text);}
+html[data-skin=glass] .modal-box{background:linear-gradient(180deg,rgba(60,42,30,.9),rgba(36,25,18,.92));}
+html[data-skin=glass] .modal-bg{background:rgba(12,8,6,.55);backdrop-filter:blur(8px);}
+html[data-skin=glass] .stat-card{border-radius:20px;transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,border-color .25s;}
+html[data-skin=glass] .stat-card:hover,html[data-skin=glass] .card.click:hover{transform:translateY(-4px) scale(1.012);box-shadow:0 22px 48px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);}
+html[data-skin=glass] .stat-val,html[data-skin=glass] .page-header h2,html[data-skin=glass] .modal-box h3,html[data-skin=glass] .emp-name-big{color:#fff;}
+html[data-skin=glass] .page-header h2{font-size:24px;letter-spacing:-.3px;}
+html[data-skin=glass] .tbl-wrap{border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(255,255,255,.04);}
+html[data-skin=glass] thead th{background:rgba(255,255,255,.06);color:var(--text3);border-bottom:1px solid rgba(255,255,255,.1);}
+html[data-skin=glass] tbody td{border-bottom:1px solid rgba(255,255,255,.06);}
+html[data-skin=glass] tbody tr:hover td{background:rgba(255,255,255,.05);}
+html[data-skin=glass] input[type=number],html[data-skin=glass] input[type=text],html[data-skin=glass] input[type=date],html[data-skin=glass] input[type=time],html[data-skin=glass] input[type=email],html[data-skin=glass] input[type=password],html[data-skin=glass] input[type=month],html[data-skin=glass] select,html[data-skin=glass] textarea,html[data-skin=glass] .fg input{
+  background-color:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:14px;}
+html[data-skin=glass] input:focus,html[data-skin=glass] select:focus,html[data-skin=glass] textarea:focus{border-color:var(--mv-accent);box-shadow:0 0 0 3px var(--accent-glow);}
+html[data-skin=glass] select option{background:#2a1e17;color:#f5efe8;}
+html[data-skin=glass] ::placeholder{color:rgba(245,239,232,.4);}
+html[data-skin=glass] .btn-sm,html[data-skin=glass] .btn-logout{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--text);border-radius:999px;}
+html[data-skin=glass] .btn-sm:hover{background:rgba(255,255,255,.14);}
+html[data-skin=glass] .btn-primary,html[data-skin=glass] .btn-login{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c;font-weight:700;border-radius:999px;box-shadow:0 8px 22px color-mix(in srgb,var(--mv-accent) 38%,transparent);}
+html[data-skin=glass] .login-logo-icon,html[data-skin=glass] .topbar-logo-icon{background:linear-gradient(135deg,var(--mv-accent),#c77a3a);}
+html[data-skin=glass] .toast{background:rgba(30,20,14,.88);color:#fff;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);}
+html[data-skin=glass] ::-webkit-scrollbar-track{background:transparent;}html[data-skin=glass] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);}
+/* topbar kính nổi, tự ẩn khi cuộn */
+html[data-skin=glass] #app{display:block;padding-left:26px;transition:padding .35s ease;}
+html[data-skin=glass] #app[style*="display: none"],html[data-skin=glass] #app[style*="display:none"]{display:none;}
+html.mv-sb-open[data-skin=glass] #app{padding-left:250px;}
+html[data-skin=glass] .topbar{position:sticky;top:12px;margin:12px 28px 6px 8px;height:58px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:0 14px 0 16px;transition:transform .3s ease,opacity .3s ease;}
+html[data-skin=glass] .topbar.mv-hide{transform:translateY(-130%);opacity:0;pointer-events:none;}
+html[data-skin=glass] .topbar-clock{color:#fff;}
+html[data-skin=glass] .user-chip{background:rgba(255,255,255,.08);}
+html[data-skin=glass] .content{padding:14px 28px 40px 8px;}
+/* sidebar kính nổi (ẩn, rê chuột mép trái để hiện) */
+html[data-skin=glass] .nav-wrap{position:fixed;left:14px;top:14px;bottom:14px;width:222px;z-index:120;flex-direction:column;border-radius:28px;border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.4);box-shadow:0 20px 50px rgba(0,0,0,.35);
+  transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .35s ease,opacity .3s ease;}
+html.mv-sb-open[data-skin=glass] .nav-wrap{transform:none;opacity:1;pointer-events:auto;}
+html[data-skin=glass] .nav-wrap .nav{flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:6px 12px 12px;gap:4px;border:0;background:none;}
+html[data-skin=glass] .nav-scroll-btn,html[data-skin=glass] .nav-scroll-btn.visible{display:none;}
+html[data-skin=glass] .nav-btn{border:0;border-radius:999px;padding:11px 16px;color:rgba(245,239,232,.78);width:100%;justify-content:flex-start;}
+html[data-skin=glass] .nav-btn:hover{background:rgba(255,255,255,.12);color:#fff;}
+html[data-skin=glass] .nav-btn.active{background:rgba(255,255,255,.94);color:#2a1a0c;box-shadow:0 6px 18px rgba(0,0,0,.25);font-weight:700;}
+html[data-skin=glass] #ops-brand{display:block;padding:22px 22px 10px;}
+html[data-skin=glass] #ops-brand b{display:block;font-family:Georgia,'Cormorant Garant',serif;font-size:21px;color:#fff;letter-spacing:1px;}
+html[data-skin=glass] #ops-brand small{font-size:10px;letter-spacing:3px;color:rgba(245,239,232,.5);text-transform:uppercase;}
+html[data-skin=glass] #ops-hot-l{display:block;position:fixed;top:0;left:0;bottom:0;width:16px;z-index:119;}
+.topbar .ops-look{display:none;}
+html[data-skin=glass] .topbar .ops-look{display:inline-flex;}
+html[data-skin=classic] .ops-skin-back{display:inline-flex!important;}
+html[data-skin=glass] #ops-pop.open{display:block;position:fixed;top:84px;right:34px;width:320px;z-index:300;padding:16px;border-radius:22px;background:rgba(40,28,20,.82);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.45);color:var(--text);}
+#ops-pop h4{font-size:14px;margin-bottom:10px;color:#fff;}
+#ops-pop .sl{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin:10px 0 4px;}
+#ops-pop input[type=range]{width:100%;accent-color:var(--mv-accent);}
+#ops-pop .sw{display:flex;gap:8px;}#ops-pop .sw i{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;}#ops-pop .sw i.on{border-color:#fff;}
+/* tooltip + biểu đồ */
+#ops-tip{position:fixed;z-index:700;pointer-events:none;display:none;padding:7px 12px;border-radius:12px;background:#fff;color:#2a1a0c;font:700 12px/1.4 'Be Vietnam Pro',sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.35);white-space:nowrap;}
+html[data-skin=glass] .dx-bar{transition:filter .2s,fill .2s;cursor:pointer;}html[data-skin=glass] .dx-bar:hover{filter:brightness(1.25);}
+@media(max-width:900px){html[data-skin=glass] #app{padding-left:0!important;}html[data-skin=glass] .topbar{margin:8px;border-radius:22px;height:auto;min-height:52px;flex-wrap:wrap;}html[data-skin=glass] .nav-wrap{left:0;top:0;bottom:0;border-radius:0 26px 26px 0;}html[data-skin=glass] #ops-hot-l{display:none;}html[data-skin=glass] .content{padding:10px 12px 40px;}}
+
+html[data-skin=glass] #page-dashboard,html[data-skin=glass][data-csilan-mode] #page-dashboard{--dx-card:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05));--dx-ink:#f5efe8;--dx-ink2:rgba(245,239,232,.74);--dx-ink3:rgba(245,239,232,.5);--dx-track:rgba(255,255,255,.12);--dx-title:#fff;--dx-border:rgba(255,255,255,.14);--dx-shadow:0 14px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.12);--dx-hover:0 22px 48px rgba(0,0,0,.34)}
+html[data-skin=glass] .dx-kpi,html[data-skin=glass] .dx-card{backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border-radius:22px;}
+html[data-skin=glass] .dx-kpi{transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .25s;}html[data-skin=glass] .dx-kpi:hover{transform:translateY(-4px) scale(1.012);}
+html[data-skin=glass] .dx-kpi:first-child{background:linear-gradient(160deg,color-mix(in srgb,var(--mv-accent) 40%,rgba(60,38,24,.7)),rgba(60,38,24,.35));}
+html[data-skin=glass] .dx-svg [data-tip]{cursor:pointer;}
+html[data-skin=glass] .dx-bar:hover{fill:var(--mv-accent)!important;opacity:1!important;filter:none;}
+</style>
 <style id="csilan-theme-css">
 #csilan-theme-btn{position:fixed;right:14px;bottom:14px;z-index:9990;width:32px;height:32px;border-radius:50%;border:1px solid var(--border2,rgba(128,128,128,.3));background:var(--bg2,#fff);color:var(--text,#222);font-size:15px;line-height:1;cursor:pointer;opacity:.75;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #csilan-theme-btn:hover{opacity:1}
@@ -729,11 +818,13 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
       </div>
       <a href="guilde.html" target="_blank" id="guide-link" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid var(--border2);border-radius:7px;font-size:12px;color:var(--text2);text-decoration:none;transition:all .15s;font-family:'Be Vietnam Pro',sans-serif" onmouseover="this.style.color='var(--accent)';this.style.borderColor='rgba(79,127,255,0.4)'" onmouseout="this.style.color='var(--text2)';this.style.borderColor='var(--border2)'">📖 Hướng dẫn</a>
 
+      <button class="btn-logout ops-look" onclick="opsPop()" title="Giao diện">🎨</button>
       <button class="btn-logout" onclick="doLogout()">Đăng xuất</button>
     </div>
   </div>
 
   <div class="nav-wrap" id="nav-wrap">
+    <div id="ops-brand"><b>C-Slian Ops</b><small>Operations</small></div>
     <button class="nav-scroll-btn" id="nav-scroll-left" onclick="navScroll(-1)">‹</button>
     <div class="nav" id="main-nav">
       <button class="nav-btn active" data-tab="attendance" onclick="switchTab('attendance',this)">📅 Chấm công</button>
@@ -1760,6 +1851,19 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
   </div>
 </div>
 
+<div id="ops-hot-l"></div><div id="ops-tip"></div>
+<div id="ops-pop">
+  <h4>Giao diện</h4>
+  <div class="sl"><span>Độ mờ kính</span><b id="ops-lb">18px</b></div><input type="range" min="0" max="40" id="ops-blur" oninput="opsLook()">
+  <div class="sl"><span>Độ tối ảnh nền</span><b id="ops-ld">34%</b></div><input type="range" min="0" max="80" id="ops-dim" oninput="opsLook()">
+  <div class="sl"><span>Màu nhấn</span></div><div class="sw" id="ops-sw"></div>
+  <div class="sl"><span>Ảnh nền</span><b id="ops-lw"></b></div>
+  <div style="display:flex;gap:8px;"><button class="btn-sm" onclick="document.getElementById('ops-wallf').click()">⬆ Tải ảnh nền</button><button class="btn-sm" onclick="opsWallReset()">Mặc định</button></div>
+  <input type="file" id="ops-wallf" accept="image/*" style="display:none;" onchange="opsWall(this)">
+  <div class="sl" style="margin-top:14px;"><span>Kiểu giao diện</span></div>
+  <button class="btn-sm" style="width:100%;justify-content:center;" onclick="opsSkin('classic')">Chuyển về giao diện Cổ điển</button>
+</div>
+<button class="btn-sm ops-skin-back" style="display:none;position:fixed;left:14px;bottom:14px;z-index:900;" onclick="opsSkin('glass')">✨ Giao diện kính</button>
 <div class="toast" id="toast"></div>
 
 
@@ -7204,6 +7308,7 @@ function localDateStr(d){
 // ══ Dashboard — bộ biểu đồ SVG phong cách Maison ══
 function dxPal(){
   var l=document.documentElement.getAttribute('data-csilan-mode')==='light';
+  if(document.documentElement.dataset.skin==='glass')return {navy:'#f5a65b',teal:'#4dd4d4',mint:'#5fe0a8',orange:'#ffc266',blue:'#7fb8ff',violet:'#a78bfa',ink:'#f5efe8',ink2:'rgba(245,239,232,.72)',ink3:'rgba(245,239,232,.5)',grid:'rgba(255,255,255,.12)',dot:'#2a1e17',up:'#5fe0a8',down:'#ff8a80',track:'rgba(255,255,255,.12)',glass:1};
   return l?{navy:'#1B3A6B',teal:'#1F8A9E',mint:'#4A9E8A',orange:'#E8A33D',blue:'#2A7DE1',violet:'#8E6BBF',ink:'#17284A',ink2:'#55627E',ink3:'#8792A8',grid:'#E4E8F0',dot:'#fff',up:'#1E9E74',down:'#D9534F',track:'#E8ECF4'}
          :{navy:'#6C93F0',teal:'#3FB6CB',mint:'#5CC9A7',orange:'#F0B04F',blue:'#5B9BF5',violet:'#A98BD6',ink:'#f0f2f8',ink2:'#aab1c6',ink3:'#7a839c',grid:'rgba(255,255,255,.09)',dot:'#1a1e2a',up:'#34d399',down:'#ff7a7a',track:'rgba(255,255,255,.1)'};
 }
@@ -7227,7 +7332,7 @@ function dxBars(labels,values,o){
   var bars='';
   labels.forEach(function(lb,i){
     var cx=L+gw*i+gw/2,v=values[i]||0,last=o.highlightLast!==false&&i===n-1,y0=y(v),hh=T+ch-y0;
-    bars+='<rect class="dx-bar" style="animation-delay:'+(i*60)+'ms;opacity:'+(last?1:.78)+'" x="'+(cx-bw/2)+'" y="'+y0+'" width="'+bw+'" height="'+Math.max(hh,1)+'" rx="6" fill="'+color+'"><title>'+dxEsc(lb)+': '+dxUSD(v)+'</title></rect>';
+    bars+='<rect class="dx-bar" style="animation-delay:'+(i*60)+'ms;opacity:'+(P.glass?1:(last?1:.78))+'" x="'+(cx-bw/2)+'" y="'+y0+'" width="'+bw+'" height="'+Math.max(hh,1)+'" rx="'+(P.glass?Math.min(bw/2,Math.max(hh,1)/2,14):6)+'" fill="'+(P.glass&&o.highlightLast!==false?(last?color:'rgba(255,255,255,.28)'):color)+'" data-tip="'+dxEsc(lb)+'\n'+dxUSD(v)+'"></rect>';
     if(v)bars+='<text x="'+cx+'" y="'+(y0-7)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+P.ink+'">'+dxMoney(v)+'</text>';
     bars+='<text x="'+cx+'" y="'+(T+ch+16)+'" text-anchor="middle" font-size="10.5" fill="'+P.ink2+'">'+dxEsc(lb)+'</text>';
     if(o.pcts&&o.pcts[i]!=null){var pc=o.pcts[i];bars+='<text x="'+cx+'" y="'+(T+ch+31)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(pc>=0?P.up:P.down)+'">'+(pc>=0?'▲ +':'▼ ')+pc+'%</text>';}
@@ -7249,7 +7354,7 @@ function dxLine(labels,values,o){
   var grid='';for(var k=0;k<=3;k++){var gy=T+(H-T-B)*k/3;grid+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="'+P.grid+'" stroke-dasharray="'+(k===3?'0':'3 4')+'"/>';}
   var tl='';
   if(o.target){var ty=T+(H-T-B)*(1-o.target/max);tl='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="'+P.orange+'" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(W-R)+'" y="'+(ty-6)+'" text-anchor="end" font-size="10" font-weight="700" fill="'+P.orange+'">Target '+fmt(o.target)+'</text>';}
-  var dots=pts.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="'+P.dot+'" stroke="'+color+'" stroke-width="3"><title>'+dxEsc(labels[i])+': '+fmt(values[i])+'</title></circle><text x="'+p[0]+'" y="'+(p[1]-11)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+P.ink+'">'+fmt(values[i])+'</text><text x="'+p[0]+'" y="'+(H-8)+'" text-anchor="middle" font-size="10.5" fill="'+P.ink2+'">'+dxEsc(labels[i])+'</text>';}).join('');
+  var dots=pts.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="'+P.dot+'" stroke="'+color+'" stroke-width="3" data-tip="'+dxEsc(labels[i])+'\n'+fmt(values[i])+'"></circle><text x="'+p[0]+'" y="'+(p[1]-11)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+P.ink+'">'+fmt(values[i])+'</text><text x="'+p[0]+'" y="'+(H-8)+'" text-anchor="middle" font-size="10.5" fill="'+P.ink2+'">'+dxEsc(labels[i])+'</text>';}).join('');
   return '<svg class="dx-svg" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".28"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'+grid+
     (n>1?'<path d="'+d+' L'+pts[n-1][0]+','+(H-B)+' L'+pts[0][0]+','+(H-B)+' Z" fill="url(#'+id+')"/>':'')+
     '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/>'+tl+dots+'</svg>';
@@ -7261,7 +7366,7 @@ function dxDonut(items,o){
   if(tot<=0)return '<div class="dx-empty">Chưa có dữ liệu</div>';
   var r=66,C=2*Math.PI*r,live=items.filter(function(i){return i.value>0;}).length,gap=live>1?3:0,off=0,arcs='';
   items.forEach(function(it,k){if(it.value<=0)return;var len=it.value/tot*C,dl=Math.max(len-gap,.5);
-    arcs+='<circle class="dx-arc" style="animation-delay:'+(k*120)+'ms" cx="100" cy="100" r="'+r+'" fill="none" stroke="'+it.color+'" stroke-width="30" stroke-dasharray="'+dl+' '+(C-dl)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 100 100)"><title>'+dxEsc(it.label)+': '+(it.fmt||dxUSD(it.value))+'</title></circle>';off+=len;});
+    arcs+='<circle class="dx-arc" style="animation-delay:'+(k*120)+'ms" cx="100" cy="100" r="'+r+'" fill="none" stroke="'+it.color+'" stroke-width="30" stroke-dasharray="'+dl+' '+(C-dl)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 100 100)" data-tip="'+dxEsc(it.label)+'\n'+(it.fmt||dxUSD(it.value))+'"></circle>';off+=len;});
   return '<div class="dx-donut-wrap"><svg viewBox="0 0 200 200" width="'+size+'" height="'+size+'">'+arcs+
     '<text x="100" y="'+(o.sub?98:106)+'" text-anchor="middle" font-size="22" font-weight="800" fill="'+P.ink+'">'+(o.center||'')+'</text>'+(o.sub?'<text x="100" y="118" text-anchor="middle" font-size="10" fill="'+P.ink3+'">'+o.sub+'</text>':'')+'</svg>'+
     '<div class="dx-donut-legend">'+items.filter(function(i){return i.value>0;}).map(function(i){return '<div><i style="background:'+i.color+'"></i>'+dxEsc(i.label)+'<b>'+(i.fmt||dxUSD(i.value))+(o.noPct?'':' · '+Math.round(i.value/tot*100)+'%')+'</b></div>';}).join('')+'</div></div>';
@@ -8294,6 +8399,43 @@ function onIframeError(name){
 (async()=>{
   const {data:{session}}=await sb.auth.getSession();
   if(session)await initApp(session.user);
+})();
+
+// ══════ Giao diện kính (đồng bộ Maison) ══════
+const OPS_ACC=['#f5a65b','#6ea8ff','#a78bfa','#f472b6','#5fe0a8','#4dd4d4'];
+let opsL={blur:18,dim:34,acc:OPS_ACC[0]};
+try{Object.assign(opsL,JSON.parse(localStorage.getItem('mv_look')||'{}'));}catch(e){}
+function opsApply(){const r=document.documentElement.style;r.setProperty('--mv-blur',opsL.blur+'px');r.setProperty('--mv-dim',(opsL.dim/100).toFixed(2));r.setProperty('--mv-accent',opsL.acc);
+  let w=null;try{w=localStorage.getItem('mv_wall');}catch(e){}r.setProperty('--mv-wall',w?`url("${w}")`:'none');}
+function opsLookInit(){document.getElementById('ops-blur').value=opsL.blur;document.getElementById('ops-dim').value=opsL.dim;
+  document.getElementById('ops-lb').textContent=opsL.blur+'px';document.getElementById('ops-ld').textContent=opsL.dim+'%';
+  document.getElementById('ops-sw').innerHTML=OPS_ACC.map(c=>`<i style="background:${c}" class="${c===opsL.acc?'on':''}" onclick="opsAcc('${c}')"></i>`).join('');
+  let w=null;try{w=localStorage.getItem('mv_wall');}catch(e){}document.getElementById('ops-lw').textContent=w?'Ảnh của bạn':'Mặc định (gỗ ấm)';}
+function opsSave(){try{localStorage.setItem('mv_look',JSON.stringify(opsL));}catch(e){}opsApply();}
+function opsLook(){opsL.blur=+document.getElementById('ops-blur').value;opsL.dim=+document.getElementById('ops-dim').value;opsSave();opsLookInit();}
+function opsAcc(c){opsL.acc=c;opsSave();opsLookInit();}
+function opsWall(inp){const f=inp.files[0];if(!f)return;const img=new Image(),fr=new FileReader();
+  fr.onload=e=>{img.onload=()=>{const k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    try{localStorage.setItem('mv_wall',c.toDataURL('image/jpeg',.82));opsApply();opsLookInit();}catch(err){alert('Ảnh quá lớn để lưu, chọn ảnh nhỏ hơn');}};img.src=e.target.result;};fr.readAsDataURL(f);inp.value='';}
+function opsWallReset(){try{localStorage.removeItem('mv_wall');}catch(e){}opsApply();opsLookInit();}
+function opsPop(){const p=document.getElementById('ops-pop');opsLookInit();p.classList.toggle('open');}
+function opsSkin(k){try{localStorage.setItem('ops_skin',k);}catch(e){}document.documentElement.dataset.skin=k;document.getElementById('ops-pop').classList.remove('open');}
+opsApply();
+// sidebar: ẩn/hiện theo vị trí chuột, nội dung co giãn; topbar ẩn khi cuộn
+(function(){
+  const R=document.documentElement,gl=()=>R.dataset.skin==='glass'&&innerWidth>900;let last=0,tmr=null;
+  const sb=on=>{if(gl())R.classList.toggle('mv-sb-open',on);};const tb=()=>document.querySelector('.topbar');
+  const setT=h=>{const t=tb();if(t)t.classList.toggle('mv-hide',h);};
+  window.addEventListener('scroll',()=>{if(!gl())return;const y=scrollY,dn=y>last;last=y;if(y<40)setT(false);else if(dn&&y>80)setT(true);else if(!dn)setT(false);},{passive:true});
+  document.addEventListener('mousemove',e=>{
+    if(!gl())return;
+    if(e.clientX<16){clearTimeout(tmr);sb(true);}else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(()=>sb(false),220);}
+    if(scrollY>=40){const t=tb();if(e.clientY<26&&e.clientX>16)setT(false);else if(t&&!t.classList.contains('mv-hide')&&e.clientY>150)setT(true);}
+    const tip=document.getElementById('ops-tip'),el=e.target.closest&&e.target.closest('[data-tip]');
+    if(!el){tip.style.display='none';return;}
+    tip.innerHTML=el.getAttribute('data-tip').replace(/\n/g,'<br>');tip.style.display='block';
+    const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY-h-12;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px';
+  });
 })();
 </script>
 </body>
