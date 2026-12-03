@@ -327,25 +327,24 @@ th.num{text-align:right;}
 #main .nbi-item,.mbg .nbi-item{background:#F2F4F9;}
 #main .ccar-card,.mbg .ccar-card{box-shadow:0 14px 30px rgba(23,40,74,.28);}
 .mbg .mfoot{border-top-color:rgba(23,40,74,.1);}
-/* sidebar đồng bộ CRM (chế độ sáng): gradient đỏ đô + chữ trắng */
-#sidebar{--gold:#fff;--gold2:rgba(255,255,255,.65);--gold-dim:rgba(255,255,255,.18);--border:rgba(255,255,255,.14);
-  --text:#fff;--text2:rgba(255,255,255,.8);--text3:rgba(255,255,255,.45);}
-#sidebar{background:linear-gradient(160deg,#7B1818 0%,#9B2020 50%,#5C1010 100%);border-right:none;box-shadow:4px 0 24px rgba(92,16,16,.28);}
-.sidebar-gold-bar{background:linear-gradient(180deg,transparent,rgba(255,255,255,.9) 30%,rgba(255,255,255,.6) 60%,transparent);}
-.sidebar-header{border-bottom-color:rgba(255,255,255,.12);}
-.sb-brand{color:#fff;}
-.sb-sub{color:rgba(255,255,255,.55);}
-.sb-user{background:rgba(255,255,255,.12);}
+/* sidebar đồng bộ CRM (skin Skyon): nền navy #0c1a2e, mục dạng viên thuốc, mục đang chọn nền trắng */
+#sidebar{--gold:#fff;--gold2:#c9d3e2;--gold-dim:#16263d;--border:#16263d;--text:#fff;--text2:#c9d3e2;--text3:#8393ab;}
+#sidebar{background:#0c1a2e;border-right:0;box-shadow:4px 0 24px rgba(12,26,46,.22);padding:6px 10px 0;}
+.sidebar-gold-bar{display:none;}
+.sidebar-header{border-bottom:0;padding:16px 10px 10px;}
+.sb-brand{color:#fff;font-weight:800;letter-spacing:1px;}
+.sb-sub{color:#8393ab;}
+.sb-user{background:#16263d;margin:6px 0 4px!important;}
 .sb-user-name{color:#fff;}
-.sb-user-role{color:rgba(255,255,255,.7);}
-#sidebar .nav-item{color:rgba(255,255,255,.8);}
-#sidebar .nav-item:hover{background:rgba(255,255,255,.12);color:#fff;}
-#sidebar .nav-item.active{color:#fff;border-left-color:#fff;background:rgba(255,255,255,.18);}
-#sidebar .notif-badge{background:#fff;color:#7B1818;}
-.sidebar-footer{border-top-color:rgba(255,255,255,.12);}
-#sidebar .btn-ghost{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.25);}
-#sidebar .btn-ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);color:#fff;}
-#mobile-menu-btn{background:#7B1818;color:#fff;border-color:rgba(255,255,255,.25);}
+.sb-user-role{color:#8393ab;}
+#sidebar .nav-item{color:#c9d3e2;border-radius:999px;border-left:0;padding:9px 14px;margin:1px 0;font-weight:600;}
+#sidebar .nav-item:hover{background:#16263d;color:#fff;}
+#sidebar .nav-item.active{background:#fff;color:#0c1a2e;border-left:0;}
+#sidebar .notif-badge{background:#ff7a45;color:#fff;}
+.sidebar-footer{border-top:1px solid #16263d;padding:12px 8px;}
+#sidebar .btn-ghost{color:#c9d3e2;border-color:#16263d;}
+#sidebar .btn-ghost:hover{background:#16263d;border-color:#16263d;color:#fff;}
+#mobile-menu-btn{background:#0c1a2e;color:#fff;border-color:#16263d;}
 
 /* ══ DASHBOARD V2 ══ */
 #view-dashboard.dvmode>*:not(#dv-root):not(#kct-summary){display:none!important;}
