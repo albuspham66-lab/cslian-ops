@@ -1750,8 +1750,14 @@ const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{
 });
 // CRM client để sync avatar_url
 const CRM_URL='https://ajsakaddylbpppxlidfe.supabase.co';
-const CRM_SERVICE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqc2FrYWRkeWxicHBweGxpZGZlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODY5MDUwNSwiZXhwIjoyMDk0MjY2NTA1fQ.ZMp-v08yIWB-CM3oz-A9K_dCuBjayC0C7Wv4X4mNGKM';
-const crmSb=supabase.createClient(CRM_URL,CRM_SERVICE_KEY);
+// Không còn khóa service trong HTML: gọi edge function sync-profile-to-crm (chỉ manager/admin).
+const crmSb={from:()=>({update:obj=>({eq:async(_c,code)=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error('no session');
+  const r=await fetch(CRM_URL+'/functions/v1/sync-profile-to-crm',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(Object.assign({code:code},obj))});
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
+}})})};
 
 // Avatar: resize về 400x400 JPEG 80% trước khi upload
 async function resizeAvatar(file){
