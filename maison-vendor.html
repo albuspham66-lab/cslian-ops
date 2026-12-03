@@ -630,6 +630,14 @@ html[data-skin=glass] .mv-pinbtn{display:grid;place-items:center;position:absolu
 html[data-skin=glass] .mv-pinbtn:hover{background:rgba(255,255,255,.2);color:#fff}
 html.mv-pinned[data-skin=glass] .mv-pinbtn{background:var(--mv-accent,#f5a65b);color:#2a1a0c;transform:rotate(-35deg)}
 @media(max-width:900px){.mv-pinbtn{display:none!important}}
+/* mobile: sidebar kính trượt ra bằng nút ☰ */
+@media(max-width:900px){
+html[data-skin=glass] #mobile-menu-btn{display:flex!important;top:10px;left:10px;z-index:130;border-radius:50%;width:42px;height:42px}
+html[data-skin=glass] #sidebar{left:0;top:0;bottom:0;width:min(82vw,290px);border-radius:0 28px 28px 0;z-index:140;transform:translateX(-105%);opacity:1;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1)}
+html[data-skin=glass] #sidebar.open{transform:none;pointer-events:auto}
+html[data-skin=glass] #sidebar-overlay{z-index:135}
+html[data-skin=glass] #mv-top{padding-left:62px}
+}
 html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:16px;}
 @media(max-width:900px){#mv-hot-t,#mv-hot-l{display:none!important;}}
 

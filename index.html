@@ -645,6 +645,17 @@ html[data-skin=glass] .mv-pinbtn{display:grid;place-items:center;position:absolu
 html[data-skin=glass] .mv-pinbtn:hover{background:rgba(255,255,255,.2);color:#fff}
 html.mv-pinned[data-skin=glass] .mv-pinbtn{background:var(--mv-accent,#f5a65b);color:#2a1a0c;transform:rotate(-35deg)}
 @media(max-width:900px){.mv-pinbtn{display:none!important}}
+/* mobile: nút ☰ + overlay mở sidebar kính */
+#ops-burger,#ops-ov{display:none}
+@media(max-width:900px){
+html[data-skin=glass] #ops-burger{display:grid;place-items:center;position:fixed;top:12px;left:12px;z-index:130;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);color:#fff;font-size:18px}
+html[data-skin=glass] #ops-ov{position:fixed;inset:0;z-index:115;background:rgba(0,0,0,.55);display:none}
+html.mv-sb-open[data-skin=glass] #ops-ov{display:block}
+html.mv-sb-open[data-skin=glass] #ops-burger{opacity:0;pointer-events:none}
+html[data-skin=glass] .nav-wrap{width:min(82vw,290px);z-index:125;transform:translateX(-105%);opacity:1;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1)}
+html.mv-sb-open[data-skin=glass] .nav-wrap{transform:none;pointer-events:auto}
+html[data-skin=glass] .topbar{padding-left:60px}
+}
 html[data-skin=glass] #ops-hot-l{display:block;position:fixed;top:0;left:0;bottom:0;width:16px;z-index:119;}
 .topbar .ops-look{display:none;}
 html[data-skin=glass] .topbar .ops-look{display:inline-flex;}
@@ -809,7 +820,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
 </div>
 
 <!-- APP -->
-<div id="app" style="display:none;flex-direction:column;min-height:100vh">
+<div id="app" style="display:none;flex-direction:column;min-height:100vh"><button id="ops-burger" aria-label="Menu" onclick="document.documentElement.classList.toggle('mv-sb-open')">☰</button><div id="ops-ov" onclick="document.documentElement.classList.remove('mv-sb-open')"></div>
   <div class="topbar">
     <div class="topbar-logo">
       <div class="topbar-logo-icon">🌙</div>
@@ -8436,6 +8447,7 @@ opsApply();
   const pinned=()=>{try{return localStorage.getItem('mv_sb_pin')==='1';}catch(e){return false;}};
   const pinApply=()=>{const on=pinned()&&gl();R.classList.toggle('mv-pinned',on);if(on)R.classList.add('mv-sb-open');};
   window.mvPinToggle=()=>{try{localStorage.setItem('mv_sb_pin',pinned()?'0':'1');}catch(e){}R.classList.add('mv-anim');pinApply();if(!pinned())R.classList.remove('mv-sb-open');clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};
+  document.addEventListener('click',e=>{if(innerWidth<=900&&e.target.closest&&e.target.closest('.nav-wrap .nav-btn'))document.documentElement.classList.remove('mv-sb-open');});
   setTimeout(()=>{  {const host=document.querySelector('.nav-wrap');if(host&&!host.querySelector('.mv-pinbtn')){const b=document.createElement('button');b.className='mv-pinbtn';b.title='Ghim thanh bên để cố định';b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z"/><path d="M12 14v7"/></svg>';b.onclick=window.mvPinToggle;if(getComputedStyle(host).position==='static')host.style.position='relative';host.appendChild(b);}}
   window.mvPinApply=pinApply;pinApply();setInterval(pinApply,1500);},300);
   const sb=on=>{if(!gl()||R.classList.contains('mv-sb-open')===on)return;if(!on&&pinned())return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};const tb=()=>document.querySelector('.topbar');
