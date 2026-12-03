@@ -618,7 +618,8 @@ th.num{text-align:right;}
         <div class="fin-top">
           <div><div class="page-title" style="margin:0;">Báo cáo tài chính</div><div class="page-sub" style="margin:2px 0 0;">Thu nhập Maison · chi phí · lương · tạm ứng · lợi nhuận ròng</div></div>
           <div class="fin-tools">
-            <select id="fin-m" onchange="finRender()"></select>
+            <select id="fin-preset" onchange="finPreset()"><option value="">Khoảng nhanh…</option><option value="1">Tháng này</option><option value="p">Tháng trước</option><option value="3">3 tháng gần nhất</option><option value="q">Quý này</option><option value="6">6 tháng gần nhất</option><option value="y">Năm nay</option><option value="all">Tất cả</option></select>
+            <label>Từ <select id="fin-from" onchange="finRender()"></select></label><label>Đến <select id="fin-m" onchange="finRender()"></select></label>
             <label>Tỷ giá <input type="number" id="fin-rate" value="25000" onchange="localStorage.setItem('fin_rate',this.value);finRender()"></label>
             <button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm chi phí</button>
             <button class="btn btn-ghost btn-sm" onclick="finTuOpen()">+ Tạm ứng</button>
@@ -629,14 +630,14 @@ th.num{text-align:right;}
         <div class="fin-grid">
           <div class="gl fin-hero" id="fin-hero"></div>
           <div class="fin-side" id="fin-kpis"></div>
-          <div class="gl"><div class="gl-t">Cơ cấu chi phí tháng</div><div id="fin-donut"></div></div>
-          <div class="gl"><div class="gl-t">Ngân sách tháng</div><div id="fin-bud"></div></div>
+          <div class="gl"><div class="gl-t">Cơ cấu chi phí</div><div id="fin-donut"></div></div>
+          <div class="gl"><div class="gl-t">Ngân sách (cộng theo khoảng)</div><div id="fin-bud"></div></div>
           <div class="gl"><div class="gl-t">Net profit — waterfall</div><div id="fin-wf"></div></div>
           <div class="gl span2"><div class="gl-t">Hoa hồng chưa thu theo tháng đơn</div><div id="fin-cf"></div></div>
           <div class="gl"><div class="gl-t">Công nợ hoa hồng theo tuổi đơn</div><div id="fin-aging"></div></div>
           <div class="gl span2">
             <div class="gl-t" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">Danh sách chi phí
-              <span style="display:flex;gap:6px;align-items:center;"><select id="fin-scope" onchange="finRender()" style="width:auto;"><option value="m">Tháng đang chọn</option><option value="all">Tất cả các tháng</option></select><button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm</button></span></div>
+              <span style="display:flex;gap:6px;align-items:center;"><select id="fin-scope" onchange="finRender()" style="width:auto;"><option value="m">Khoảng đang chọn</option><option value="all">Tất cả các tháng</option></select><button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm</button></span></div>
             <div class="tw" style="max-height:340px;overflow:auto;"><table><thead><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Loại</th><th>Người chi</th><th class="num">Số tiền</th><th></th></tr></thead><tbody id="fin-exp"></tbody></table></div>
           </div>
           <div class="gl"><div class="gl-t">Tạm ứng</div><div id="fin-tu"></div></div>
@@ -5934,8 +5935,9 @@ async function finLoad(){
   finExp=(e.data||[]);finSal=s.data||[];finTu=t.data||[];finBud=b.data||[];
   const cur=new Date().toISOString().slice(0,7);
   const ms=[...new Set([cur,...allOrders.map(o=>o.billing_month),...finExp.map(x=>(x.ngay||'').slice(0,7)),...finSal.map(x=>x.thang)].filter(Boolean))].sort().reverse();
-  const sel=document.getElementById('fin-m'),keep=sel.value;
-  sel.innerHTML=ms.map(m=>`<option>${m}</option>`).join('');sel.value=ms.includes(keep)?keep:cur;
+  const sel=document.getElementById('fin-m'),fr=document.getElementById('fin-from'),keep=sel.value,keepF=fr.value;
+  const opts=ms.map(m=>`<option>${m}</option>`).join('');sel.innerHTML=opts;fr.innerHTML=opts;
+  sel.value=ms.includes(keep)?keep:cur;fr.value=ms.includes(keepF)?keepF:sel.value;
   document.getElementById('fe-cats').innerHTML=[...new Set(finExp.map(x=>x.danh_muc).filter(Boolean))].map(c=>`<option value="${escH(c)}">`).join('');
   finRender();
 }
@@ -5947,18 +5949,42 @@ function finMonthFig(m,rate){
   const sal=finSal.filter(x=>x.thang===m).reduce((x,r)=>x+(+r.tong_luong_vnd||0),0);
   return{orders,incUSD,incVND:incUSD*rate,exps,expTot,sal,net:incUSD*rate-expTot-sal};
 }
+function finMonths(){
+  const to=document.getElementById('fin-m').value;let from=document.getElementById('fin-from').value||to;
+  if(from>to){from=to;document.getElementById('fin-from').value=to;}
+  const all=[...document.getElementById('fin-m').options].map(o=>o.value);
+  return all.filter(v=>v>=from&&v<=to).sort();
+}
+function finPreset(){
+  const v=document.getElementById('fin-preset').value;if(!v)return;
+  const all=[...document.getElementById('fin-m').options].map(o=>o.value).sort();
+  const cur=new Date().toISOString().slice(0,7),shift=(m,n)=>{const d=new Date(m+'-01T00:00:00');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,7);};
+  let f=cur,t=cur;
+  if(v==='p'){f=t=shift(cur,-1);}else if(v==='3'){f=shift(cur,-2);}else if(v==='6'){f=shift(cur,-5);}
+  else if(v==='q'){const q=Math.floor((+cur.slice(5)-1)/3)*3+1;f=cur.slice(0,4)+'-'+String(q).padStart(2,'0');t=shift(f,2);}
+  else if(v==='y'){f=cur.slice(0,4)+'-01';t=cur.slice(0,4)+'-12';}
+  else if(v==='all'){f=all[0];t=all[all.length-1];}
+  const pick=(x,dir)=>all.includes(x)?x:(dir<0?all.find(m=>m>=x)||all[all.length-1]:[...all].reverse().find(m=>m<=x)||all[0]);
+  document.getElementById('fin-from').value=pick(f,-1);document.getElementById('fin-m').value=pick(t,1);
+  finRender();
+}
 function finRender(){
-  const m=document.getElementById('fin-m').value,rate=parseFloat(document.getElementById('fin-rate').value)||25000;
-  const F=finMonthFig(m,rate),{orders,incUSD,incVND,exps,expTot,sal,net}=F;
+  const ms=finMonths(),m=ms[ms.length-1]||document.getElementById('fin-m').value,rate=parseFloat(document.getElementById('fin-rate').value)||25000;
+  const label=ms.length>1?`${ms[0]} → ${m} (${ms.length} tháng)`:m;
+  const FS=ms.map(k=>finMonthFig(k,rate));
+  const sum=f=>FS.reduce((x,r)=>x+f(r),0);
+  const orders=FS.flatMap(r=>r.orders),exps=FS.flatMap(r=>r.exps);
+  const incUSD=sum(r=>r.incUSD),incVND=sum(r=>r.incVND),expTot=sum(r=>r.expTot),sal=sum(r=>r.sal),net=sum(r=>r.net);
   const ops=exps.filter(x=>x.loai==='ops').reduce((x,e)=>x+(+e.so_tien||0),0),inv=exps.filter(x=>x.loai==='invest').reduce((x,e)=>x+(+e.so_tien||0),0);
   const tuOpen=finTu.filter(x=>!x.da_hoan).reduce((x,r)=>x+(+r.so_tien||0),0);
   // HERO: net + biểu đồ 6 tháng (thu nhập vs chi phí+lương)
-  const all=[...document.getElementById('fin-m').options].map(o=>o.value).filter(v=>v<=m).slice(0,6).reverse();
+  const allM=[...document.getElementById('fin-m').options].map(o=>o.value).sort();
+  let all=ms.length>1?ms.slice(-12):allM.filter(v=>v<=m).slice(-6);
   const data=all.map(k=>{const f=finMonthFig(k,rate);return{k,inc:f.incVND,cost:f.expTot+f.sal};});
   const mx=Math.max(1,...data.flatMap(d=>[d.inc,d.cost])),W=560,H=170,bw=Math.min(26,W/(data.length*3));
   const bars=data.map((d,i)=>{const x=30+i*((W-40)/data.length),hi=d.inc/mx*(H-30),hc=d.cost/mx*(H-30);
     return `<g><rect x="${x}" y="${H-20-hi}" width="${bw}" height="${hi}" rx="6" fill="#3f7fff"/><rect x="${x+bw+4}" y="${H-20-hc}" width="${bw}" height="${hc}" rx="6" fill="#ff7a45" opacity=".85"/><text x="${x+bw}" y="${H-4}" text-anchor="middle" font-size="10" fill="#7a8aa3">${d.k.slice(5)}/${d.k.slice(2,4)}</text></g>`;}).join('');
-  document.getElementById('fin-hero').innerHTML=`<div class="k" style="font-size:11px;color:#5b6b85;text-transform:uppercase;letter-spacing:.6px;">Lợi nhuận ròng · ${m}</div>
+  document.getElementById('fin-hero').innerHTML=`<div class="k" style="font-size:11px;color:#5b6b85;text-transform:uppercase;letter-spacing:.6px;">Lợi nhuận ròng · ${label}</div>
     <div class="big" style="color:${net>=0?'#0f9d6b':'#d92d20'}">${fvnd(net)}</div>
     <div class="fin-lg"><span><i style="background:#3f7fff"></i>Thu nhập Maison</span><span><i style="background:#ff7a45"></i>Chi phí + lương</span></div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:200px;margin-top:6px;"><line x1="24" y1="${H-20}" x2="${W}" y2="${H-20}" stroke="#d5deec"/>${bars}</svg>`;
@@ -5971,7 +5997,7 @@ function finRender(){
   const arcs=ce.map(([k,v],i)=>{const len=v/(expTot||1)*C,el=`<circle r="${R}" cx="64" cy="64" fill="none" stroke="${pal[i%pal.length]}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)"/>`;off+=len;return el;}).join('');
   document.getElementById('fin-donut').innerHTML=ce.length?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;"><svg viewBox="0 0 128 128" width="128" height="128">${arcs}<text x="64" y="62" text-anchor="middle" font-size="9" fill="#7a8aa3">Chi phí</text><text x="64" y="76" text-anchor="middle" font-size="11" font-weight="700" fill="#0c1a2e">${(expTot/1e6).toFixed(1)}tr</text></svg><div style="flex:1;min-width:120px;font-size:12px;">${ce.slice(0,6).map(([k,v],i)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${pal[i%pal.length]};margin-right:6px;"></i>${escH(k)}</span><b>${(v/1e6).toFixed(1)}tr</b></div>`).join('')}</div></div>`:'<div style="color:#7a8aa3;font-size:12.5px;padding:18px 0;">Chưa có chi phí trong tháng này.</div>';
   // Budget
-  const b=finBud.find(x=>x.thang===m)||{};
+  const b={budget_ops:0,budget_invest:0,target_profit:0};ms.forEach(k=>{const x=finBud.find(y=>y.thang===k)||{};b.budget_ops+=+x.budget_ops||0;b.budget_invest+=+x.budget_invest||0;b.target_profit+=+x.target_profit||0;});
   const bar=(l,act,bud,iv)=>{const has=bud>0,pct=has?Math.round(act/bud*100):0,good=iv?act>=bud:pct<=100;return `<div style="margin-bottom:11px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#5b6b85;">${l}</span><span>${has?`<b style="color:${good?'#0f9d6b':'#d92d20'};">${pct}%</b> <span style="color:#7a8aa3;">/ ${fvnd(bud)}</span>`:'<span style="color:#7a8aa3;">chưa đặt</span>'}</span></div><div style="height:7px;background:rgba(12,26,46,.08);border-radius:6px;margin-top:4px;"><div style="height:7px;border-radius:6px;width:${Math.min(100,pct)}%;background:${good?'#28c8aa':'#ff7a45'};"></div></div><div style="font-size:11px;color:#7a8aa3;margin-top:2px;">Thực tế ${fvnd(act)}</div></div>`;};
   document.getElementById('fin-bud').innerHTML=bar('Vận hành',ops,+b.budget_ops||0)+bar('Đầu tư',inv,+b.budget_invest||0)+bar('Lợi nhuận mục tiêu',net,+b.target_profit||0,true)+`<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="finBudOpen()">Cài đặt ngân sách</button>`;
   document.getElementById('fin-wf').innerHTML=finRow('Thu nhập Maison',fvnd(incVND),'#0f9d6b')+finRow('(–) Vận hành',fvnd(ops))+finRow('(–) Đầu tư',fvnd(inv))+finRow('(–) Khác',fvnd(expTot-ops-inv))+finRow('(–) Lương & thưởng',fvnd(sal))+finRow('<b>Net profit</b>',`<b>${fvnd(net)}</b>`,net>=0?'#0f9d6b':'#d92d20')+finRow('Leader 50% / Manager 50%',net>0?fvnd(net/2)+' / '+fvnd(net/2):'—');
