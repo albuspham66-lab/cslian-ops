@@ -612,6 +612,17 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
 .fin-bar-row .t{height:12px;border-radius:7px;background:rgba(127,140,160,.18);overflow:hidden;}.fin-bar-row .f{height:100%;border-radius:7px;transition:filter .2s,width .6s;}
 .fin-bar-row:hover .f{filter:brightness(1.25);}.fin-bar-row b{color:var(--text);}
 .fin-mini{width:100%;height:34px;margin-top:6px;overflow:visible;}
+
+.sb-brand:hover{opacity:.8;}
+/* tự ẩn topbar & sidebar khi cuộn, rê chuột để hiện */
+html[data-skin=glass] #mv-top{transition:transform .3s ease,opacity .3s ease;}
+html[data-skin=glass] #mv-top.mv-hide{transform:translateY(-115%);opacity:0;pointer-events:none;}
+html[data-skin=glass] #sidebar{transition:transform .35s ease,opacity .3s ease;}
+html[data-skin=glass] #sidebar.mv-hide{transform:translateX(-112%);opacity:0;pointer-events:none;}
+#mv-hot-t,#mv-hot-l{position:fixed;z-index:35;display:none;}
+html[data-skin=glass] #mv-hot-t{display:block;top:0;left:240px;right:0;height:22px;}
+html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:18px;}
+@media(max-width:900px){#mv-hot-t,#mv-hot-l{display:none!important;}}
 </style>
 </head>
 <body>
@@ -646,7 +657,7 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
   <div id="sidebar">
     <div class="sidebar-gold-bar"></div>
     <div class="sidebar-header">
-      <div class="sb-brand">Maison De KCT</div>
+      <div class="sb-brand" id="sb-brand" onclick="if(myWorkspaces().length>1)openWheel()" title="Đổi workspace" style="cursor:pointer;">Maison De KCT</div>
       <div class="sb-sub">Vendor Portal</div>
     </div>
     <div class="sb-user" style="margin:10px 12px 4px;">
@@ -672,7 +683,6 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
     </nav>
     <div class="sidebar-footer">
       <button class="btn btn-ghost btn-sm" id="mv-skin-back" style="display:none;width:100%;margin-bottom:6px;" onclick="mvSkin('glass')">✨ Giao diện Glass</button>
-      <button class="btn btn-ghost btn-sm" id="ws-switch-btn" style="display:none;" onclick="openWheel()">⇄ Đổi workspace</button>
       <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="doLogout()">⟵ Đăng xuất</button>
     </div>
   </div>
@@ -1639,6 +1649,7 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
 </div>
 
 <!-- Toast -->
+<div id="mv-hot-t"></div><div id="mv-hot-l"></div>
 <div id="mv-tip"></div>
 <div class="mv-pop" id="mv-pop-n"></div>
 <div class="mv-pop" id="mv-pop-u"></div>
@@ -5150,7 +5161,6 @@ async function enterWorkspace(id){
   await Promise.all([loadPhotos(),loadFiles(),loadNeoba()]);
   fillVendorSelects();applyNav();
   if(currentTemplate()==='resale')nbAssignPos();
-  document.getElementById('ws-switch-btn').style.display=myWorkspaces().length>1?'':'none';
   renderDashboard();renderOrders();populateMonthFilter();
   nav('dashboard');
 }
@@ -6422,6 +6432,28 @@ async function notifDismissAll(){
   if(error){toast('Chưa xoá được: '+error.message+' — chạy finance-notification-dismissals.sql','var(--amber)');return;}
   allNotifs=[];renderNotifs();updateNotifBadge();try{mvNotifRender();mvTopRefresh();}catch(e){}toast('Đã xoá thông báo','var(--green)');
 }
+
+// ── tự ẩn topbar/sidebar khi cuộn xuống; rê chuột sát mép để hiện ──
+(function(){
+  const M=()=>document.getElementById('main'),T=()=>document.getElementById('mv-top'),S=()=>document.getElementById('sidebar');
+  const gl=()=>document.documentElement.dataset.skin==='glass'&&innerWidth>900;
+  let last=0;
+  function set(el,hide){if(el)el.classList.toggle('mv-hide',hide);}
+  function showAll(){set(T(),false);}
+  document.addEventListener('scroll',e=>{
+    if(!gl()||e.target!==M())return;const y=M().scrollTop,dn=y>last;last=y;
+    if(y<40){set(T(),false);set(S(),false);return;}
+    if(dn&&y>80){set(T(),true);set(S(),true);}else if(!dn){set(T(),false);}
+  },true);
+  document.addEventListener('mousemove',e=>{
+    if(!gl()||!M()||M().scrollTop<40)return;
+    const t=T(),sb=S();
+    if(e.clientY<26&&e.clientX>230)set(t,false);
+    else if(t&&!t.classList.contains('mv-hide')&&e.clientY>150&&!t.matches(':hover')&&!document.querySelector('.mv-pop.open'))set(t,true);
+    if(e.clientX<18)set(sb,false);
+    else if(sb&&e.clientX>260&&!sb.classList.contains('mv-hide'))set(sb,true);
+  });
+})();
 </script>
 </body>
 </html>
