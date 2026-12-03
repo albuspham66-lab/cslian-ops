@@ -617,9 +617,9 @@ html[data-skin=glass] .fin-caps rect:hover{filter:brightness(1.25);}
 /* tự ẩn topbar & sidebar khi cuộn, rê chuột để hiện */
 html[data-skin=glass] #mv-top{transition:transform .3s ease,opacity .3s ease;}
 html[data-skin=glass] #mv-top.mv-hide{transform:translateY(-115%);opacity:0;pointer-events:none;}
-html[data-skin=glass] #sidebar{transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .35s ease,opacity .3s ease;}
+html[data-skin=glass] #sidebar{transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1),opacity .2s;will-change:transform;}
 html.mv-sb-open[data-skin=glass] #sidebar{transform:none;opacity:1;pointer-events:auto;}
-html[data-skin=glass] #main{margin-left:26px;margin-right:0;transition:margin .35s ease;}
+html[data-skin=glass] #main{margin-left:26px;margin-right:0;transition:margin .28s cubic-bezier(.22,.8,.3,1);will-change:margin;}
 html.mv-sb-open[data-skin=glass] #main{margin-left:250px;}
 html.mv-ai-open[data-skin=glass] #main{margin-right:420px;}
 html[data-skin=glass] #mv-ai-fab{transition:right .35s ease,opacity .2s;}
@@ -627,6 +627,10 @@ html.mv-ai-open[data-skin=glass] #mv-ai-fab{opacity:0;pointer-events:none;}
 #mv-hot-t{display:none!important;}
 html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:16px;}
 @media(max-width:900px){#mv-hot-t,#mv-hot-l{display:none!important;}}
+
+/* mượt: bỏ blur nặng + dùng easing nhanh trong lúc co giãn */
+html.mv-anim .card,html.mv-anim .kpi,html.mv-anim .gl,html.mv-anim .dv-kpi,html.mv-anim .dv-card,html.mv-anim .stat-card,html.mv-anim .dx-kpi,html.mv-anim .dx-card,html.mv-anim .modal,html.mv-anim .topbar,html.mv-anim #mv-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;}
+html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
 </style>
 </head>
 <body>
@@ -6442,7 +6446,7 @@ async function notifDismissAll(){
   const M=()=>document.getElementById('main'),T=()=>document.getElementById('mv-top'),R=document.documentElement;
   const gl=()=>R.dataset.skin==='glass'&&innerWidth>900;
   let last=0,tmr=null;
-  const sb=(on)=>{if(!gl())return;R.classList.toggle('mv-sb-open',on);};
+  const sb=(on)=>{if(!gl()||R.classList.contains('mv-sb-open')===on)return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(()=>R.classList.remove('mv-anim'),340);};
   const setT=h=>{const t=T();if(t)t.classList.toggle('mv-hide',h);};
   document.addEventListener('scroll',e=>{
     if(!gl()||e.target!==M())return;const y=M().scrollTop,dn=y>last;last=y;
@@ -6451,7 +6455,7 @@ async function notifDismissAll(){
   document.addEventListener('mousemove',e=>{
     if(!gl())return;
     if(e.clientX<16){clearTimeout(tmr);sb(true);}
-    else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(()=>sb(false),220);}
+    else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(()=>sb(false),140);}
     if(M()&&M().scrollTop>=40){
       const t=T();
       if(e.clientY<26&&e.clientX>16)setT(false);
