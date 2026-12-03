@@ -1356,6 +1356,16 @@ const FIN_URL='https://jggfmpihfisbusnbzyoi.supabase.co';
 const FIN_KEY='sb_publishable_oj8Qjggq2Nw2olpSBzNqqQ_5qEFpYMj';
 const CRM_URL='https://ajsakaddylbpppxlidfe.supabase.co';
 const CRM_KEY='sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
+// Đọc/ghi CRM qua edge function có xác thực (token đăng nhập Maison). Dự phòng tạm: nếu function chưa deploy (404) thì gọi REST như cũ.
+async function crmFetch(path,opts){
+  opts=opts||{};const method=opts.method||'GET';
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    const r=await fetch(`${CRM_URL}/functions/v1/vendor-crm-proxy`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':CRM_KEY},body:JSON.stringify({method,path,body:opts.body?JSON.parse(opts.body):undefined})});
+    if(r.status!==404)return r;
+  }catch(e){}
+  return fetch(`${CRM_URL}/rest/v1/${path}`,{method,headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Content-Type':'application/json','Accept':'application/json',...(method==='PATCH'?{'Prefer':'return=minimal'}:{})},body:opts.body});
+}
 
 const sb=window.supabase.createClient(FIN_URL,FIN_KEY);
 
@@ -1975,7 +1985,7 @@ async function saveTracking(){
   if(o?.crm_order_id){
     try{
       const hdrs={'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Content-Type':'application/json','Prefer':'return=minimal'};
-      const r=await fetch(`${CRM_URL}/rest/v1/invoices?id=eq.${o.crm_order_id}`,{method:'PATCH',headers:hdrs,body:JSON.stringify({tracking_number:num})});
+      const r=await crmFetch(`invoices?id=eq.${o.crm_order_id}`,{method:'PATCH',body:JSON.stringify({tracking_number:num})});
       if(!r.ok)throw new Error('CRM trả về lỗi '+r.status);
     }catch(e){
       console.error('Sync tracking sang CRM lỗi:',e);
@@ -2356,8 +2366,8 @@ async function syncFromCRM(){
       'Accept':'application/json'
     };
     const[invRaw,itemsRaw]=await Promise.all([
-      fetch(`${CRM_URL}/rest/v1/invoices?select=*&type=eq.invoice&approval_status=eq.approved&order=date.desc&limit=500`,{headers:hdrs}),
-      fetch(`${CRM_URL}/rest/v1/invoice_items?select=*&limit=3000`,{headers:hdrs}),
+      crmFetch(`invoices?select=*&type=eq.invoice&approval_status=eq.approved&order=date.desc&limit=500`),
+      crmFetch(`invoice_items?select=*&limit=3000`),
     ]);
     if(!invRaw.ok)throw new Error(`invoices ${invRaw.status}: ${await invRaw.text()}`);
     if(!itemsRaw.ok)throw new Error(`invoice_items ${itemsRaw.status}: ${await itemsRaw.text()}`);
@@ -2378,11 +2388,11 @@ async function syncFromCRM(){
 
     // Fetch đúng customers theo ID thực tế trong invoices
     const custIds=[...new Set(invs.map(i=>i.customer_id).filter(Boolean))];
-    const custsRaw=await fetch(`${CRM_URL}/rest/v1/customers?select=id,business_name,customer_name,business_phone,cellphone,address,city,state,zipcode&id=in.(${custIds.join(',')})`,{headers:hdrs});
+    const custsRaw=await crmFetch(`customers?select=id,business_name,customer_name,business_phone,cellphone,address,city,state,zipcode&id=in.(${custIds.join(',')})`);
     const custs=custsRaw.ok?await custsRaw.json():[];
 
     // Fetch profiles (sale agents) — giới hạn nhỏ
-    const profsRaw=await fetch(`${CRM_URL}/rest/v1/profiles?select=id,full_name&limit=200`,{headers:hdrs});
+    const profsRaw=await crmFetch(`profiles?select=id,full_name&limit=200`);
     const profs=profsRaw.ok?await profsRaw.json():[];
     const rows=invs.map(inv=>{
       const cust=Array.isArray(custs)?custs.find(c=>c.id===inv.customer_id):null;
@@ -2493,7 +2503,7 @@ async function viewInvoice(orderId){
   const hdrs={'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'};
   let _invItemsCache=[];
   try{
-    const r=await fetch(`${CRM_URL}/rest/v1/invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`,{headers:hdrs});
+    const r=await crmFetch(`invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`);
     const items=r.ok?await r.json():[];
     _invItemsCache=Array.isArray(items)?items:[];
     document.getElementById('inv-items').innerHTML=_invItemsCache.length
@@ -2526,13 +2536,13 @@ async function printInvoicePDF(){
   try{
     const hdrs={'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'};
     const [invRes]=await Promise.all([
-      fetch(`${CRM_URL}/rest/v1/invoices?id=eq.${o.crm_order_id}&select=*`,{headers:hdrs})
+      crmFetch(`invoices?id=eq.${o.crm_order_id}&select=*`)
     ]);
     const invArr=invRes.ok?await invRes.json():[];
     const inv=invArr[0]||{};
     let company={name:'Maison De KCT',address:'',phone:'',logo_url:''};
     if(inv.company_id){
-      const cRes=await fetch(`${CRM_URL}/rest/v1/companies?id=eq.${inv.company_id}&select=*`,{headers:hdrs});
+      const cRes=await crmFetch(`companies?id=eq.${inv.company_id}&select=*`);
       const cArr=cRes.ok?await cRes.json():[];
       if(cArr[0])company=cArr[0];
     }
@@ -5141,7 +5151,7 @@ async function nbLoadInvoice(o){
   if(!o.crm_order_id)return null;
   if(_nbInv[o.crm_order_id])return _nbInv[o.crm_order_id];
   try{
-    const r=await fetch(`${CRM_URL}/rest/v1/invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`,{headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'}});
+    const r=await crmFetch(`invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`);
     const a=r.ok?await r.json():[];return _nbInv[o.crm_order_id]=Array.isArray(a)?a:[];
   }catch(e){console.warn('nbLoadInvoice',e);return null;}
 }
@@ -5243,7 +5253,7 @@ async function nboSaveTracking(){
   if(['Confirmed','In Production','Ready to ship'].includes(nbStatusOf(o))){patch.neoba_status='Shipped';patch.status='shipped';if(!o.neoba_actual_ship)patch.neoba_actual_ship=new Date().toISOString().slice(0,10);}
   if(!await nboSaveFields(patch,true))return;
   let sync='';
-  if(o.crm_order_id){try{const r=await fetch(`${CRM_URL}/rest/v1/invoices?id=eq.${o.crm_order_id}`,{method:'PATCH',headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({tracking_number:t})});if(!r.ok)throw new Error(r.status);sync=' & synced to CRM';}catch(e){sync=' (⚠️ CRM sync failed)';}}
+  if(o.crm_order_id){try{const r=await crmFetch(`invoices?id=eq.${o.crm_order_id}`,{method:'PATCH',body:JSON.stringify({tracking_number:t})});if(!r.ok)throw new Error(r.status);sync=' & synced to CRM';}catch(e){sync=' (⚠️ CRM sync failed)';}}
   await nbNotify(o,`${currentProfile?.full_name||'User'} updated tracking for ${o.invoice_no}: ${t}`);
   toast('✅ Tracking saved'+sync,sync.includes('⚠️')?'var(--amber)':'var(--green)');nbRenderOrder(o);renderNbDash();
 }

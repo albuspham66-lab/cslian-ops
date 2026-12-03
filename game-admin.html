@@ -93,12 +93,17 @@ const CRM_URL='https://ajsakaddylbpppxlidfe.supabase.co';
 const CRM_ANON='sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
 const GAME_ACTION_URL=CRM_URL+'/functions/v1/game-action';
 
+function finToken(){
+  try{for(const k of Object.keys(localStorage)){if(k==='cslian_auth'||/^sb-.*-auth-token$/.test(k)){const j=JSON.parse(localStorage.getItem(k)||'{}');const t=j.access_token||(j.currentSession&&j.currentSession.access_token);if(t)return t;}}}catch(e){}
+  return null;
+}
+function finHdr(extra){const t=finToken();if(!t){alert('Chưa đăng nhập — mở OPS/Maison đăng nhập trước rồi tải lại trang này.');}return Object.assign({apikey:FIN_ANON,Authorization:'Bearer '+(t||FIN_ANON)},extra||{});}
 async function fRead(pathAndQuery){
-  const res=await fetch(FIN_URL+'/rest/v1/'+pathAndQuery,{headers:{apikey:FIN_ANON,Authorization:'Bearer '+FIN_ANON}});
+  const res=await fetch(FIN_URL+'/rest/v1/'+pathAndQuery,{headers:finHdr()});
   return res.ok?await res.json():[];
 }
 async function fWrite(path,method,body){
-  const res=await fetch(FIN_URL+'/rest/v1/'+path,{method:method,headers:{apikey:FIN_ANON,Authorization:'Bearer '+FIN_ANON,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
+  const res=await fetch(FIN_URL+'/rest/v1/'+path,{method:method,headers:finHdr({'Content-Type':'application/json',Prefer:'return=representation'}),body:JSON.stringify(body)});
   if(res.ok)return await res.json();
   // Lỗi ghi DB: hiện nguyên nhân từ server thay vì im lặng (trước đây phải mở Console mới thấy)
   const errText=await res.text();
@@ -108,13 +113,16 @@ async function fWrite(path,method,body){
   alert('❌ Ghi dữ liệu thất bại ('+res.status+'):\n'+msg);
   return {error:errText};
 }
+async function cProxy(method,path,body){
+  return fetch(CRM_URL+'/functions/v1/vendor-crm-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:CRM_ANON,Authorization:'Bearer '+(finToken()||'')},body:JSON.stringify({method:method,path:path,body:body})});
+}
 async function cRead(pathAndQuery){
-  const res=await fetch(CRM_URL+'/rest/v1/'+pathAndQuery,{headers:{apikey:CRM_ANON,Authorization:'Bearer '+CRM_ANON}});
+  const res=await cProxy('GET',pathAndQuery);
   return res.ok?await res.json():[];
 }
 async function cWrite(path,method,body){
-  const res=await fetch(CRM_URL+'/rest/v1/'+path,{method:method,headers:{apikey:CRM_ANON,Authorization:'Bearer '+CRM_ANON,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
-  return res.ok?await res.json():{error:await res.text()};
+  const res=await cProxy(method,path,body);
+  return res.ok?(res.status===204?[]:await res.json().catch(()=>[])):{error:await res.text()};
 }
 async function callAction(action,extra){
   const res=await fetch(GAME_ACTION_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+CRM_ANON},body:JSON.stringify(Object.assign({action:action},extra||{}))});
