@@ -346,6 +346,31 @@ th.num{text-align:right;}
 #sidebar .btn-ghost:hover{background:#16263d;border-color:#16263d;color:#fff;}
 #mobile-menu-btn{background:#0c1a2e;color:#fff;border-color:#16263d;}
 
+
+.fp-cols{display:grid;grid-template-columns:230px 1fr;gap:20px;}
+.fp-img{width:100%;aspect-ratio:1/1;border:2px dashed var(--border2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text3);font-size:12px;cursor:pointer;background:rgba(127,140,160,.06);}
+.fp-img img{width:100%;height:100%;object-fit:cover;}
+.fp-row{display:flex;gap:10px;}.fp-row .fg{flex:1;min-width:0;}
+.fp-right .fg{margin-bottom:8px;}
+@media(max-width:700px){.fp-cols{grid-template-columns:1fr;}.fp-img{max-width:220px;margin:auto;}}
+/* ══ TÀI CHÍNH — bố cục glass ══ */
+.fin-glass{position:relative;padding:18px;border-radius:22px;background:radial-gradient(900px 420px at 8% -10%,rgba(63,127,255,.18),transparent 60%),radial-gradient(700px 380px at 100% 0%,rgba(40,200,170,.16),transparent 60%),radial-gradient(600px 400px at 50% 110%,rgba(255,122,69,.10),transparent 60%),#eef3fb;}
+.fin-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.fin-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.fin-tools select{width:130px;}.fin-tools label{font-size:12px;color:#5b6b85;display:flex;align-items:center;gap:6px;}.fin-tools input{width:96px;}
+.fin-err{margin-bottom:12px;padding:10px 14px;border-radius:12px;background:rgba(255,90,90,.12);color:#b42318;font-size:12.5px;border:1px solid rgba(255,90,90,.3);}
+.fin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.gl{background:rgba(255,255,255,.58);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.75);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(12,26,46,.08),inset 0 1px 0 rgba(255,255,255,.8);min-width:0;}
+.gl-t{font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#5b6b85;margin-bottom:12px;}
+.fin-hero{grid-column:span 2;display:flex;flex-direction:column;gap:6px;}
+.fin-side{display:grid;grid-template-rows:repeat(3,1fr);gap:14px;}
+.fin-side .gl{padding:14px 16px;display:flex;flex-direction:column;justify-content:center;}
+.span2{grid-column:span 2;}
+.gl .k{font-size:11px;color:#5b6b85;text-transform:uppercase;letter-spacing:.5px;}.gl .v{font-size:22px;font-weight:800;color:#0c1a2e;margin-top:2px;}.gl .s{font-size:11.5px;color:#7a8aa3;margin-top:2px;}
+.fin-hero .big{font-size:34px;font-weight:800;color:#0c1a2e;letter-spacing:-.5px;}
+.fin-lg{display:flex;gap:14px;font-size:11.5px;color:#5b6b85;}.fin-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;}
+@media(max-width:1000px){.fin-grid{grid-template-columns:1fr 1fr;}.fin-hero,.span2{grid-column:span 2;}.fin-side{grid-template-rows:none;grid-template-columns:repeat(3,1fr);grid-column:span 2;}}
+@media(max-width:640px){.fin-grid{grid-template-columns:1fr;}.fin-hero,.span2,.fin-side{grid-column:auto;}.fin-side{grid-template-columns:1fr;}}
 /* ══ DASHBOARD V2 ══ */
 #view-dashboard.dvmode>*:not(#dv-root):not(#kct-summary){display:none!important;}
 .dv-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-bottom:18px;}
@@ -589,26 +614,34 @@ th.num{text-align:right;}
 
     <!-- BÁO CÁO TÀI CHÍNH -->
     <div class="view" id="view-fin">
-      <div class="page-title">Báo cáo tài chính</div>
-      <div class="page-sub">Thu nhập Maison, chi phí, lương, tạm ứng và lợi nhuận ròng theo tháng</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
-        <select id="fin-m" onchange="finRender()" style="width:140px;"></select>
-        <label style="font-size:12px;color:var(--text3);">Tỷ giá</label><input type="number" id="fin-rate" value="25000" style="width:100px;" onchange="localStorage.setItem('fin_rate',this.value);finRender()">
-        <button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Chi phí</button>
-        <button class="btn btn-ghost btn-sm" onclick="finBudOpen()">Ngân sách</button>
-        <button class="btn btn-ghost btn-sm" onclick="finTuOpen()">+ Tạm ứng</button>
+      <div class="fin-glass">
+        <div class="fin-top">
+          <div><div class="page-title" style="margin:0;">Báo cáo tài chính</div><div class="page-sub" style="margin:2px 0 0;">Thu nhập Maison · chi phí · lương · tạm ứng · lợi nhuận ròng</div></div>
+          <div class="fin-tools">
+            <select id="fin-m" onchange="finRender()"></select>
+            <label>Tỷ giá <input type="number" id="fin-rate" value="25000" onchange="localStorage.setItem('fin_rate',this.value);finRender()"></label>
+            <button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm chi phí</button>
+            <button class="btn btn-ghost btn-sm" onclick="finTuOpen()">+ Tạm ứng</button>
+            <button class="btn btn-ghost btn-sm" onclick="finBudOpen()">Ngân sách</button>
+          </div>
+        </div>
+        <div id="fin-err" class="fin-err" style="display:none;"></div>
+        <div class="fin-grid">
+          <div class="gl fin-hero" id="fin-hero"></div>
+          <div class="fin-side" id="fin-kpis"></div>
+          <div class="gl"><div class="gl-t">Cơ cấu chi phí tháng</div><div id="fin-donut"></div></div>
+          <div class="gl"><div class="gl-t">Ngân sách tháng</div><div id="fin-bud"></div></div>
+          <div class="gl"><div class="gl-t">Net profit — waterfall</div><div id="fin-wf"></div></div>
+          <div class="gl span2"><div class="gl-t">Hoa hồng chưa thu theo tháng đơn</div><div id="fin-cf"></div></div>
+          <div class="gl"><div class="gl-t">Công nợ hoa hồng theo tuổi đơn</div><div id="fin-aging"></div></div>
+          <div class="gl span2">
+            <div class="gl-t" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">Danh sách chi phí
+              <span style="display:flex;gap:6px;align-items:center;"><select id="fin-scope" onchange="finRender()" style="width:auto;"><option value="m">Tháng đang chọn</option><option value="all">Tất cả các tháng</option></select><button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm</button></span></div>
+            <div class="tw" style="max-height:340px;overflow:auto;"><table><thead><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Loại</th><th>Người chi</th><th class="num">Số tiền</th><th></th></tr></thead><tbody id="fin-exp"></tbody></table></div>
+          </div>
+          <div class="gl"><div class="gl-t">Tạm ứng</div><div id="fin-tu"></div></div>
+        </div>
       </div>
-      <div id="fin-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px;"></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
-        <div class="card"><div class="card-title">Net profit — waterfall</div><div id="fin-wf"></div></div>
-        <div class="card"><div class="card-title">Ngân sách tháng</div><div id="fin-bud"></div></div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
-        <div class="card"><div class="card-title">Hoa hồng chưa thu theo tháng đơn</div><div id="fin-cf"></div></div>
-        <div class="card"><div class="card-title">Công nợ hoa hồng theo độ tuổi đơn</div><div id="fin-aging"></div></div>
-      </div>
-      <div class="card" style="margin-bottom:14px;"><div class="card-title">Chi phí tháng</div><div class="tw"><table><thead><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Loại</th><th>Người chi</th><th class="num">Số tiền (VNĐ)</th><th></th></tr></thead><tbody id="fin-exp"></tbody></table></div></div>
-      <div class="card"><div class="card-title">Tạm ứng</div><div id="fin-tu"></div></div>
     </div>
 
     <!-- SẢN PHẨM (mọi vendor, đồng bộ sang CRM) -->
@@ -1368,27 +1401,29 @@ th.num{text-align:right;}
   <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fintu')">Huỷ</button><button class="btn btn-gold" onclick="finTuSave()">Lưu</button></div>
 </div></div>
 <div class="mbg" id="m-fprod">
-  <div class="modal" style="max-width:640px;">
+  <div class="modal" style="max-width:860px;">
     <div class="modal-title" id="fp-title">Thêm sản phẩm</div>
     <input type="hidden" id="fp-id">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <div class="fg"><label class="fl">SKU *</label><input type="text" id="fp-sku"></div>
-      <div class="fg"><label class="fl">Vendor *</label><select id="fp-vendor"></select></div>
-      <div class="fg" style="grid-column:1/-1;"><label class="fl">Tên sản phẩm *</label><input type="text" id="fp-name"></div>
-      <div class="fg"><label class="fl">Giá bán ($)</label><input type="number" step="0.01" id="fp-price"></div>
-      <div class="fg"><label class="fl">Best price ($)</label><input type="number" step="0.01" id="fp-best"></div>
-      <div class="fg"><label class="fl">Cost vendor ($) — không gửi sang CRM</label><input type="number" step="0.01" id="fp-cost"></div>
-      <div class="fg"><label class="fl">Hoa hồng (%) — không gửi sang CRM</label><input type="number" step="0.1" id="fp-comm"></div>
-      <div class="fg"><label class="fl">Variant</label><input type="text" id="fp-variant"></div>
-      <div class="fg"><label class="fl">Phí ship (text)</label><input type="text" id="fp-ship" placeholder="Free ship / Check ship…"></div>
-      <div class="fg"><label class="fl">Tồn kho</label><select id="fp-stock"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></div>
-      <div class="fg"><label class="fl">Trạng thái</label><select id="fp-active"><option value="true">Active</option><option value="false">Inactive</option></select></div>
-      <div class="fg" style="grid-column:1/-1;"><label class="fl">Note (sale thấy trên CRM)</label><input type="text" id="fp-note"></div>
-      <div class="fg" style="grid-column:1/-1;"><label class="fl">Mô tả</label><textarea id="fp-desc" rows="2"></textarea></div>
-      <div class="fg" style="grid-column:1/-1;"><label class="fl">Ảnh</label>
-        <div style="display:flex;gap:10px;align-items:center;"><div id="fp-img-prev" style="width:56px;height:56px;border:1px dashed var(--border2);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text3);">—</div>
-        <input type="file" id="fp-img" accept="image/*"><span id="fp-img-st" style="font-size:11px;"></span></div></div>
-      <div class="fg" style="grid-column:1/-1;" id="fp-why-wrap"><label class="fl">Lý do đổi giá (lưu lịch sử)</label><input type="text" id="fp-why"></div>
+    <div class="fp-cols">
+      <div class="fp-left">
+        <div id="fp-img-prev" class="fp-img" onclick="document.getElementById('fp-img').click()">Chưa có ảnh<br><small>Bấm để chọn ảnh</small></div>
+        <input type="file" id="fp-img" accept="image/*" style="display:none;" onchange="fpPreview(this)">
+        <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px;" onclick="document.getElementById('fp-img').click()">📷 Chọn / đổi ảnh</button>
+        <div id="fp-img-st" style="font-size:11px;margin-top:6px;color:var(--text3);"></div>
+        <div class="fg" style="margin-top:12px;"><label class="fl">Trạng thái</label><select id="fp-active"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+        <div class="fg"><label class="fl">Tồn kho</label><select id="fp-stock"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></div>
+      </div>
+      <div class="fp-right">
+        <div class="fp-row"><div class="fg" style="flex:1;"><label class="fl">SKU *</label><input type="text" id="fp-sku"></div><div class="fg" style="flex:1;"><label class="fl">Vendor *</label><select id="fp-vendor"></select></div></div>
+        <div class="fg"><label class="fl">Tên sản phẩm *</label><input type="text" id="fp-name"></div>
+        <div class="fp-row"><div class="fg"><label class="fl">Giá bán ($)</label><input type="number" step="0.01" id="fp-price"></div><div class="fg"><label class="fl">Best price ($)</label><input type="number" step="0.01" id="fp-best"></div></div>
+        <div class="fp-row"><div class="fg"><label class="fl">Cost vendor ($)</label><input type="number" step="0.01" id="fp-cost"></div><div class="fg"><label class="fl">Hoa hồng (%)</label><input type="number" step="0.1" id="fp-comm"></div></div>
+        <div style="font-size:10.5px;color:var(--text3);margin:-4px 0 8px;">Cost và hoa hồng chỉ lưu ở Maison, không gửi sang CRM.</div>
+        <div class="fp-row"><div class="fg"><label class="fl">Variant</label><input type="text" id="fp-variant"></div><div class="fg"><label class="fl">Phí ship</label><input type="text" id="fp-ship" placeholder="Free ship / Check ship…"></div></div>
+        <div class="fg"><label class="fl">Note (sale thấy trên CRM)</label><input type="text" id="fp-note"></div>
+        <div class="fg"><label class="fl">Mô tả</label><textarea id="fp-desc" rows="2"></textarea></div>
+        <div class="fg" id="fp-why-wrap"><label class="fl">Lý do đổi giá (lưu lịch sử)</label><input type="text" id="fp-why"></div>
+      </div>
     </div>
     <div class="mfoot">
       <button class="btn btn-ghost" onclick="closeModal('m-fprod')">Huỷ</button>
@@ -5823,9 +5858,10 @@ function fpOpen(id){
   g('fp-active').value=p&&p.is_active===false?'false':'true';g('fp-note').value=p?.note||'';g('fp-desc').value=p?.description||'';
   g('fp-img').value='';g('fp-img-st').textContent='';g('fp-why').value='';g('fp-why-wrap').style.display=p?'':'none';
   g('fp-img-prev').dataset.url=p?.image_url||'';
-  g('fp-img-prev').innerHTML=p?.image_url?`<img src="${escH(p.image_url)}" style="width:100%;height:100%;object-fit:cover;">`:'—';
+  g('fp-img-prev').innerHTML=p?.image_url?`<img src="${escH(p.image_url)}">`:'Chưa có ảnh<br><small>Bấm để chọn ảnh</small>';
   openModal('m-fprod');
 }
+function fpPreview(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{document.getElementById('fp-img-prev').innerHTML=`<img src="${e.target.result}">`;};r.readAsDataURL(f);}
 async function fpSync(row,action){
   try{
     const{data:{session}}=await sb.auth.getSession();
@@ -5886,12 +5922,16 @@ async function fpHist(id){
 // ═════════════════════════════════════════════════════════════════
 let finExp=[],finSal=[],finTu=[],finBud=[];
 const fvnd=v=>(Math.round(parseFloat(v)||0)).toLocaleString('vi-VN')+'đ';
-const finRow=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--text2);">${l}</span><span style="font-weight:600;${c?'color:'+c:''}">${v}</span></div>`;
+const finRow=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(12,26,46,.08);font-size:13px;"><span style="color:#5b6b85;">${l}</span><span style="font-weight:600;${c?'color:'+c:''}">${v}</span></div>`;
 async function finLoad(){
   document.getElementById('fin-rate').value=localStorage.getItem('fin_rate')||25000;
   const[e,s,t,b]=await Promise.all([sb.from('expenses').select('*').order('ngay',{ascending:false}).limit(3000),sb.from('salary_monthly').select('thang,tong_luong_vnd').limit(5000),sb.from('tam_ung').select('*').order('ngay',{ascending:false}).limit(2000),sb.from('monthly_budget').select('*')]);
-  [e,s,t,b].forEach(r=>{if(r.error)toast('Lỗi tải: '+r.error.message,'var(--red)');});
-  finExp=e.data||[];finSal=s.data||[];finTu=t.data||[];finBud=b.data||[];
+  const errs=[['chi phí',e],['lương',s],['tạm ứng',t],['ngân sách',b]].filter(x=>x[1].error).map(x=>x[0]+': '+x[1].error.message);
+  const eb=document.getElementById('fin-err');
+  if(errs.length){eb.style.display='';eb.textContent='Không đọc được dữ liệu — '+errs.join(' · ')+'. Chạy finance-maison-admin-access.sql trên Finance nếu chưa chạy.';}
+  else if(!(e.data||[]).length){eb.style.display='';eb.textContent='Bảng chi phí trả về 0 dòng. Nếu trước đây đã có dữ liệu, chạy finance-maison-admin-access.sql trên Finance để cấp quyền cho admin Maison.';}
+  else eb.style.display='none';
+  finExp=(e.data||[]);finSal=s.data||[];finTu=t.data||[];finBud=b.data||[];
   const cur=new Date().toISOString().slice(0,7);
   const ms=[...new Set([cur,...allOrders.map(o=>o.billing_month),...finExp.map(x=>(x.ngay||'').slice(0,7)),...finSal.map(x=>x.thang)].filter(Boolean))].sort().reverse();
   const sel=document.getElementById('fin-m'),keep=sel.value;
@@ -5899,33 +5939,55 @@ async function finLoad(){
   document.getElementById('fe-cats').innerHTML=[...new Set(finExp.map(x=>x.danh_muc).filter(Boolean))].map(c=>`<option value="${escH(c)}">`).join('');
   finRender();
 }
-function finRender(){
-  const m=document.getElementById('fin-m').value,rate=parseFloat(document.getElementById('fin-rate').value)||25000;
+function finMonthFig(m,rate){
   const orders=allOrders.filter(o=>o.billing_month===m&&o.status!=='cancelled');
-  const incUSD=orders.reduce((x,o)=>x+totalCommOf(o),0),incVND=incUSD*rate;
-  const exps=finExp.filter(x=>(x.ngay||'').slice(0,7)===m);
-  const ops=exps.filter(x=>x.loai==='ops').reduce((x,e)=>x+(+e.so_tien||0),0),inv=exps.filter(x=>x.loai==='invest').reduce((x,e)=>x+(+e.so_tien||0),0);
+  const incUSD=orders.reduce((x,o)=>x+totalCommOf(o),0);
+  const exps=finExp.filter(x=>(x.ngay||x.thang||'').slice(0,7)===m);
   const expTot=exps.reduce((x,e)=>x+(+e.so_tien||0),0);
   const sal=finSal.filter(x=>x.thang===m).reduce((x,r)=>x+(+r.tong_luong_vnd||0),0);
-  const net=incVND-expTot-sal;
+  return{orders,incUSD,incVND:incUSD*rate,exps,expTot,sal,net:incUSD*rate-expTot-sal};
+}
+function finRender(){
+  const m=document.getElementById('fin-m').value,rate=parseFloat(document.getElementById('fin-rate').value)||25000;
+  const F=finMonthFig(m,rate),{orders,incUSD,incVND,exps,expTot,sal,net}=F;
+  const ops=exps.filter(x=>x.loai==='ops').reduce((x,e)=>x+(+e.so_tien||0),0),inv=exps.filter(x=>x.loai==='invest').reduce((x,e)=>x+(+e.so_tien||0),0);
   const tuOpen=finTu.filter(x=>!x.da_hoan).reduce((x,r)=>x+(+r.so_tien||0),0);
-  const card=(l,v,sub,c)=>`<div class="card" style="padding:14px;"><div style="font-size:11px;color:var(--text3);text-transform:uppercase;">${l}</div><div style="font-size:20px;font-weight:700;margin-top:4px;${c?'color:'+c:''}">${v}</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${sub}</div></div>`;
-  document.getElementById('fin-kpis').innerHTML=card('Thu nhập Maison',fmtUSD(incUSD),`${orders.length} đơn · ≈ ${fvnd(incVND)}`,'var(--green)')+card('Tổng chi phí',fvnd(expTot+sal),`Chi phí ${fvnd(expTot)} · Lương ${fvnd(sal)}`,'var(--red)')+card('Tạm ứng chưa hoàn',fvnd(tuOpen),'toàn bộ thời gian','var(--amber)')+card('Lợi nhuận ròng',fvnd(net),net>=0?'Net profit':'Lỗ',net>=0?'var(--green)':'var(--red)');
-  document.getElementById('fin-wf').innerHTML=finRow('Thu nhập Maison (hoa hồng + price gap + headspa)',fvnd(incVND),'var(--green)')+finRow('(–) Chi phí vận hành',fvnd(ops))+finRow('(–) Chi phí đầu tư',fvnd(inv))+finRow('(–) Chi phí khác',fvnd(expTot-ops-inv))+finRow('(–) Lương & thưởng (OPS)',fvnd(sal))+finRow('<b>Net profit</b>',`<b>${fvnd(net)}</b>`,net>=0?'var(--green)':'var(--red)')+finRow('Leader (50%)',net>0?fvnd(net/2):'—')+finRow('Manager (50%)',net>0?fvnd(net/2):'—');
+  // HERO: net + biểu đồ 6 tháng (thu nhập vs chi phí+lương)
+  const all=[...document.getElementById('fin-m').options].map(o=>o.value).filter(v=>v<=m).slice(0,6).reverse();
+  const data=all.map(k=>{const f=finMonthFig(k,rate);return{k,inc:f.incVND,cost:f.expTot+f.sal};});
+  const mx=Math.max(1,...data.flatMap(d=>[d.inc,d.cost])),W=560,H=170,bw=Math.min(26,W/(data.length*3));
+  const bars=data.map((d,i)=>{const x=30+i*((W-40)/data.length),hi=d.inc/mx*(H-30),hc=d.cost/mx*(H-30);
+    return `<g><rect x="${x}" y="${H-20-hi}" width="${bw}" height="${hi}" rx="6" fill="#3f7fff"/><rect x="${x+bw+4}" y="${H-20-hc}" width="${bw}" height="${hc}" rx="6" fill="#ff7a45" opacity=".85"/><text x="${x+bw}" y="${H-4}" text-anchor="middle" font-size="10" fill="#7a8aa3">${d.k.slice(5)}/${d.k.slice(2,4)}</text></g>`;}).join('');
+  document.getElementById('fin-hero').innerHTML=`<div class="k" style="font-size:11px;color:#5b6b85;text-transform:uppercase;letter-spacing:.6px;">Lợi nhuận ròng · ${m}</div>
+    <div class="big" style="color:${net>=0?'#0f9d6b':'#d92d20'}">${fvnd(net)}</div>
+    <div class="fin-lg"><span><i style="background:#3f7fff"></i>Thu nhập Maison</span><span><i style="background:#ff7a45"></i>Chi phí + lương</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:200px;margin-top:6px;"><line x1="24" y1="${H-20}" x2="${W}" y2="${H-20}" stroke="#d5deec"/>${bars}</svg>`;
+  const kc=(l,v,sub,c)=>`<div class="gl"><div class="k">${l}</div><div class="v" style="color:${c}">${v}</div><div class="s">${sub}</div></div>`;
+  document.getElementById('fin-kpis').innerHTML=kc('Thu nhập Maison',fmtUSD(incUSD),`${orders.length} đơn · ≈ ${fvnd(incVND)}`,'#0f9d6b')+kc('Chi phí + lương',fvnd(expTot+sal),`CP ${fvnd(expTot)} · Lương ${fvnd(sal)}`,'#d92d20')+kc('Tạm ứng chưa hoàn',fvnd(tuOpen),'toàn bộ thời gian','#b54708');
+  // DONUT chi phí theo danh mục
+  const cats={};exps.forEach(e=>{const k=e.danh_muc||'Khác';cats[k]=(cats[k]||0)+(+e.so_tien||0);});
+  const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]),pal=['#3f7fff','#28c8aa','#ff7a45','#a78bfa','#f5b840','#ef5da8','#64748b'];
+  let off=0;const R=48,C=2*Math.PI*R;
+  const arcs=ce.map(([k,v],i)=>{const len=v/(expTot||1)*C,el=`<circle r="${R}" cx="64" cy="64" fill="none" stroke="${pal[i%pal.length]}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)"/>`;off+=len;return el;}).join('');
+  document.getElementById('fin-donut').innerHTML=ce.length?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;"><svg viewBox="0 0 128 128" width="128" height="128">${arcs}<text x="64" y="62" text-anchor="middle" font-size="9" fill="#7a8aa3">Chi phí</text><text x="64" y="76" text-anchor="middle" font-size="11" font-weight="700" fill="#0c1a2e">${(expTot/1e6).toFixed(1)}tr</text></svg><div style="flex:1;min-width:120px;font-size:12px;">${ce.slice(0,6).map(([k,v],i)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${pal[i%pal.length]};margin-right:6px;"></i>${escH(k)}</span><b>${(v/1e6).toFixed(1)}tr</b></div>`).join('')}</div></div>`:'<div style="color:#7a8aa3;font-size:12.5px;padding:18px 0;">Chưa có chi phí trong tháng này.</div>';
+  // Budget
   const b=finBud.find(x=>x.thang===m)||{};
-  const bar=(l,act,bud,inv2)=>{const has=bud>0,pct=has?Math.round(act/bud*100):0,good=inv2?act>=bud:pct<=100;return `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text2);">${l}</span><span>${has?`<span style="color:${good?'var(--green)':'var(--red)'};">${pct}%</span> <span style="color:var(--text3);">/ ${fvnd(bud)}</span>`:'<span style="color:var(--text3);">chưa đặt</span>'}</span></div><div style="height:6px;background:var(--border);border-radius:4px;margin-top:4px;"><div style="height:6px;border-radius:4px;width:${Math.min(100,pct)}%;background:${good?'var(--green)':'var(--red)'};"></div></div><div style="font-size:11px;color:var(--text3);margin-top:2px;">Thực tế ${fvnd(act)}</div></div>`;};
-  document.getElementById('fin-bud').innerHTML=bar('Vận hành',ops,+b.budget_ops||0)+bar('Đầu tư',inv,+b.budget_invest||0)+bar('Lợi nhuận mục tiêu',net,+b.target_profit||0,true);
-  // Hoa hồng chưa thu theo tháng đơn + tuổi công nợ
+  const bar=(l,act,bud,iv)=>{const has=bud>0,pct=has?Math.round(act/bud*100):0,good=iv?act>=bud:pct<=100;return `<div style="margin-bottom:11px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#5b6b85;">${l}</span><span>${has?`<b style="color:${good?'#0f9d6b':'#d92d20'};">${pct}%</b> <span style="color:#7a8aa3;">/ ${fvnd(bud)}</span>`:'<span style="color:#7a8aa3;">chưa đặt</span>'}</span></div><div style="height:7px;background:rgba(12,26,46,.08);border-radius:6px;margin-top:4px;"><div style="height:7px;border-radius:6px;width:${Math.min(100,pct)}%;background:${good?'#28c8aa':'#ff7a45'};"></div></div><div style="font-size:11px;color:#7a8aa3;margin-top:2px;">Thực tế ${fvnd(act)}</div></div>`;};
+  document.getElementById('fin-bud').innerHTML=bar('Vận hành',ops,+b.budget_ops||0)+bar('Đầu tư',inv,+b.budget_invest||0)+bar('Lợi nhuận mục tiêu',net,+b.target_profit||0,true)+`<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="finBudOpen()">Cài đặt ngân sách</button>`;
+  document.getElementById('fin-wf').innerHTML=finRow('Thu nhập Maison',fvnd(incVND),'#0f9d6b')+finRow('(–) Vận hành',fvnd(ops))+finRow('(–) Đầu tư',fvnd(inv))+finRow('(–) Khác',fvnd(expTot-ops-inv))+finRow('(–) Lương & thưởng',fvnd(sal))+finRow('<b>Net profit</b>',`<b>${fvnd(net)}</b>`,net>=0?'#0f9d6b':'#d92d20')+finRow('Leader 50% / Manager 50%',net>0?fvnd(net/2)+' / '+fvnd(net/2):'—');
+  // HH chưa thu + aging
   const pend=allOrders.filter(o=>o.status!=='cancelled'&&!isResale(o)&&!o.commission_received&&totalCommOf(o)>0);
   const byM={};pend.forEach(o=>{const k=o.billing_month||'—';(byM[k]=byM[k]||{n:0,v:0});byM[k].n++;byM[k].v+=totalCommOf(o);});
   const tot=pend.reduce((x,o)=>x+totalCommOf(o),0);
-  document.getElementById('fin-cf').innerHTML=Object.keys(byM).sort().reverse().slice(0,8).map(k=>finRow(`${k} · ${byM[k].n} đơn`,fmtUSD(byM[k].v))).join('')+finRow('<b>Tổng chưa thu</b>',`<b>${fmtUSD(tot)}</b> ≈ ${fvnd(tot*rate)}`,'var(--amber)');
+  document.getElementById('fin-cf').innerHTML=Object.keys(byM).sort().reverse().slice(0,8).map(k=>finRow(`${k} · ${byM[k].n} đơn`,fmtUSD(byM[k].v))).join('')+finRow('<b>Tổng chưa thu</b>',`<b>${fmtUSD(tot)}</b> ≈ ${fvnd(tot*rate)}`,'#b54708');
   const now=Date.now(),bk=[['0–30 ngày',0,30],['31–60 ngày',31,60],['61–90 ngày',61,90],['> 90 ngày',91,1e9]];
-  document.getElementById('fin-aging').innerHTML=bk.map(([l,lo,hi])=>{const xs=pend.filter(o=>{const d=Math.floor((now-new Date(o.order_date||o.created_at||now))/864e5);return d>=lo&&d<=hi;});return finRow(`${l} · ${xs.length} đơn`,fmtUSD(xs.reduce((x,o)=>x+totalCommOf(o),0)),lo>=61?'var(--red)':'');}).join('');
-  document.getElementById('fin-exp').innerHTML=exps.map(e=>`<tr><td>${e.ngay||''}</td><td>${escH(e.mo_ta)}</td><td>${escH(e.danh_muc||'')}</td><td>${escH(e.loai||'')}</td><td>${escH(e.nguoi_chi||'')}</td><td class="num">${fvnd(e.so_tien)}</td><td><button class="btn btn-ghost btn-sm" onclick="finExpDel(${e.id})">🗑</button></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:14px;">Chưa có chi phí tháng này</td></tr>';
-  const tuRows=finTu.slice(0,40).map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>${t.ngay||''} · ${escH(t.nguoi||'')} ${t.ghi_chu?'· '+escH(t.ghi_chu):''}</span><span>${fvnd(t.so_tien)} ${t.da_hoan?'<span style="color:var(--green);">✓ đã hoàn</span>':`<button class="btn btn-ghost btn-sm" onclick="finTuDone(${t.id})">Đánh dấu đã hoàn</button>`}</span></div>`).join('');
+  document.getElementById('fin-aging').innerHTML=bk.map(([l,lo,hi])=>{const xs=pend.filter(o=>{const d=Math.floor((now-new Date(o.order_date||o.created_at||now))/864e5);return d>=lo&&d<=hi;});return finRow(`${l} · ${xs.length} đơn`,fmtUSD(xs.reduce((x,o)=>x+totalCommOf(o),0)),lo>=61?'#d92d20':'');}).join('');
+  // Danh sách chi phí (tháng đang chọn hoặc tất cả)
+  const list=document.getElementById('fin-scope').value==='all'?finExp:exps;
+  document.getElementById('fin-exp').innerHTML=list.map(e=>`<tr><td>${e.ngay||''}</td><td>${escH(e.mo_ta)}</td><td>${escH(e.danh_muc||'')}</td><td>${escH(e.loai||'')}</td><td>${escH(e.nguoi_chi||'')}</td><td class="num">${fvnd(e.so_tien)}</td><td><button class="btn btn-ghost btn-sm" onclick="finExpDel(${e.id})">🗑</button></td></tr>`).join('')||`<tr><td colspan="7" style="text-align:center;color:#7a8aa3;padding:16px;">Không có chi phí (${finExp.length} dòng trong DB)</td></tr>`;
+  const tuRows=finTu.slice(0,40).map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(12,26,46,.08);font-size:12px;"><span>${t.ngay||''} · ${escH(t.nguoi||'')}${t.ghi_chu?' · '+escH(t.ghi_chu):''}</span><span style="white-space:nowrap;">${fvnd(t.so_tien)} ${t.da_hoan?'<span style="color:#0f9d6b;">✓</span>':`<button class="btn btn-ghost btn-sm" onclick="finTuDone(${t.id})">Hoàn</button>`}</span></div>`).join('');
   const sumBy=w=>finTu.filter(t=>t.nguoi===w).reduce((x,t)=>x+(+t.so_tien||0),0);
-  document.getElementById('fin-tu').innerHTML=finRow('Tổng đã ứng (Leader)',fvnd(sumBy('Leader')))+finRow('Tổng đã ứng (Manager)',fvnd(sumBy('Manager')))+finRow('Đã hoàn',fvnd(finTu.filter(t=>t.da_hoan).reduce((x,t)=>x+(+t.so_tien||0),0)),'var(--green)')+finRow('Còn lại chưa hoàn',fvnd(tuOpen),'var(--amber)')+'<div style="margin-top:8px;max-height:260px;overflow:auto;">'+(tuRows||'<div style="color:var(--text3);padding:10px;">Chưa có tạm ứng</div>')+'</div>';
+  document.getElementById('fin-tu').innerHTML=finRow('Đã ứng (Leader)',fvnd(sumBy('Leader')))+finRow('Đã ứng (Manager)',fvnd(sumBy('Manager')))+finRow('Còn lại chưa hoàn',fvnd(tuOpen),'#b54708')+'<div style="margin-top:6px;max-height:200px;overflow:auto;">'+(tuRows||'<div style="color:#7a8aa3;padding:10px;">Chưa có tạm ứng</div>')+'</div>';
 }
 function finExpOpen(){const m=document.getElementById('fin-m').value;document.getElementById('fe-date').value=(m===new Date().toISOString().slice(0,7)?new Date().toISOString().slice(0,10):m+'-01');['fe-desc','fe-cat','fe-amt','fe-note'].forEach(i=>document.getElementById(i).value='');openModal('m-finexp');}
 async function finExpSave(){
