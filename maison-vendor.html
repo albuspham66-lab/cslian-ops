@@ -489,6 +489,7 @@ th.num{text-align:right;}
       <div class="nav-item neoba-only" data-ws="resale" data-view="chat"><span class="nav-icon">💬</span><span class="nl" data-vi="Trao đổi" data-en="Messages">Trao đổi</span> <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
       <div class="nav-item hide-nbo" data-ws="kct,commission" data-view="reports"><span class="nav-icon">📈</span>Báo cáo</div>
       <div class="nav-item hide-nbo" data-ws="commission" data-view="reconciliation"><span class="nav-icon">🧾</span>Đối soát <span class="notif-badge" id="recon-badge" style="display:none;">0</span></div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="fin"><span class="nav-icon">💰</span>Tài chính</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="fprod"><span class="nav-icon">🛋️</span>Sản phẩm</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="vendors"><span class="nav-icon">🧩</span>Vendors</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="accounts"><span class="nav-icon">👥</span>Tài khoản</div>
@@ -584,6 +585,30 @@ th.num{text-align:right;}
       <div style="margin-bottom:12px;"><button class="btn btn-gold btn-sm" onclick="openWsModal()">+ Thêm vendor</button></div>
       <div class="card"><div class="tw"><table><thead><tr><th>Workspace</th><th>Mô hình</th><th>Mã vendor (cột vendor)</th><th>Màu</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody id="ws-admin-body"></tbody></table></div></div>
+    </div>
+
+    <!-- BÁO CÁO TÀI CHÍNH -->
+    <div class="view" id="view-fin">
+      <div class="page-title">Báo cáo tài chính</div>
+      <div class="page-sub">Thu nhập Maison, chi phí, lương, tạm ứng và lợi nhuận ròng theo tháng</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+        <select id="fin-m" onchange="finRender()" style="width:140px;"></select>
+        <label style="font-size:12px;color:var(--text3);">Tỷ giá</label><input type="number" id="fin-rate" value="25000" style="width:100px;" onchange="localStorage.setItem('fin_rate',this.value);finRender()">
+        <button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Chi phí</button>
+        <button class="btn btn-ghost btn-sm" onclick="finBudOpen()">Ngân sách</button>
+        <button class="btn btn-ghost btn-sm" onclick="finTuOpen()">+ Tạm ứng</button>
+      </div>
+      <div id="fin-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
+        <div class="card"><div class="card-title">Net profit — waterfall</div><div id="fin-wf"></div></div>
+        <div class="card"><div class="card-title">Ngân sách tháng</div><div id="fin-bud"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
+        <div class="card"><div class="card-title">Hoa hồng chưa thu theo tháng đơn</div><div id="fin-cf"></div></div>
+        <div class="card"><div class="card-title">Công nợ hoa hồng theo độ tuổi đơn</div><div id="fin-aging"></div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">Chi phí tháng</div><div class="tw"><table><thead><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Loại</th><th>Người chi</th><th class="num">Số tiền (VNĐ)</th><th></th></tr></thead><tbody id="fin-exp"></tbody></table></div></div>
+      <div class="card"><div class="card-title">Tạm ứng</div><div id="fin-tu"></div></div>
     </div>
 
     <!-- SẢN PHẨM (mọi vendor, đồng bộ sang CRM) -->
@@ -1316,6 +1341,32 @@ th.num{text-align:right;}
 </div>
 
 <!-- Tracking Modal -->
+<div class="mbg" id="m-finexp"><div class="modal">
+  <div class="modal-title">Thêm chi phí</div>
+  <div class="fg"><label class="fl">Ngày</label><input type="date" id="fe-date"></div>
+  <div class="fg"><label class="fl">Mô tả *</label><input type="text" id="fe-desc"></div>
+  <div class="fg"><label class="fl">Danh mục</label><input type="text" id="fe-cat" list="fe-cats"><datalist id="fe-cats"></datalist></div>
+  <div class="fg"><label class="fl">Loại</label><select id="fe-type"><option value="ops">Vận hành</option><option value="invest">Đầu tư</option><option value="other">Khác</option></select></div>
+  <div class="fg"><label class="fl">Người chi</label><select id="fe-by"><option>Manager</option><option>Leader</option></select></div>
+  <div class="fg"><label class="fl">Số tiền (VNĐ) *</label><input type="number" id="fe-amt"></div>
+  <div class="fg"><label class="fl">Ghi chú</label><input type="text" id="fe-note"></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-finexp')">Huỷ</button><button class="btn btn-gold" onclick="finExpSave()">Lưu</button></div>
+</div></div>
+<div class="mbg" id="m-finbud"><div class="modal">
+  <div class="modal-title" id="fb-title">Ngân sách</div>
+  <div class="fg"><label class="fl">Ngân sách vận hành (VNĐ)</label><input type="number" id="fb-ops"></div>
+  <div class="fg"><label class="fl">Ngân sách đầu tư (VNĐ)</label><input type="number" id="fb-inv"></div>
+  <div class="fg"><label class="fl">Lợi nhuận mục tiêu (VNĐ)</label><input type="number" id="fb-profit"></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-finbud')">Huỷ</button><button class="btn btn-gold" onclick="finBudSave()">Lưu</button></div>
+</div></div>
+<div class="mbg" id="m-fintu"><div class="modal">
+  <div class="modal-title">Thêm tạm ứng</div>
+  <div class="fg"><label class="fl">Ngày</label><input type="date" id="ft-date"></div>
+  <div class="fg"><label class="fl">Người ứng</label><select id="ft-who"><option>Manager</option><option>Leader</option></select></div>
+  <div class="fg"><label class="fl">Số tiền (VNĐ) *</label><input type="number" id="ft-amt"></div>
+  <div class="fg"><label class="fl">Ghi chú</label><input type="text" id="ft-note"></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fintu')">Huỷ</button><button class="btn btn-gold" onclick="finTuSave()">Lưu</button></div>
+</div></div>
 <div class="mbg" id="m-fprod">
   <div class="modal" style="max-width:640px;">
     <div class="modal-title" id="fp-title">Thêm sản phẩm</div>
@@ -3973,6 +4024,7 @@ function nav(view){
   if(view==='nbp')renderNbProducts();
   if(view==='vendors')renderVendorsAdmin();
   if(view==='fprod')fpLoad();
+  if(view==='fin')finLoad();
   if(view==='chat')enterChat();
   toggleSidebar(false); // trên mobile: chọn xong mục nào thì tự đóng menu
 }
@@ -5828,6 +5880,75 @@ async function fpHist(id){
     <div>Giá bán: ${h.gia_ban_cu??'—'} → <b>${h.gia_ban_moi??'—'}</b> · Cost: ${h.vendor_cost_cu??'—'} → <b>${h.vendor_cost_moi??'—'}</b> · HH: ${h.commission_rate_cu!=null?(h.commission_rate_cu*100).toFixed(1)+'%':'—'} → <b>${h.commission_rate_moi!=null?(h.commission_rate_moi*100).toFixed(1)+'%':'—'}</b></div>${h.ghi_chu?`<div style="color:var(--text2);">${escH(h.ghi_chu)}</div>`:''}</div>`).join('')||'<div style="color:var(--text3);padding:12px;">Chưa có thay đổi giá.</div>';
   openModal('m-fhist');
 }
+
+// ═════════════════════════════════════════════════════════════════
+// BÁO CÁO TÀI CHÍNH — Thu nhập Maison (từ đơn) − Chi phí − Lương (OPS) ; tạm ứng & ngân sách theo tháng
+// ═════════════════════════════════════════════════════════════════
+let finExp=[],finSal=[],finTu=[],finBud=[];
+const fvnd=v=>(Math.round(parseFloat(v)||0)).toLocaleString('vi-VN')+'đ';
+const finRow=(l,v,c)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--text2);">${l}</span><span style="font-weight:600;${c?'color:'+c:''}">${v}</span></div>`;
+async function finLoad(){
+  document.getElementById('fin-rate').value=localStorage.getItem('fin_rate')||25000;
+  const[e,s,t,b]=await Promise.all([sb.from('expenses').select('*').order('ngay',{ascending:false}).limit(3000),sb.from('salary_monthly').select('thang,tong_luong_vnd').limit(5000),sb.from('tam_ung').select('*').order('ngay',{ascending:false}).limit(2000),sb.from('monthly_budget').select('*')]);
+  [e,s,t,b].forEach(r=>{if(r.error)toast('Lỗi tải: '+r.error.message,'var(--red)');});
+  finExp=e.data||[];finSal=s.data||[];finTu=t.data||[];finBud=b.data||[];
+  const cur=new Date().toISOString().slice(0,7);
+  const ms=[...new Set([cur,...allOrders.map(o=>o.billing_month),...finExp.map(x=>(x.ngay||'').slice(0,7)),...finSal.map(x=>x.thang)].filter(Boolean))].sort().reverse();
+  const sel=document.getElementById('fin-m'),keep=sel.value;
+  sel.innerHTML=ms.map(m=>`<option>${m}</option>`).join('');sel.value=ms.includes(keep)?keep:cur;
+  document.getElementById('fe-cats').innerHTML=[...new Set(finExp.map(x=>x.danh_muc).filter(Boolean))].map(c=>`<option value="${escH(c)}">`).join('');
+  finRender();
+}
+function finRender(){
+  const m=document.getElementById('fin-m').value,rate=parseFloat(document.getElementById('fin-rate').value)||25000;
+  const orders=allOrders.filter(o=>o.billing_month===m&&o.status!=='cancelled');
+  const incUSD=orders.reduce((x,o)=>x+totalCommOf(o),0),incVND=incUSD*rate;
+  const exps=finExp.filter(x=>(x.ngay||'').slice(0,7)===m);
+  const ops=exps.filter(x=>x.loai==='ops').reduce((x,e)=>x+(+e.so_tien||0),0),inv=exps.filter(x=>x.loai==='invest').reduce((x,e)=>x+(+e.so_tien||0),0);
+  const expTot=exps.reduce((x,e)=>x+(+e.so_tien||0),0);
+  const sal=finSal.filter(x=>x.thang===m).reduce((x,r)=>x+(+r.tong_luong_vnd||0),0);
+  const net=incVND-expTot-sal;
+  const tuOpen=finTu.filter(x=>!x.da_hoan).reduce((x,r)=>x+(+r.so_tien||0),0);
+  const card=(l,v,sub,c)=>`<div class="card" style="padding:14px;"><div style="font-size:11px;color:var(--text3);text-transform:uppercase;">${l}</div><div style="font-size:20px;font-weight:700;margin-top:4px;${c?'color:'+c:''}">${v}</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${sub}</div></div>`;
+  document.getElementById('fin-kpis').innerHTML=card('Thu nhập Maison',fmtUSD(incUSD),`${orders.length} đơn · ≈ ${fvnd(incVND)}`,'var(--green)')+card('Tổng chi phí',fvnd(expTot+sal),`Chi phí ${fvnd(expTot)} · Lương ${fvnd(sal)}`,'var(--red)')+card('Tạm ứng chưa hoàn',fvnd(tuOpen),'toàn bộ thời gian','var(--amber)')+card('Lợi nhuận ròng',fvnd(net),net>=0?'Net profit':'Lỗ',net>=0?'var(--green)':'var(--red)');
+  document.getElementById('fin-wf').innerHTML=finRow('Thu nhập Maison (hoa hồng + price gap + headspa)',fvnd(incVND),'var(--green)')+finRow('(–) Chi phí vận hành',fvnd(ops))+finRow('(–) Chi phí đầu tư',fvnd(inv))+finRow('(–) Chi phí khác',fvnd(expTot-ops-inv))+finRow('(–) Lương & thưởng (OPS)',fvnd(sal))+finRow('<b>Net profit</b>',`<b>${fvnd(net)}</b>`,net>=0?'var(--green)':'var(--red)')+finRow('Leader (50%)',net>0?fvnd(net/2):'—')+finRow('Manager (50%)',net>0?fvnd(net/2):'—');
+  const b=finBud.find(x=>x.thang===m)||{};
+  const bar=(l,act,bud,inv2)=>{const has=bud>0,pct=has?Math.round(act/bud*100):0,good=inv2?act>=bud:pct<=100;return `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text2);">${l}</span><span>${has?`<span style="color:${good?'var(--green)':'var(--red)'};">${pct}%</span> <span style="color:var(--text3);">/ ${fvnd(bud)}</span>`:'<span style="color:var(--text3);">chưa đặt</span>'}</span></div><div style="height:6px;background:var(--border);border-radius:4px;margin-top:4px;"><div style="height:6px;border-radius:4px;width:${Math.min(100,pct)}%;background:${good?'var(--green)':'var(--red)'};"></div></div><div style="font-size:11px;color:var(--text3);margin-top:2px;">Thực tế ${fvnd(act)}</div></div>`;};
+  document.getElementById('fin-bud').innerHTML=bar('Vận hành',ops,+b.budget_ops||0)+bar('Đầu tư',inv,+b.budget_invest||0)+bar('Lợi nhuận mục tiêu',net,+b.target_profit||0,true);
+  // Hoa hồng chưa thu theo tháng đơn + tuổi công nợ
+  const pend=allOrders.filter(o=>o.status!=='cancelled'&&!isResale(o)&&!o.commission_received&&totalCommOf(o)>0);
+  const byM={};pend.forEach(o=>{const k=o.billing_month||'—';(byM[k]=byM[k]||{n:0,v:0});byM[k].n++;byM[k].v+=totalCommOf(o);});
+  const tot=pend.reduce((x,o)=>x+totalCommOf(o),0);
+  document.getElementById('fin-cf').innerHTML=Object.keys(byM).sort().reverse().slice(0,8).map(k=>finRow(`${k} · ${byM[k].n} đơn`,fmtUSD(byM[k].v))).join('')+finRow('<b>Tổng chưa thu</b>',`<b>${fmtUSD(tot)}</b> ≈ ${fvnd(tot*rate)}`,'var(--amber)');
+  const now=Date.now(),bk=[['0–30 ngày',0,30],['31–60 ngày',31,60],['61–90 ngày',61,90],['> 90 ngày',91,1e9]];
+  document.getElementById('fin-aging').innerHTML=bk.map(([l,lo,hi])=>{const xs=pend.filter(o=>{const d=Math.floor((now-new Date(o.order_date||o.created_at||now))/864e5);return d>=lo&&d<=hi;});return finRow(`${l} · ${xs.length} đơn`,fmtUSD(xs.reduce((x,o)=>x+totalCommOf(o),0)),lo>=61?'var(--red)':'');}).join('');
+  document.getElementById('fin-exp').innerHTML=exps.map(e=>`<tr><td>${e.ngay||''}</td><td>${escH(e.mo_ta)}</td><td>${escH(e.danh_muc||'')}</td><td>${escH(e.loai||'')}</td><td>${escH(e.nguoi_chi||'')}</td><td class="num">${fvnd(e.so_tien)}</td><td><button class="btn btn-ghost btn-sm" onclick="finExpDel(${e.id})">🗑</button></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:14px;">Chưa có chi phí tháng này</td></tr>';
+  const tuRows=finTu.slice(0,40).map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>${t.ngay||''} · ${escH(t.nguoi||'')} ${t.ghi_chu?'· '+escH(t.ghi_chu):''}</span><span>${fvnd(t.so_tien)} ${t.da_hoan?'<span style="color:var(--green);">✓ đã hoàn</span>':`<button class="btn btn-ghost btn-sm" onclick="finTuDone(${t.id})">Đánh dấu đã hoàn</button>`}</span></div>`).join('');
+  const sumBy=w=>finTu.filter(t=>t.nguoi===w).reduce((x,t)=>x+(+t.so_tien||0),0);
+  document.getElementById('fin-tu').innerHTML=finRow('Tổng đã ứng (Leader)',fvnd(sumBy('Leader')))+finRow('Tổng đã ứng (Manager)',fvnd(sumBy('Manager')))+finRow('Đã hoàn',fvnd(finTu.filter(t=>t.da_hoan).reduce((x,t)=>x+(+t.so_tien||0),0)),'var(--green)')+finRow('Còn lại chưa hoàn',fvnd(tuOpen),'var(--amber)')+'<div style="margin-top:8px;max-height:260px;overflow:auto;">'+(tuRows||'<div style="color:var(--text3);padding:10px;">Chưa có tạm ứng</div>')+'</div>';
+}
+function finExpOpen(){const m=document.getElementById('fin-m').value;document.getElementById('fe-date').value=(m===new Date().toISOString().slice(0,7)?new Date().toISOString().slice(0,10):m+'-01');['fe-desc','fe-cat','fe-amt','fe-note'].forEach(i=>document.getElementById(i).value='');openModal('m-finexp');}
+async function finExpSave(){
+  const g=i=>document.getElementById(i).value,amt=parseFloat(g('fe-amt')),d=g('fe-date');
+  if(!g('fe-desc').trim()||!(amt>0)||!d){toast('Nhập ngày, mô tả, số tiền','var(--amber)');return;}
+  const{error}=await sb.from('expenses').insert({thang:d.slice(0,7),ngay:d,mo_ta:g('fe-desc').trim(),danh_muc:g('fe-cat').trim()||null,loai:g('fe-type'),nguoi_chi:g('fe-by'),so_tien:amt,ghi_chu:g('fe-note').trim()||null});
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}closeModal('m-finexp');toast('Đã thêm chi phí','var(--green)');finLoad();
+}
+async function finExpDel(id){if(!confirm('Xoá chi phí này?'))return;const{error}=await sb.from('expenses').delete().eq('id',id);if(error){toast('Lỗi: '+error.message,'var(--red)');return;}finExp=finExp.filter(x=>x.id!==id);finRender();}
+function finBudOpen(){const m=document.getElementById('fin-m').value,b=finBud.find(x=>x.thang===m)||{};document.getElementById('fb-title').textContent='Ngân sách '+m;document.getElementById('fb-ops').value=b.budget_ops||'';document.getElementById('fb-inv').value=b.budget_invest||'';document.getElementById('fb-profit').value=b.target_profit||'';openModal('m-finbud');}
+async function finBudSave(){
+  const m=document.getElementById('fin-m').value,row={thang:m,budget_ops:parseFloat(document.getElementById('fb-ops').value)||0,budget_invest:parseFloat(document.getElementById('fb-inv').value)||0,target_profit:parseFloat(document.getElementById('fb-profit').value)||0,updated_at:new Date().toISOString()};
+  const ex=finBud.find(x=>x.thang===m);
+  const{error}=ex?await sb.from('monthly_budget').update(row).eq('id',ex.id):await sb.from('monthly_budget').insert(row);
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}closeModal('m-finbud');toast('Đã lưu ngân sách','var(--green)');finLoad();
+}
+function finTuOpen(){document.getElementById('ft-date').value=new Date().toISOString().slice(0,10);['ft-amt','ft-note'].forEach(i=>document.getElementById(i).value='');openModal('m-fintu');}
+async function finTuSave(){
+  const amt=parseFloat(document.getElementById('ft-amt').value);if(!(amt>0)){toast('Nhập số tiền','var(--amber)');return;}
+  const{error}=await sb.from('tam_ung').insert({ngay:document.getElementById('ft-date').value,nguoi:document.getElementById('ft-who').value,so_tien:amt,ghi_chu:document.getElementById('ft-note').value.trim()||null,da_hoan:false});
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}closeModal('m-fintu');toast('Đã thêm tạm ứng','var(--green)');finLoad();
+}
+async function finTuDone(id){const{error}=await sb.from('tam_ung').update({da_hoan:true,ngay_hoan:new Date().toISOString().slice(0,10)}).eq('id',id);if(error){toast('Lỗi: '+error.message,'var(--red)');return;}finLoad();}
 </script>
 </body>
 </html>
