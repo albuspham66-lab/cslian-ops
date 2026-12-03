@@ -489,6 +489,7 @@ th.num{text-align:right;}
       <div class="nav-item neoba-only" data-ws="resale" data-view="chat"><span class="nav-icon">💬</span><span class="nl" data-vi="Trao đổi" data-en="Messages">Trao đổi</span> <span class="notif-badge" id="chat-badge" style="display:none;">0</span></div>
       <div class="nav-item hide-nbo" data-ws="kct,commission" data-view="reports"><span class="nav-icon">📈</span>Báo cáo</div>
       <div class="nav-item hide-nbo" data-ws="commission" data-view="reconciliation"><span class="nav-icon">🧾</span>Đối soát <span class="notif-badge" id="recon-badge" style="display:none;">0</span></div>
+      <div class="nav-item admin-only" data-ws="kct" data-view="fprod"><span class="nav-icon">🛋️</span>Sản phẩm</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="vendors"><span class="nav-icon">🧩</span>Vendors</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="accounts"><span class="nav-icon">👥</span>Tài khoản</div>
       <div class="nav-item admin-only" data-ws="kct" data-view="simulator"><span class="nav-icon">🧮</span>Ước tính hoa hồng</div>
@@ -583,6 +584,24 @@ th.num{text-align:right;}
       <div style="margin-bottom:12px;"><button class="btn btn-gold btn-sm" onclick="openWsModal()">+ Thêm vendor</button></div>
       <div class="card"><div class="tw"><table><thead><tr><th>Workspace</th><th>Mô hình</th><th>Mã vendor (cột vendor)</th><th>Màu</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody id="ws-admin-body"></tbody></table></div></div>
+    </div>
+
+    <!-- SẢN PHẨM (mọi vendor, đồng bộ sang CRM) -->
+    <div class="view" id="view-fprod">
+      <div class="page-title">Sản phẩm</div>
+      <div class="page-sub">Danh mục theo vendor · giá · lịch sử giá · tự đồng bộ sang CRM để sale lên invoice</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <input type="text" id="fp-q" placeholder="Tìm SKU, tên…" oninput="fpFilter()" style="width:200px;">
+        <select id="fp-v" onchange="fpFilter()" style="width:140px;"><option value="">Tất cả vendor</option></select>
+        <select id="fp-s" onchange="fpFilter()" style="width:120px;"><option value="">Tất cả</option><option value="a">Active</option><option value="i">Inactive</option></select>
+        <button class="btn btn-gold btn-sm" onclick="fpOpen()">+ Thêm sản phẩm</button>
+        <span id="fp-count" style="font-size:12px;color:var(--text3);margin-left:auto;"></span>
+      </div>
+      <div class="card"><div class="tw"><table>
+        <thead><tr><th style="width:48px;">Ảnh</th><th>SKU</th><th>Tên</th><th>Vendor</th><th class="num">Giá bán</th><th class="num">Best price</th><th class="num">Cost</th><th class="num">HH %</th><th>Note</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="fp-body"></tbody></table></div>
+        <div id="fp-pager" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"></div>
+      </div>
     </div>
 
     <!-- NEOBA WORKSPACE: ORDERS -->
@@ -1297,6 +1316,36 @@ th.num{text-align:right;}
 </div>
 
 <!-- Tracking Modal -->
+<div class="mbg" id="m-fprod">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-title" id="fp-title">Thêm sản phẩm</div>
+    <input type="hidden" id="fp-id">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="fg"><label class="fl">SKU *</label><input type="text" id="fp-sku"></div>
+      <div class="fg"><label class="fl">Vendor *</label><select id="fp-vendor"></select></div>
+      <div class="fg" style="grid-column:1/-1;"><label class="fl">Tên sản phẩm *</label><input type="text" id="fp-name"></div>
+      <div class="fg"><label class="fl">Giá bán ($)</label><input type="number" step="0.01" id="fp-price"></div>
+      <div class="fg"><label class="fl">Best price ($)</label><input type="number" step="0.01" id="fp-best"></div>
+      <div class="fg"><label class="fl">Cost vendor ($) — không gửi sang CRM</label><input type="number" step="0.01" id="fp-cost"></div>
+      <div class="fg"><label class="fl">Hoa hồng (%) — không gửi sang CRM</label><input type="number" step="0.1" id="fp-comm"></div>
+      <div class="fg"><label class="fl">Variant</label><input type="text" id="fp-variant"></div>
+      <div class="fg"><label class="fl">Phí ship (text)</label><input type="text" id="fp-ship" placeholder="Free ship / Check ship…"></div>
+      <div class="fg"><label class="fl">Tồn kho</label><select id="fp-stock"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></div>
+      <div class="fg"><label class="fl">Trạng thái</label><select id="fp-active"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+      <div class="fg" style="grid-column:1/-1;"><label class="fl">Note (sale thấy trên CRM)</label><input type="text" id="fp-note"></div>
+      <div class="fg" style="grid-column:1/-1;"><label class="fl">Mô tả</label><textarea id="fp-desc" rows="2"></textarea></div>
+      <div class="fg" style="grid-column:1/-1;"><label class="fl">Ảnh</label>
+        <div style="display:flex;gap:10px;align-items:center;"><div id="fp-img-prev" style="width:56px;height:56px;border:1px dashed var(--border2);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text3);">—</div>
+        <input type="file" id="fp-img" accept="image/*"><span id="fp-img-st" style="font-size:11px;"></span></div></div>
+      <div class="fg" style="grid-column:1/-1;" id="fp-why-wrap"><label class="fl">Lý do đổi giá (lưu lịch sử)</label><input type="text" id="fp-why"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-ghost" onclick="closeModal('m-fprod')">Huỷ</button>
+      <button class="btn btn-gold" id="fp-save" onclick="fpSave()">Lưu</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-fhist"><div class="modal" style="max-width:640px;"><div class="modal-title" id="fh-title">Lịch sử giá</div><div id="fh-body" style="font-size:12px;max-height:55vh;overflow:auto;"></div><div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fhist')">Đóng</button></div></div></div>
 <div class="mbg" id="m-tracking">
   <div class="modal">
     <div class="modal-title">Cập nhật Tracking</div>
@@ -3923,6 +3972,7 @@ function nav(view){
   if(view==='nbo')renderNbOrders();
   if(view==='nbp')renderNbProducts();
   if(view==='vendors')renderVendorsAdmin();
+  if(view==='fprod')fpLoad();
   if(view==='chat')enterChat();
   toggleSidebar(false); // trên mobile: chọn xong mục nào thì tự đóng menu
 }
@@ -5673,6 +5723,111 @@ function renderNbDash(){dvHook();}
     }
   });
 })();
+
+// ═════════════════════════════════════════════════════════════════
+// SẢN PHẨM — mọi vendor; lưu ở Finance DB, đồng bộ sang CRM bằng edge function sync-product-to-crm
+// ═════════════════════════════════════════════════════════════════
+let fpAll=[],fpList=[],fpPage=1;const FP_PER=25;
+async function fpLoad(){
+  const sel=document.getElementById('fp-v');
+  const codes=[...new Set([...allVendorCodes(),'ONS'])];
+  sel.innerHTML='<option value="">Tất cả vendor</option>'+codes.map(c=>`<option>${escH(c)}</option>`).join('');
+  const{data,error}=await sb.from('products').select('*').order('sku').limit(5000);
+  if(error){toast('Lỗi tải sản phẩm: '+error.message,'var(--red)');return;}
+  fpAll=data||[];fpFilter();
+}
+function fpFilter(){
+  const q=(document.getElementById('fp-q').value||'').toLowerCase(),v=document.getElementById('fp-v').value,st=document.getElementById('fp-s').value;
+  fpList=fpAll.filter(p=>(!q||(p.sku||'').toLowerCase().includes(q)||(p.name||'').toLowerCase().includes(q))&&(!v||p.vendor===v)&&(!st||(st==='a'?p.is_active!==false:p.is_active===false)));
+  fpPage=1;fpRender();
+}
+function fpRender(){
+  const tp=Math.max(1,Math.ceil(fpList.length/FP_PER));if(fpPage>tp)fpPage=tp;
+  const rows=fpList.slice((fpPage-1)*FP_PER,fpPage*FP_PER);
+  document.getElementById('fp-count').textContent=`${fpList.length} sản phẩm · trang ${fpPage}/${tp}`;
+  document.getElementById('fp-body').innerHTML=rows.map(p=>`<tr>
+    <td>${p.image_url?`<img src="${escH(p.image_url)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'">`:'—'}</td>
+    <td style="font-weight:600;">${escH(p.sku)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.name)}">${escH(p.name)}</td>
+    <td><span class="tag">${escH(p.vendor||'—')}</span></td>
+    <td class="num">${p.sale_price!=null?fmtUSD(p.sale_price):'—'}</td><td class="num">${p.best_price!=null?fmtUSD(p.best_price):'—'}</td>
+    <td class="num">${p.vendor_cost!=null?fmtUSD(p.vendor_cost):'—'}</td><td class="num">${p.commission_rate!=null?(p.commission_rate*100).toFixed(1)+'%':'—'}</td>
+    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.note)}">${escH(p.note||'—')}</td>
+    <td>${p.is_active!==false?'<span style="color:var(--green);">Active</span>':'<span style="color:var(--text3);">Inactive</span>'}</td>
+    <td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="fpHist('${p.id}')">📋</button> <button class="btn btn-ghost btn-sm" onclick="fpOpen('${p.id}')">✏️</button> <button class="btn btn-ghost btn-sm" onclick="fpDelete('${p.id}')">🗑</button></td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text3);">Không có sản phẩm</td></tr>';
+  let h='';for(let i=1;i<=tp;i++){if(tp<=7||i===1||i===tp||Math.abs(i-fpPage)<=1)h+=`<button class="btn btn-sm ${i===fpPage?'btn-gold':'btn-ghost'}" onclick="fpPage=${i};fpRender()">${i}</button>`;else if(!h.endsWith('…</span>'))h+='<span style="color:var(--text3);">…</span>';}
+  document.getElementById('fp-pager').innerHTML=h;
+}
+function fpOpen(id){
+  const p=id?fpAll.find(x=>x.id===id):null;const g=x=>document.getElementById(x);
+  const codes=[...new Set([...allVendorCodes(),'ONS',...(p?[p.vendor]:[])].filter(Boolean))];
+  g('fp-vendor').innerHTML=codes.map(c=>`<option>${escH(c)}</option>`).join('');
+  g('fp-title').textContent=p?'Sửa sản phẩm':'Thêm sản phẩm';
+  g('fp-id').value=p?.id||'';g('fp-sku').value=p?.sku||'';g('fp-sku').disabled=!!p;g('fp-name').value=p?.name||'';
+  g('fp-vendor').value=p?.vendor||codes[0]||'';
+  g('fp-price').value=p?.sale_price??'';g('fp-best').value=p?.best_price??'';g('fp-cost').value=p?.vendor_cost??'';
+  g('fp-comm').value=p?.commission_rate!=null?+(p.commission_rate*100).toFixed(2):'';
+  g('fp-variant').value=p?.variant||'';g('fp-ship').value=p?.shipping_fee||'';
+  g('fp-stock').value=(p?.stock_status||'in_stock').toString().toLowerCase().replace(/\s+/g,'_');
+  g('fp-active').value=p&&p.is_active===false?'false':'true';g('fp-note').value=p?.note||'';g('fp-desc').value=p?.description||'';
+  g('fp-img').value='';g('fp-img-st').textContent='';g('fp-why').value='';g('fp-why-wrap').style.display=p?'':'none';
+  g('fp-img-prev').dataset.url=p?.image_url||'';
+  g('fp-img-prev').innerHTML=p?.image_url?`<img src="${escH(p.image_url)}" style="width:100%;height:100%;object-fit:cover;">`:'—';
+  openModal('m-fprod');
+}
+async function fpSync(row,action){
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    const r=await fetch(`${FIN_URL}/functions/v1/sync-product-to-crm`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':FIN_KEY},body:JSON.stringify({sku:row.sku,name:row.name,vendor:row.vendor,sale_price:row.sale_price,best_price:row.best_price,note:row.note,variant:row.variant,is_active:row.is_active,description:row.description,stock_status:row.stock_status,shipping_fee:row.shipping_fee,image_url:row.image_url,action})});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));
+    return true;
+  }catch(e){console.warn('[fpSync]',e);toast('⚠️ Đã lưu nhưng đồng bộ CRM lỗi: '+e.message,'var(--amber)');return false;}
+}
+async function fpSave(){
+  const g=x=>document.getElementById(x).value;const id=g('fp-id');
+  const n=x=>{const v=parseFloat(g(x));return isNaN(v)?null:v;};
+  const row={sku:g('fp-sku').trim().toUpperCase(),name:g('fp-name').trim(),vendor:g('fp-vendor'),sale_price:n('fp-price'),best_price:n('fp-best'),vendor_cost:n('fp-cost'),
+    commission_rate:n('fp-comm')!=null?n('fp-comm')/100:null,variant:g('fp-variant').trim()||null,shipping_fee:g('fp-ship').trim()||null,stock_status:g('fp-stock'),
+    is_active:g('fp-active')==='true',note:g('fp-note').trim()||null,description:g('fp-desc').trim()||null,updated_at:new Date().toISOString()};
+  if(!row.sku||!row.name){toast('Nhập SKU và tên','var(--amber)');return;}
+  if(!id&&fpAll.some(p=>p.sku===row.sku)){toast('SKU đã tồn tại','var(--amber)');return;}
+  const btn=document.getElementById('fp-save');btn.disabled=true;
+  try{
+    const f=document.getElementById('fp-img').files[0];
+    row.image_url=document.getElementById('fp-img-prev').dataset.url||null;
+    if(f){
+      document.getElementById('fp-img-st').textContent='⏳ Đang tải ảnh…';
+      const ext=(f.name.split('.').pop()||'jpg').toLowerCase(),path=`${row.sku.replace(/[^A-Za-z0-9_-]/g,'-')}-${Date.now()}.${ext}`;
+      const up=await sb.storage.from('product-images').upload(path,f,{upsert:true,contentType:f.type});
+      if(up.error)throw new Error('Upload ảnh: '+up.error.message);
+      row.image_url=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+    }
+    if(id){
+      const old=fpAll.find(p=>p.id===id);
+      if(old&&(old.sale_price!==row.sale_price||old.vendor_cost!==row.vendor_cost||old.commission_rate!==row.commission_rate)){
+        await sb.from('product_price_history').insert({product_id:id,sku:row.sku,ten_sp:row.name,gia_ban_cu:old.sale_price,gia_ban_moi:row.sale_price,vendor_cost_cu:old.vendor_cost,vendor_cost_moi:row.vendor_cost,commission_rate_cu:old.commission_rate,commission_rate_moi:row.commission_rate,changed_by:currentProfile?.full_name||currentProfile?.email||'',ghi_chu:g('fp-why').trim()||null});
+      }
+      const{error}=await sb.from('products').update(row).eq('id',id);if(error)throw error;
+      Object.assign(fpAll.find(p=>p.id===id),row);
+    }else{
+      const{data,error}=await sb.from('products').insert(row).select().single();if(error)throw error;fpAll.push(data);
+    }
+    const ok=await fpSync(row,row.is_active===false?'delete':undefined);
+    closeModal('m-fprod');fpFilter();if(ok)toast('✅ Đã lưu & đồng bộ CRM','var(--green)');
+  }catch(e){toast('Lỗi: '+(e.message||e),'var(--red)');}
+  finally{btn.disabled=false;}
+}
+async function fpDelete(id){
+  const p=fpAll.find(x=>x.id===id);if(!p||!confirm(`Xoá "${p.name}"?\nBên CRM sản phẩm chỉ bị tắt (invoice cũ vẫn còn tham chiếu).`))return;
+  const{error}=await sb.from('products').delete().eq('id',id);if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
+  fpAll=fpAll.filter(x=>x.id!==id);await fpSync(p,'delete');fpFilter();toast('Đã xoá','var(--green)');
+}
+async function fpHist(id){
+  const p=fpAll.find(x=>x.id===id);document.getElementById('fh-title').textContent='Lịch sử giá — '+(p?.sku||'');
+  const{data}=await sb.from('product_price_history').select('*').eq('product_id',id).order('changed_at',{ascending:false}).limit(100);
+  document.getElementById('fh-body').innerHTML=(data||[]).map(h=>`<div style="padding:8px 0;border-bottom:1px solid var(--border);"><div style="color:var(--text3);">${new Date(h.changed_at).toLocaleString('vi-VN')} · ${escH(h.changed_by||'')}</div>
+    <div>Giá bán: ${h.gia_ban_cu??'—'} → <b>${h.gia_ban_moi??'—'}</b> · Cost: ${h.vendor_cost_cu??'—'} → <b>${h.vendor_cost_moi??'—'}</b> · HH: ${h.commission_rate_cu!=null?(h.commission_rate_cu*100).toFixed(1)+'%':'—'} → <b>${h.commission_rate_moi!=null?(h.commission_rate_moi*100).toFixed(1)+'%':'—'}</b></div>${h.ghi_chu?`<div style="color:var(--text2);">${escH(h.ghi_chu)}</div>`:''}</div>`).join('')||'<div style="color:var(--text3);padding:12px;">Chưa có thay đổi giá.</div>';
+  openModal('m-fhist');
+}
 </script>
 </body>
 </html>
