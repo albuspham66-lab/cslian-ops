@@ -569,6 +569,7 @@ select{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;p
 .doc-item{padding:10px 12px;border-radius:10px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:4px}
 .doc-item:hover{background:var(--bg3)}
 .doc-item.active{background:rgba(79,127,255,0.1);border-color:rgba(79,127,255,0.3)}
+html[data-skin=glass] .doc-item.active{background:color-mix(in srgb,var(--mv-accent,#f5a65b) 18%,transparent);border-color:color-mix(in srgb,var(--mv-accent,#f5a65b) 45%,transparent)}
 .doc-item-title{font-size:13px;font-weight:600;color:var(--text)}
 .doc-item-cat{font-size:10px;padding:1px 6px;border-radius:4px;margin-top:3px;display:inline-block}
 
@@ -2174,7 +2175,8 @@ async function calcLeaveQuota(empId,ngayLenChinhThuc,asOfDs){
   return{quota:earned,quotaYear:PHEP_NAM_QUOTA,used,remaining:Math.max(0,earned-used),window:win};
 }
 function isWE(dow){return dow===0||dow===6}
-function avColor(i){return AV_COLORS[i%AV_COLORS.length]}
+const AV_GLASS=[{bg:'rgba(245,166,91,0.2)',color:'#ffb872'},{bg:'rgba(224,122,143,0.2)',color:'#f0a0b0'},{bg:'rgba(79,199,154,0.2)',color:'#7fe0b8'},{bg:'rgba(232,176,74,0.2)',color:'#f0c46a'},{bg:'rgba(255,138,128,0.2)',color:'#ff9f96'},{bg:'rgba(167,139,250,0.18)',color:'#c3b0fb'},{bg:'rgba(111,176,255,0.18)',color:'#9cc8ff'}];
+function avColor(i){return (document.documentElement.getAttribute('data-skin')==='glass'?AV_GLASS:AV_COLORS)[i%(document.documentElement.getAttribute('data-skin')==='glass'?AV_GLASS:AV_COLORS).length]}
 
 // CLOCK
 function updateClock(){
@@ -2214,6 +2216,12 @@ async function doLogout(){
   document.getElementById('login-screen').style.display='flex';
 }
 
+// ── Query cache (TTL + dedupe request đang bay) — giảm query trùng giữa các tab ──
+var _qcStore={},_qcInflight={};
+function qc(key,fn,ttl){var now=Date.now(),e=_qcStore[key];if(e&&now-e.t<(ttl||30000))return Promise.resolve(e.v);if(_qcInflight[key])return _qcInflight[key];
+  var p=Promise.resolve().then(fn).then(function(v){delete _qcInflight[key];var bad=v&&(v.error||(Array.isArray(v)&&v.some(function(x){return x&&x.error;})));if(!bad)_qcStore[key]={t:Date.now(),v:v};return v;},function(err){delete _qcInflight[key];throw err;});
+  _qcInflight[key]=p;return p;}
+function qcClear(pre){Object.keys(_qcStore).forEach(function(k){if(!pre||k.indexOf(pre)===0)delete _qcStore[k];});}
 async function initApp(user){
   curUser=user;
   const [profRes, prodsRes, profilesRes] = await Promise.all([
@@ -2283,7 +2291,7 @@ function initRealtime(){
       refreshProfiles();
     })
     .on('postgres_changes',{event:'*',schema:'public',table:'daily_tracking'},function(payload){
-      invalidateDailyCache();
+      invalidateDailyCache();qcClear('dash:');
       var activePage=document.querySelector('.page-content.active');
       if(activePage&&activePage.id==='page-daily')renderDaily();
       if(activePage&&activePage.id==='page-dashboard')scheduleRenderDashboard();
@@ -2296,8 +2304,9 @@ function initRealtime(){
       invalidateDailyCache();
     })
     .on('postgres_changes',{event:'*',schema:'public',table:'orders'},function(payload){
+      qcClear('dash:');
       var activePage=document.querySelector('.page-content.active');
-      if(activePage&&activePage.id==='page-orders')renderOrders();
+      if(activePage&&activePage.id==='page-orders'){clearTimeout(window._ordRt);window._ordRt=setTimeout(renderOrders,350);}
       if(activePage&&activePage.id==='page-dashboard')scheduleRenderDashboard();
     })
     .subscribe(function(status){
@@ -3443,8 +3452,8 @@ async function _fetchChiPhiKhac(){
   const mTo=document.getElementById('tr-month-to')?parseInt(document.getElementById('tr-month-to').value):12;
   const thangFrom=`${year}-${pad2(mFrom)}`,thangTo=`${year}-${pad2(mTo)}`;
   try{
-    const {data,error}=await sb.from('company_expenses').select('*')
-      .gte('thang',thangFrom).lte('thang',thangTo).order('thang',{ascending:false});
+    const {data,error}=await qc('cexp:'+thangFrom+':'+thangTo,()=>sb.from('company_expenses').select('*')
+      .gte('thang',thangFrom).lte('thang',thangTo).order('thang',{ascending:false}),60000);
     if(error){console.warn('company_expenses:',error.message);return[];}
     return data||[];
   }catch(e){console.warn('company_expenses fetch error:',e.message);return[];}
@@ -3478,7 +3487,7 @@ async function saveChiPhiKhac(){
   const ghiChu=document.getElementById('cpk-ghi-chu').value.trim()||null;
   if(!thang){toast('Chọn tháng','error');return;}
   if(soTien<=0){toast('Nhập số tiền hợp lệ','error');return;}
-  const {error}=await sb.from('company_expenses').insert({thang,loai_chi_phi:loai,so_tien:soTien,ghi_chu:ghiChu});
+  qcClear('cexp:');const {error}=await sb.from('company_expenses').insert({thang,loai_chi_phi:loai,so_tien:soTien,ghi_chu:ghiChu});
   if(error){toast('Lỗi lưu: '+error.message,'error');return;}
   toast('Đã thêm chi phí');
   closeModal('cpk-modal');
@@ -3486,7 +3495,7 @@ async function saveChiPhiKhac(){
 }
 async function deleteChiPhiKhac(id){
   if(!confirm('Xóa khoản chi phí này?'))return;
-  const {error}=await sb.from('company_expenses').delete().eq('id',id);
+  qcClear('cexp:');const {error}=await sb.from('company_expenses').delete().eq('id',id);
   if(error){toast('Lỗi xóa: '+error.message,'error');return;}
   toast('Đã xóa');
   renderTaxReport();
@@ -3870,8 +3879,7 @@ async function renderOrders(){
     document.getElementById('ord-tbody').innerHTML=`<tr><td colspan="12" class="empty">Chưa có đơn hàng tháng này</td></tr>`;
     // Tháng không có đơn gốc VẪN phải tải "đơn tất toán từ tháng khác" + đơn huỷ,
     // nếu không 2 bảng này giữ nguyên dữ liệu tháng/tài khoản trước đó.
-    await renderOrdersSettledFromOtherMonth(thang,isMgr,empId);
-    await renderOrdersCancelled(thang,isMgr,empId);
+    await Promise.all([renderOrdersSettledFromOtherMonth(thang,isMgr,empId),renderOrdersCancelled(thang,isMgr,empId)]);
     return;
   }
   document.getElementById('ord-tbody').innerHTML=list.map(o=>{
@@ -3909,8 +3917,7 @@ async function renderOrders(){
     </tr>
     <tr id="order-detail-${o.id}" style="display:none"><td colspan="12" style="padding:0;background:var(--bg3)"><div id="order-detail-content-${o.id}" style="padding:12px 16px"></div></td></tr>`;}).join('');
 
-  await renderOrdersSettledFromOtherMonth(thang,isMgr,empId);
-  await renderOrdersCancelled(thang,isMgr,empId);
+  await Promise.all([renderOrdersSettledFromOtherMonth(thang,isMgr,empId),renderOrdersCancelled(thang,isMgr,empId)]);
 }
 
 // Đơn đã huỷ (order_status='Cancelled') trong billing_month đang xem —
@@ -4490,7 +4497,7 @@ async function saveKPI(){
     ghi_chu:document.getElementById('kf-note').value
   };
   // Đọc ngưỡng xét duyệt tháng này từ kpi_settings
-  const {data:kpiSetting}=await sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle();
+  const {data:kpiSetting}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
   const nguongDat=kpiSetting?.nguong_dat||80;
 
   const score=calcKPIScore(kd,nguongDat);
@@ -4520,7 +4527,7 @@ async function renderKPITeamSummary(thang){
 
   const [{data:allKpi},{data:kpiSet}]=await Promise.all([
     sb.from('kpi_monthly').select('*,profiles(full_name,employee_code,contract_type,is_active,ngay_nghi_viec)').eq('thang',thang),
-    sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongDat=kpiSet?.nguong_dat||80;
   const saleProfiles=allProfiles.filter(p=>p.role==='sale'||p.role==='leader');
@@ -4595,7 +4602,7 @@ async function renderKPIDetail(empId,thang){
   const isMgrLocal=isManagerRole(curProfile.role);
   const [{data:kpi},{data:kpiSet}]=await Promise.all([
     sb.from('kpi_monthly').select('*').eq('user_id',empId).eq('thang',thang).maybeSingle(),
-    sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongDat=kpiSet?.nguong_dat||80;
   const winRate=kpi&&kpi.estimate_revenue>0?Math.round(kpi.doanh_thu_total/kpi.estimate_revenue*100):null;
@@ -4648,7 +4655,7 @@ async function renderKPIDetail(empId,thang){
 
 async function saveKPINguong(thang){
   const nguong=parseInt(document.getElementById('kpi-nguong-input').value)||80;
-  const {error}=await sb.from('kpi_settings').upsert({thang,nguong_dat:nguong,created_by:curProfile.id},{onConflict:'thang'});
+  const {error}=await sb.from('kpi_settings').upsert({thang,nguong_dat:nguong,created_by:curProfile.id},{onConflict:'thang'});qcClear('kpiset:');
   if(error){toast('Lỗi: '+error.message,'error');return;}
   toast(`Đã lưu ngưỡng ${nguong}đ cho tháng này`);
   renderKPI();
@@ -4812,7 +4819,7 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
 
   const kpi=kpiRes.data;
   // P3C: đọc ngưỡng từ kpi_settings tháng này, fallback 80
-  const {data:kpiSet}=await sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle();
+  const {data:kpiSet}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
   const p3cNguong=kpiSet?.nguong_dat||80;
   const p3c=Math.round(((kpi&&kpi.diem_tong>=p3cNguong)?500000:0)*heSoMucLuong);
 
@@ -5414,7 +5421,7 @@ async function exportSalaryTableExcel(){
   const emps=allProfiles.filter(e=>e.ngay_bat_dau_tinh_luong&&thang>=e.ngay_bat_dau_tinh_luong.slice(0,7)&&(!e.ngay_nghi_viec||thang<=e.ngay_nghi_viec.slice(0,7)));
   if(!emps.length){toast('Không có nhân viên nào đủ điều kiện (đã set Ngày bắt đầu tính lương)','error');return;}
   toast('Đang chuẩn bị dữ liệu cho '+emps.length+' người...');
-  const {data:kpiSetForExport}=await sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle();
+  const {data:kpiSetForExport}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
   const kpiNguongForExport=kpiSetForExport?.nguong_dat||80;
 
   const rows=(await Promise.all(emps.map(async(emp)=>{
@@ -6481,7 +6488,6 @@ function switchTab(name,el){
   if(name==='checkin'){renderCheckinPage();renderAllLog();}
   else if(name==='attendance'){
     document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';
-    _attCache={};
     renderAttTable();
     renderCheckinPage();
     renderAllLog();
@@ -7411,13 +7417,17 @@ async function renderDashboard(){
   document.getElementById('dash-sub').textContent=fromLabel+' → '+toLabel;
 
   // ── Fetch ─────────────────────────────────────────────────────────────
-  var [tgt,ordersRes,dailyAllRes,dailyTodayRes,profilesRes]=await Promise.all([
+  var hmEnd0=toDate.slice(0,7),hmStart0=(function(){var c=new Date(hmEnd0+'-01');c.setMonth(c.getMonth()-5);return c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0');})();
+  var _dk='dash:'+fromDate+':'+toDate+':'+today;
+  var [tgt,ordersRes,dailyAllRes,dailyTodayRes,hmRes0]=await qc(_dk,function(){return Promise.all([
     getTarget(fromMonth),
     sb.from('orders').select('*,profiles(full_name,employee_code,nickname,role,contract_type,is_active,ngay_nghi_viec)').gte('billing_month',fromMonth).lte('billing_month',toDate.slice(0,7)).or('order_status.is.null,order_status.neq.Cancelled'),
     sb.from('daily_tracking').select('*').gte('ngay',fromDate).lte('ngay',toDate),
-    sb.from('daily_tracking').select('*').eq('ngay',today),
-    sb.from('profiles').select('id,employee_code,full_name,nickname,role,contract_type,is_active,ngay_nghi_viec,lever').order('employee_code'),
-  ]);
+    (today>=fromDate&&today<=toDate)?Promise.resolve(null):sb.from('daily_tracking').select('*').eq('ngay',today),
+    sb.from('orders').select('order_date,billing_month,total_amount').gte('billing_month',hmStart0).lte('billing_month',hmEnd0).or('order_status.is.null,order_status.neq.Cancelled')
+  ]);},30000);
+  if(!dailyTodayRes)dailyTodayRes={data:(dailyAllRes.data||[]).filter(function(d){return d.ngay===today;})};
+  var profilesRes={data:allProfiles};
 
   var ords=ordersRes.data||[];
   var dtAll=dailyAllRes.data||[];
@@ -7473,7 +7483,7 @@ async function renderDashboard(){
     var hmEnd=toDate.slice(0,7),hmArr=[];
     var hc=new Date(hmEnd+'-01');hc.setMonth(hc.getMonth()-5);
     for(var hi=0;hi<6;hi++){hmArr.push(hc.getFullYear()+'-'+String(hc.getMonth()+1).padStart(2,'0'));hc.setMonth(hc.getMonth()+1);}
-    var hmRes=await sb.from('orders').select('order_date,billing_month,total_amount').gte('billing_month',hmArr[0]).lte('billing_month',toDate.slice(0,7)).or('order_status.is.null,order_status.neq.Cancelled');
+    var hmRes=hmRes0;
     var hmMap={};(hmRes.data||[]).forEach(function(o){var m=o.billing_month||(o.order_date||'').slice(0,7);if(m)hmMap[m]=(hmMap[m]||0)+(o.total_amount||0);});
     var hmVals=hmArr.map(function(m){return Math.round(hmMap[m]||0);});
     var fmt0=function(n){return n.toLocaleString('en-US',{maximumFractionDigits:0});};
@@ -7814,7 +7824,7 @@ async function renderSaleDashboard(){
     sb.from('salary_monthly').select('p3a_total_usd,p3a_ty_le_dat').eq('user_id',uid).eq('thang',prevThang).maybeSingle(),
     sb.from('daily_tracking').select('total_calls,talktime_phut,potential_calls,so_bao_gia')
       .eq('user_id',uid).gte('ngay',firstDay).lte('ngay',todayStr),
-    sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongKPI=kpiSetRes?.data?.nguong_dat||80;
 
@@ -8175,12 +8185,13 @@ function renderDocList(){
   }).join('');
 }
 
+var CAT_GLASS={'':'#d98c4a','quy-trinh':'#b8793f','san-pham':'#4aa8b8','training':'#3fb98a','chinh-sach':'#d9a03a','ung-dung':'#d46a82'};
 var CAT_COLORS={'':'#6366f1','quy-trinh':'#6d28d9','san-pham':'#0ea5e9','training':'#10b981','chinh-sach':'#f59e0b','ung-dung':'#ec4899'};
 function filterDocs(cat){
   _currentDocCat=cat;
   document.querySelectorAll('.doc-cat-btn').forEach(function(b){
     var isActive=b.dataset.cat===cat;
-    var color=CAT_COLORS[b.dataset.cat]||'#6366f1';
+    var _gl=document.documentElement.getAttribute('data-skin')==='glass';var color=(_gl?CAT_GLASS:CAT_COLORS)[b.dataset.cat]||(_gl?'#f5a65b':'#6366f1');
     b.classList.toggle('active',isActive);
     // Override !important via setAttribute style
     if(isActive){
