@@ -565,6 +565,21 @@ select{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;p
   .nav-btn{padding:8px 5px;font-size:10px}
   .stat-grid{grid-template-columns:1fr!important}
 }
+/* Menu xuất chấm công */
+.att-xbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:12px;border:1px solid var(--border2,rgba(255,255,255,.18));background:var(--bg3);color:var(--text);cursor:pointer;transition:background .15s,transform .15s}
+.att-xbtn:hover{background:var(--bg4,var(--bg3));transform:translateY(-1px)}.att-xcv{transition:transform .2s;opacity:.7}.att-xbtn[aria-expanded=true] .att-xcv{transform:rotate(180deg)}
+.att-xmenu{position:absolute;top:calc(100% + 8px);left:0;min-width:270px;padding:8px;border-radius:18px;background:var(--bg2);border:1px solid var(--border2,rgba(255,255,255,.14));box-shadow:0 18px 50px rgba(0,0,0,.4);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;visibility:hidden;transition:opacity .16s,transform .2s cubic-bezier(.22,.8,.3,1),visibility 0s .2s}
+.att-xmenu.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .16s,transform .2s cubic-bezier(.22,.8,.3,1)}
+.att-xh{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--text3);padding:6px 10px 4px}
+.att-xsep{height:1px;background:var(--border2,rgba(255,255,255,.12));margin:6px 4px}
+.att-xi{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--text);cursor:pointer;text-align:left;font:inherit;transition:background .12s}
+.att-xi:hover{background:rgba(255,255,255,.1)}
+.att-xi-i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--text2);flex:none}
+.att-xi-t{flex:1;display:flex;flex-direction:column;min-width:0}.att-xi-t b{font-size:13px;font-weight:600}.att-xi-t small{font-size:11px;color:var(--text3)}
+.att-xi-k{color:var(--text3);opacity:.8;display:grid;place-items:center}
+html[data-skin=glass] .att-xmenu{background:rgba(44,32,23,.82);backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3)}
+html[data-skin=glass] .att-xbtn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+html[data-skin=glass] .att-xi:hover .att-xi-i{background:color-mix(in srgb,var(--mv-accent,#f5a65b) 30%,transparent);color:#fff}
 .doc-cat-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--bg3)!important;color:var(--text2)!important;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;outline:none}
 .doc-item{padding:10px 12px;border-radius:10px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:4px}
 .doc-item:hover{background:var(--bg3)}
@@ -901,15 +916,20 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
 
       <div class="att-right">
       <div class="page-header">
-        <div><h2>Bảng chấm công</h2><div class="page-sub" id="att-emp-info"></div></div>
+        <div style="display:flex;align-items:center;gap:10px;position:relative"><div><h2>Bảng chấm công</h2><div class="page-sub" id="att-emp-info"></div></div>
+          <div id="att-export-wrap" style="display:none;position:relative">
+            <button class="att-xbtn" id="att-xbtn" onclick="attExpMenu()" title="Xuất bảng chấm công" aria-haspopup="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><svg class="att-xcv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="att-xmenu" id="att-xmenu">
+              <div class="att-xh">XUẤT EXCEL</div>
+              <button class="att-xi" onclick="attExport('team','xlsx');attExpMenu(false)"><span class="att-xi-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 14.5c1.9.8 3 2.6 3 5.5"/></svg></span><span class="att-xi-t"><b>Excel cả team</b><small>Tổng hợp + chi tiết từng người</small></span><span class="att-xi-k"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8l8 8M16 8l-8 8"/></svg></span></button>
+              <button class="att-xi" onclick="attExport('one','xlsx');attExpMenu(false)"><span class="att-xi-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></span><span class="att-xi-t"><b>Excel nhân viên</b><small>Người đang chọn</small></span><span class="att-xi-k"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8l8 8M16 8l-8 8"/></svg></span></button>
+              <div class="att-xsep"></div><div class="att-xh">XUẤT PDF (IN / KÝ)</div>
+              <button class="att-xi" onclick="attExport('team','pdf');attExpMenu(false)"><span class="att-xi-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 14.5c1.9.8 3 2.6 3 5.5"/></svg></span><span class="att-xi-t"><b>PDF cả team</b><small>A4 ngang, có chỗ ký</small></span><span class="att-xi-k"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span></button>
+              <button class="att-xi" onclick="attExport('one','pdf');attExpMenu(false)"><span class="att-xi-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></span><span class="att-xi-t"><b>PDF nhân viên</b><small>Người đang chọn</small></span><span class="att-xi-k"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span></button>
+            </div>
+          </div></div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <div id="att-emp-sel-wrap" style="display:none"><select id="att-emp-sel" onchange="renderAttTable()"></select></div>
-          <div id="att-export-wrap" style="display:none;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-sm" onclick="attExport('team','xlsx')" title="Excel cả team">📊 Excel team</button>
-            <button class="btn btn-sm" onclick="attExport('team','pdf')" title="PDF in/ký cả team">🖨️ PDF team</button>
-            <button class="btn btn-sm" onclick="attExport('one','xlsx')" title="Excel nhân viên đang chọn">📄 Excel NV</button>
-            <button class="btn btn-sm" onclick="attExport('one','pdf')" title="PDF nhân viên đang chọn">🖨️ PDF NV</button>
-          </div>
           <div class="month-nav">
             <button class="mnbtn" onclick="changeMonth(-1)">‹</button>
             <span class="mlabel" id="att-month-label"></span>
@@ -2851,6 +2871,9 @@ function attExportPdf(pack,win){
   h+=`<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
   win.document.open();win.document.write(h);win.document.close();
 }
+function attExpMenu(force){var m=document.getElementById('att-xmenu'),b=document.getElementById('att-xbtn');if(!m)return;var on=force===undefined?!m.classList.contains('on'):!!force;m.classList.toggle('on',on);if(b)b.setAttribute('aria-expanded',on?'true':'false');}
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('#att-export-wrap'))attExpMenu(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')attExpMenu(false);});
 async function attExport(scope,fmt){
   if(!curProfile||!(curProfile.role==='manager'||curProfile.role==='ceo')){alert('Chỉ Manager / CEO được xuất bảng chấm công.');return;}
   const win=fmt==='pdf'?window.open('','_blank'):null; // mở ngay trong click để không bị chặn popup
