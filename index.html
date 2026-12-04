@@ -694,6 +694,30 @@ html[data-skin=glass] #act-pop{background:rgba(40,29,21,.92);backdrop-filter:blu
 .fc-row span:first-child{width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc-row span:last-child{width:62px;text-align:right;font-variant-numeric:tabular-nums}
 html[data-skin=glass] .seg-chip,html[data-skin=glass] .tr-strip,html[data-skin=glass] .sd-hero{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
 html[data-skin=glass] .seg-chip.on{background:var(--mv-accent,#f5a65b);color:#2a1a0c}
+/* KPI split + attendance team heatmap */
+@media(min-width:1180px){
+  #kpi-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+  #kpi-split:has(#kpi-team-summary:empty){display:block}
+  #kpi-team-summary{margin-bottom:0!important;position:sticky;top:12px}
+  #kpi-team-summary:empty{display:none}
+  #kpi-team-summary table th:nth-child(5),#kpi-team-summary table td:nth-child(5),#kpi-team-summary table th:nth-child(6),#kpi-team-summary table td:nth-child(6){display:none}
+  #kpi-display .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #kpi-display .two-col{grid-template-columns:1fr!important}
+}
+#kpi-team-summary tbody tr[style*="rgba(99,102,241"] td{box-shadow:inset 0 0 0 9999px rgba(245,166,91,.10)}
+#page-attendance[data-attv=team] .att-right>.stat-grid,#page-attendance[data-attv=team] .att-right>.legend,#page-attendance[data-attv=team] .att-right>.tbl-wrap,#page-attendance[data-attv=team] #att-emp-sel-wrap{display:none!important}
+#att-team{display:none}#page-attendance[data-attv=team] #att-team{display:block}
+.at-heat{border-collapse:separate;border-spacing:3px;font-size:11px}
+.at-heat th{font-size:10px;font-weight:600;color:var(--text3);text-align:center;white-space:nowrap}
+.at-heat th small{display:block;font-weight:400;font-size:9px}
+.at-heat td.n{text-align:left;padding:0 10px 0 0;white-space:nowrap;position:sticky;left:0;z-index:2;background:var(--bg2);font-size:12px;font-weight:500;cursor:pointer}
+.at-c{min-width:21px;height:26px;text-align:center;border-radius:6px;font-weight:600;cursor:pointer;color:var(--text);font-size:10px;transition:transform .1s}
+.at-c:hover{transform:scale(1.15);outline:2px solid var(--accent)}
+.at-c.ok{background:rgba(34,197,94,.5)}.at-c.late{background:rgba(245,158,11,.55)}.at-c.np{background:rgba(59,130,246,.5)}
+.at-c.nl{background:rgba(167,139,250,.5)}.at-c.nkp{background:rgba(239,68,68,.55)}.at-c.nd{background:var(--bg3);color:var(--text3);font-weight:400}
+.at-c.we{background:transparent;cursor:default}.at-c.we:hover{transform:none;outline:none}.at-c.fut{background:var(--bg3);opacity:.35;cursor:default}
+.at-c.today{box-shadow:0 0 0 2px var(--accent)}
+html[data-skin=glass] .at-heat td.n{background:transparent;backdrop-filter:blur(8px)}
 </style>
 <style id="ops-glass-css">
 /* ══════ SKIN GLASS (tối ấm, kính mờ) — đồng bộ với Maison ══════ */
@@ -1035,6 +1059,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
             </div>
           </div></div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="pb-seg" id="att-view-seg" style="display:none"><button class="active" data-v="me" onclick="attView('me')">Personal</button><button data-v="team" onclick="attView('team')">Team</button></div>
           <div id="att-emp-sel-wrap" style="display:none"><select id="att-emp-sel" onchange="renderAttTable()"></select></div>
           <div class="month-nav">
             <button class="mnbtn" onclick="changeMonth(-1)">‹</button>
@@ -1062,6 +1087,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
           <tfoot id="att-tfoot"></tfoot>
         </table>
       </div>
+      <div id="att-team"></div>
       </div>
     </div>
 
@@ -1184,8 +1210,10 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
           <button class="btn-sm btn-primary" onclick="openKPIForm()">✏️ Nhập KPI</button>
         </div>
       </div>
+      <div id="kpi-split">
       <div id="kpi-team-summary" style="margin-bottom:16px"></div>
       <div id="kpi-display"></div>
+      </div>
       </div>
       <div id="stc-reviews" style="display:none">
       <div class="page-header">
@@ -2786,6 +2814,7 @@ function calcDayLogic(rec,empType,luongNgay,luongGio){
 
 var _attCache={};
 async function renderAttTable(){
+  if(_attView==='team'&&isManagerRole(curProfile.role)){return renderAttTeam();}
   await loadHolidays(); // đảm bảo isHL() thấy đủ ngày nghỉ bù tùy chỉnh (không chỉ ngày lễ cố định)
   const isMgr=isManagerRole(curProfile.role);
   const empId=isMgr?(document.getElementById('att-emp-sel').value||curProfile.id):curProfile.id;
@@ -6793,7 +6822,7 @@ function switchTab(name,el){
   const isMgr=curProfile&&isManagerRole(curProfile.role);
   if(name==='checkin'){renderCheckinPage();renderAllLog();}
   else if(name==='attendance'){
-    document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';
+    document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';var _avs=document.getElementById('att-view-seg');if(_avs)_avs.style.display=isMgr?'flex':'none';
     document.getElementById('att-export-wrap').style.display=(curProfile&&(curProfile.role==='manager'||curProfile.role==='ceo'))?'flex':'none';
     renderAttTable();
     renderCheckinPage();
@@ -7359,6 +7388,66 @@ function ordTab(k){var p=document.getElementById('page-orders');if(p)p.setAttrib
 function ordCount(k,n){var el=document.getElementById('ordc-'+k);if(el)el.textContent=n;}
 function emptyState(icon,title,sub,btnLabel,btnFn){
   return '<div class="es">'+icon+'<b>'+title+'</b><span>'+sub+'</span>'+(btnLabel?'<button class="btn-sm btn-primary" onclick="'+btnFn+'">'+btnLabel+'</button>':'')+'</div>';
+}
+
+// ---- Attendance: team calendar heatmap (manager / ceo) ----
+var _attView='me';
+function attView(v){
+  _attView=v;
+  var pg=document.getElementById('page-attendance');if(pg)pg.setAttribute('data-attv',v);
+  document.querySelectorAll('#att-view-seg button').forEach(function(b){b.classList.toggle('active',b.dataset.v===v);});
+  renderAttTable();
+}
+function attJump(empId){
+  var sel=document.getElementById('att-emp-sel');if(sel)sel.value=empId;
+  attView('me');
+}
+async function renderAttTeam(){
+  var el=document.getElementById('att-team');if(!el)return;
+  var y=curYear,m=curMonth,thang=monthStr(y,m);
+  document.getElementById('att-month-label').textContent='Tháng '+(m+1)+'/'+y;
+  document.getElementById('att-emp-info').textContent='Team calendar';
+  el.innerHTML='<div style="text-align:center;padding:30px"><div class="spinner"></div></div>';
+  await loadHolidays();
+  var last=new Date(y,m+1,0).getDate(),from=thang+'-01',to=dateStr(y,m,last);
+  var emps=allProfiles.filter(function(p){return p.role==='sale'||p.role==='leader';}).sort(function(a,b){return (a.employee_code||'').localeCompare(b.employee_code||'');});
+  var ids=emps.map(function(e){return e.id;});
+  var res=await sb.from('attendance').select('user_id,date,status,checkin_time,checkout_time,note').in('user_id',ids).gte('date',from).lte('date',to);
+  var by={};(res.data||[]).forEach(function(r){(by[r.user_id]=by[r.user_id]||{})[r.date]=r;});
+  emps=emps.filter(function(e){return e.is_active!==false||by[e.id];});
+  var today=getTodayVN();
+  var DOW=['CN','T2','T3','T4','T5','T6','T7'];
+  var head='<tr><th></th>';
+  for(var d=1;d<=last;d++){var dw=new Date(y,m,d).getDay();head+='<th>'+d+'<small>'+DOW[dw]+'</small></th>';}
+  head+='<th style="padding-left:8px">Hours</th><th>Late</th><th>NP</th><th>NKP</th></tr>';
+  var tot={h:0,late:0,np:0,nkp:0,wd:0};
+  var body=emps.map(function(e){
+    var b=attBuildDays(e,by[e.id]||{},y,m);
+    var cells=b.days.map(function(r){
+      var cls='nd',txt='·',tip=e.full_name+' · '+r.ds;
+      if(r.type==='WE'){cls='we';txt='';tip='';}
+      else if(r.ds>today){cls='fut';txt='';tip='';}
+      else if(r.type==='NL'){cls='nl';txt='NL';tip+=' · Holiday';}
+      else if(r.type==='NP'){cls='np';txt='NP';tip+=' · Paid leave';}
+      else if(r.type==='NKP'){cls='nkp';txt='NKP';tip+=' · Unpaid absence';}
+      else if(r.type==='WD'){
+        if(r.hours>0){cls=(r.lateMin>0||r.hours<8)?'late':'ok';txt=r.hours;tip+=' · '+r.hours+'h'+(r.lateMin?' · late '+r.lateMin+'m':'')+(r.ci?' · '+r.ci+'–'+(r.co||'?'):'');}
+        else{cls='nd';txt='·';tip+=' · incomplete';}
+      }else{tip+=' · no record';}
+      var click=(cls==='we'||cls==='fut')?'':' onclick="openDayModalById(\''+e.id+'\',\''+r.ds+'\')"';
+      return '<td class="at-c '+cls+(r.ds===today?' today':'')+'" title="'+tip+'"'+click+'>'+txt+'</td>';
+    }).join('');
+    var T=b.T;tot.h+=T.hours;tot.late+=T.late;tot.np+=T.np;tot.nkp+=T.nkp;
+    return '<tr><td class="n" onclick="attJump(\''+e.id+'\')" title="Open personal timesheet">'+e.full_name+' <span style="font-size:10px;color:var(--text3)">'+e.employee_code+'</span></td>'+cells
+      +'<td style="padding-left:8px;font-weight:600">'+T.hours+'h</td><td style="color:'+(T.late?'var(--warn)':'var(--text3)')+'">'+T.late+'</td><td>'+T.np+'</td><td style="color:'+(T.nkp?'var(--danger)':'var(--text3)')+'">'+T.nkp+'</td></tr>';
+  }).join('');
+  var leg='<div class="dk-leg"><span><i class="at-c ok" style="display:inline-block;width:12px;height:12px;min-width:0"></i>Full day</span><span><i class="at-c late" style="display:inline-block;width:12px;height:12px;min-width:0"></i>Late or short</span><span><i class="at-c np" style="display:inline-block;width:12px;height:12px;min-width:0"></i>NP</span><span><i class="at-c nl" style="display:inline-block;width:12px;height:12px;min-width:0"></i>NL</span><span><i class="at-c nkp" style="display:inline-block;width:12px;height:12px;min-width:0"></i>NKP</span><span><i class="at-c nd" style="display:inline-block;width:12px;height:12px;min-width:0"></i>No data</span><span style="margin-left:auto">Click a cell to edit that day · click a name for the personal view</span></div>';
+  var sum='<div class="stat-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px">'
+    +'<div class="stat-card"><div class="stat-label">⏱ Team hours</div><div class="stat-val" style="color:var(--accent)">'+tot.h+'<span style="font-size:14px;font-weight:400">h</span></div><div class="stat-sub">'+emps.length+' people</div></div>'
+    +'<div class="stat-card"><div class="stat-label">⚠️ Late</div><div class="stat-val" style="color:'+(tot.late?'var(--warn)':'var(--text)')+'">'+tot.late+'</div><div class="stat-sub">times this month</div></div>'
+    +'<div class="stat-card"><div class="stat-label">📅 NP</div><div class="stat-val">'+tot.np+'</div><div class="stat-sub">paid leave days</div></div>'
+    +'<div class="stat-card"><div class="stat-label">🚫 NKP</div><div class="stat-val" style="color:'+(tot.nkp?'var(--danger)':'var(--text)')+'">'+tot.nkp+'</div><div class="stat-sub">unpaid absence days</div></div></div>';
+  el.innerHTML=sum+'<div style="overflow-x:auto;padding-bottom:4px"><table class="at-heat"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+leg;
 }
 
 // ---- DAILY: Day focus + Heatmap ----
