@@ -604,6 +604,45 @@ html[data-skin=glass] .att-xi:hover .att-xi-i{background:color-mix(in srgb,var(-
 html[data-skin=glass] .pb-pop{background:rgba(44,32,23,.88);backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3)}
 html[data-skin=glass] .pb-nav,html[data-skin=glass] .pb-seg,html[data-skin=glass] .pb-act{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 html[data-skin=glass] .pb-seg button.active{background:var(--mv-accent,#f5a65b);color:#2a1a0c}
+/* Daily Tracking — focus + heatmap */
+.dk-strip{display:flex;align-items:center;gap:6px;margin:0 0 14px}
+.dk-days{display:flex;gap:6px;overflow-x:auto;flex:1;padding:4px 2px;scrollbar-width:thin}
+.dk-day{flex:0 0 auto;min-width:50px;padding:6px 8px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);text-align:center;cursor:pointer;font:inherit;line-height:1.25;position:relative}
+.dk-day b{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.dk-day span{font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.dk-day.on{background:var(--accent);border-color:transparent;color:#fff}.dk-day.on b{color:#fff}
+.dk-day i{position:absolute;right:6px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--text3)}
+.dk-day i.ok{background:var(--success)}.dk-day i.part{background:var(--warn)}
+.dk-nav{width:32px;height:32px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;flex:0 0 auto}
+.dk-tbl{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px}
+.dk-tbl th{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);text-align:left;padding:0 12px 2px}
+.dk-tbl td{padding:10px 12px;background:var(--bg3);border-top:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle}
+.dk-tbl td:first-child{border-left:1px solid var(--border);border-radius:12px 0 0 12px}
+.dk-tbl td:last-child{border-right:1px solid var(--border);border-radius:0 12px 12px 0}
+.dk-tbl tr.dk-r{cursor:pointer}.dk-tbl tr.dk-r:hover td{background:var(--bg4)}
+.dk-tot td{background:transparent!important;font-weight:600}
+.dk-who{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.dk-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--bg4);color:var(--text)}
+.dk-who small{display:block;font-size:10px;color:var(--text3)}
+.dk-m{min-width:96px}.dk-m b{font-weight:600}.dk-m em{font-style:normal;font-size:11px;color:var(--text3)}
+.dk-bar{height:5px;border-radius:3px;background:var(--bg4);margin-top:5px;overflow:hidden}.dk-bar i{display:block;height:100%;border-radius:3px}
+.dk-chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.dk-chip.ok{background:rgba(34,197,94,.16);color:var(--success)}.dk-chip.bad{background:rgba(239,68,68,.16);color:var(--danger)}
+.dk-chip.warn{background:rgba(245,158,11,.18);color:var(--warn)}.dk-chip.no{background:var(--bg4);color:var(--text3)}
+.dk-heat{border-collapse:separate;border-spacing:3px;font-size:11px}
+.dk-heat th{font-size:10px;font-weight:600;color:var(--text3);text-align:center;padding:0 0 2px;white-space:nowrap}
+.dk-heat td.n{text-align:left;padding:0 10px 0 0;white-space:nowrap;position:sticky;left:0;background:var(--bg2);z-index:2;font-weight:500;font-size:12px}
+.dk-hc{min-width:32px;height:30px;text-align:center;border-radius:6px;cursor:pointer;font-weight:600;color:var(--text);transition:transform .1s}
+.dk-hc:hover{transform:scale(1.12);outline:2px solid var(--accent)}
+.dk-hc.e{background:var(--bg3);color:var(--text3);font-weight:400}
+.dk-leg{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2);margin:10px 0 0}
+.dk-leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.dk-mseg{margin:0 0 12px;display:inline-flex}
+html[data-skin=glass] .dk-day,html[data-skin=glass] .dk-nav,html[data-skin=glass] .dk-tbl td{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
+html[data-skin=glass] .dk-tbl tr.dk-r:hover td{background:rgba(255,255,255,.13)}
+html[data-skin=glass] .dk-day.on{background:var(--mv-accent,#f5a65b);color:#2a1a0c}html[data-skin=glass] .dk-day.on b{color:#2a1a0c}
+html[data-skin=glass] .dk-heat td.n{background:transparent;backdrop-filter:blur(8px)}
+
 html[data-skin=glass] .pb-chips button:hover,html[data-skin=glass] .pb-apply{background:var(--mv-accent,#f5a65b);color:#2a1a0c}
 html[data-skin=glass] .pb-label svg:first-child{color:var(--mv-accent,#f5a65b)}
 @media(max-width:700px){.pbwrap{justify-content:flex-start}.pb-label{min-width:120px}.pb-pop{left:auto;right:0}}
@@ -1154,9 +1193,9 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
               <button class="pb-apply" onclick="pbApplyCustom('daily')">Apply</button>
             </div>
           </div>
-          <div class="pb-seg pb-view" title="Group rows by">
+          <div class="pb-seg pb-view" title="Layout">
             <span class="pb-cap">View</span>
-            <button class="active" id="dv-day" onclick="setDailyView('day')">Day</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-quarter" onclick="setDailyView('quarter')">Quarter</button><button id="dv-year" onclick="setDailyView('year')">Year</button>
+            <button class="active" id="dv-day" onclick="setDailyView('day')">Day</button><button id="dv-heat" onclick="setDailyView('heat')">Heatmap</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-table" onclick="setDailyView('table')">Table</button>
           </div>
           <button class="btn-sm" id="daily-sync-btn" onclick="syncCrmDaily()" title="Pull calls, Pot.New and quotes from CRM" style="display:none">🔄 Sync from CRM</button>
           <button class="btn-sm btn-primary" id="daily-input-btn" onclick="openDailyInputModal()">✏️ Nhập</button>
@@ -6899,11 +6938,11 @@ async function deleteHoliday(id){
 // ============================================================
 // DAILY VIEW STATE
 // ============================================================
-var _dailyView='day'; // 'day' | 'week'
+var _dailyView='day'; // 'day' | 'heat' | 'week' | 'table'
 
 function setDailyView(v){
   _dailyView=v;
-  ['day','week','quarter','year'].forEach(function(p){
+  ['day','heat','week','table'].forEach(function(p){
     var el=document.getElementById('dv-'+p);
     if(el)el.classList.toggle('active',p===v);
   });
@@ -6915,8 +6954,8 @@ function setDailyView(v){
 // ============================================================
 var _dimPrevData={}; // {userId: {cum_calls_shift1, cum_talk_shift1, cum_calls_shift2, cum_talk_shift2}}
 
-async function openDailyInputModal(){
-  var today=getTodayVN();
+async function openDailyInputModal(day){
+  var today=(typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day))?day:getTodayVN();
   document.getElementById('dim-date').value=today;
   document.getElementById('dim-date-label').textContent=today;
   document.getElementById('daily-input-modal').classList.add('open');
@@ -7111,8 +7150,9 @@ async function renderDaily(){
     }
   });
 
-  var planC=callsPerDay*totalWorkDays*salesProfiles.length;
-  var planT=talkPerDay*totalWorkDays*salesProfiles.length;
+  var _td=getTodayVN();var elapsedDays=workDays.filter(function(d){return d<=_td;}).length||totalWorkDays;
+  var planC=callsPerDay*elapsedDays*salesProfiles.length;
+  var planT=talkPerDay*elapsedDays*salesProfiles.length;
   var missing=salesProfiles.length-entered;
   var fromLabel=fromDate.slice(8)+'/'+fromDate.slice(5,7);
   var toLabel=toDate.slice(8)+'/'+toDate.slice(5,7)+'/'+toDate.slice(0,4);
@@ -7122,16 +7162,18 @@ async function renderDaily(){
     <div class="stat-card"><div class="stat-label">📊 Talktime entered</div><div class="stat-val" style="color:${entered===salesProfiles.length?'var(--success)':'var(--warn)'}">${entered}<span style="font-size:14px">/${salesProfiles.length}</span></div><div class="stat-sub">${missing>0?missing+' chưa nhập':'Đủ hết'}</div></div>
     <div class="stat-card"><div class="stat-label">📞 Tổng Calls team</div><div class="stat-val" style="color:${totCalls>=planC?'var(--success)':'var(--danger)'}">${totCalls}</div><div class="stat-sub">Plan: ${planC} · Gap: <span style="color:${totCalls-planC>=0?'var(--success)':'var(--danger)'}">${totCalls-planC}</span></div></div>
     <div class="stat-card"><div class="stat-label">⏱ Talktime team</div><div class="stat-val" style="color:${totTalk>=planT?'var(--success)':'var(--danger)'}">${fmtMinutes(totTalk)}</div><div class="stat-sub">Plan: ${fmtMinutes(planT)} · Gap: <span style="color:${totTalk-planT>=0?'var(--success)':'var(--danger)'}">${fmtMinutes(totTalk-planT)}</span></div></div>
-    <div class="stat-card"><div class="stat-label">🎯 Potential / BG</div><div class="stat-val" style="color:var(--accent)">${totPot} / ${totBG}</div><div class="stat-sub">Plan: ${Math.round(potentialMonth/totalMonthWorkDays*totalWorkDays*salesProfiles.length)} / ${Math.round(bagiaMonth/totalMonthWorkDays*totalWorkDays*salesProfiles.length)}</div></div>
+    <div class="stat-card"><div class="stat-label">🎯 Potential / BG</div><div class="stat-val" style="color:var(--accent)">${totPot} / ${totBG}</div><div class="stat-sub">Plan: ${Math.round(potentialMonth/totalMonthWorkDays*elapsedDays*salesProfiles.length)} / ${Math.round(bagiaMonth/totalMonthWorkDays*elapsedDays*salesProfiles.length)}</div></div>
   `;
 
   var ctx={tgt,tracks,trackMap,salesProfiles,workDays,holidays,
     callsPerDay,talkPerDay,potentialMonth,bagiaMonth,totalMonthWorkDays,
     fromDate,toDate};
 
-  if(_dailyView==='week') renderDailyWeekView(ctx);
-  else if(_dailyView==='quarter') renderDailyQuarterView(ctx);
-  else if(_dailyView==='year') renderDailyYearView(ctx);
+  if(_dailyView==='day') renderDailyFocusView(ctx);
+  else if(_dailyView==='heat') renderDailyHeatView(ctx);
+  else if(_dailyView==='week') renderDailyWeekView(ctx);
+  else if(workDays.length>130) renderDailyYearView(ctx);
+  else if(workDays.length>45) renderDailyQuarterView(ctx);
   else renderDailyDayView(ctx);
 }
 
@@ -7155,6 +7197,132 @@ function gapCellFmt(val,target,fmt){
 }
 function numCell(v,color){return `<td style="text-align:center;padding:5px 3px;border:1px solid var(--border);font-weight:500;color:${color||'inherit'}">${v!==null&&v!==undefined?v:'—'}</td>`;}
 function fmtCell(v,fmt){return `<td style="text-align:center;padding:5px 3px;border:1px solid var(--border);font-weight:500">${v?fmt(v):'—'}</td>`;}
+
+// ---- DAILY: Day focus + Heatmap ----
+var _dailySelDay='',_dailyHeatMetric='c';
+var _DOW=['CN','T2','T3','T4','T5','T6','T7'];
+function _dkInit(emp){return String(emp.employee_code||'').replace(/^C/i,'C')||String(emp.full_name||'?').slice(0,2).toUpperCase();}
+function _dkPct(v,p){return p>0?v/p:0;}
+function _dkColor(p){
+  if(p>=1)return 'rgba(34,197,94,.55)';
+  if(p>=.8)return 'rgba(132,204,22,.45)';
+  if(p>=.5)return 'rgba(245,158,11,.5)';
+  return 'rgba(239,68,68,.5)';
+}
+function _dkBarColor(p){return p>=1?'var(--success)':p>=.5?'var(--warn)':'var(--danger)';}
+function _dkWeekStart(d){var t=new Date(d+'T00:00:00Z');var w=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-w);return t.toISOString().slice(0,10);}
+function dkPick(d){_dailySelDay=d;renderDaily();}
+function dkStep(dir){
+  var days=window._dkDays||[];var i=days.indexOf(_dailySelDay);var j=i+dir;
+  if(j>=0&&j<days.length){_dailySelDay=days[j];renderDaily();}
+}
+function dkHeatMetric(k){_dailyHeatMetric=k;renderDaily();}
+function dkOpenInput(d){openDailyInputModal(d);}
+
+function _dkResolveDay(workDays,trackMap){
+  if(_dailySelDay&&workDays.indexOf(_dailySelDay)>=0)return _dailySelDay;
+  var today=getTodayVN();
+  if(workDays.indexOf(today)>=0)return today;
+  var have={};Object.keys(trackMap).forEach(function(u){Object.keys(trackMap[u]).forEach(function(d){have[d]=1;});});
+  for(var i=workDays.length-1;i>=0;i--){if(have[workDays[i]])return workDays[i];}
+  return workDays[workDays.length-1];
+}
+
+function renderDailyFocusView(ctx){
+  var {salesProfiles,trackMap,workDays,callsPerDay,talkPerDay,potentialMonth,bagiaMonth,totalMonthWorkDays}=ctx;
+  var wrap=document.getElementById('daily-report-wrap');
+  if(!workDays.length){wrap.innerHTML='<div class="empty" style="padding:24px">Không có ngày làm việc</div>';return;}
+  window._dkDays=workDays;
+  var sel=_dailySelDay=_dkResolveDay(workDays,trackMap);
+  var planPot=Math.max(1,Math.round(potentialMonth/totalMonthWorkDays)),planBG=Math.max(1,Math.round(bagiaMonth/totalMonthWorkDays));
+  var n=salesProfiles.length;
+
+  var strip='<div class="dk-strip"><button class="dk-nav" onclick="dkStep(-1)" aria-label="Previous day">‹</button><div class="dk-days" id="dk-days">'
+    +workDays.map(function(d){
+      var ent=0;salesProfiles.forEach(function(e){var r=(trackMap[e.id]||{})[d];if(r&&(r.talktime_phut||0)>0)ent++;});
+      var dot=ent>=n&&n>0?'ok':ent>0?'part':'';
+      return '<button class="dk-day'+(d===sel?' on':'')+'" onclick="dkPick(\''+d+'\')"><i class="'+dot+'"></i><b>'+d.slice(8)+'</b><span>'+_DOW[new Date(d+'T00:00:00Z').getUTCDay()]+'</span></button>';
+    }).join('')+'</div><button class="dk-nav" onclick="dkStep(1)" aria-label="Next day">›</button></div>';
+
+  var tc=0,tt=0,tp=0,tb=0,entered=0;
+  var rows=salesProfiles.map(function(emp){
+    var r=(trackMap[emp.id]||{})[sel];
+    var upto={};Object.keys(trackMap[emp.id]||{}).forEach(function(d){if(d<=sel)upto[d]=trackMap[emp.id][d];});
+    var agg=aggTracks(upto);
+    var c=r?(r.total_calls||0):0,t=r?(r.talktime_phut||0):0,p=r?(r.potential_calls||0):0,b=r?(r.so_bao_gia||0):0;
+    if(r){tc+=c;tt+=t;tp+=p;tb+=b;if(t>0)entered++;}
+    var rangeGap=agg.c-callsPerDay*workDays.filter(function(d){return d<=sel;}).length;
+    return {emp:emp,r:r,c:c,t:t,p:p,b:b,agg:agg,rangeGap:rangeGap};
+  }).sort(function(a,b){return b.c-a.c;});
+
+  var body=rows.map(function(x){
+    var st;
+    if(!x.r)st='<span class="dk-chip no">No data</span>';
+    else if(!(x.t>0))st='<span class="dk-chip warn">Talktime missing</span>';
+    else if(x.c>=callsPerDay&&x.t>=talkPerDay)st='<span class="dk-chip ok">On plan</span>';
+    else st='<span class="dk-chip bad">Below plan</span>';
+    var pc=_dkPct(x.c,callsPerDay),pt=_dkPct(x.t,talkPerDay);
+    return '<tr class="dk-r" onclick="dkOpenInput(\''+sel+'\')" title="Open input for '+sel+'"><td><div class="dk-who"><span class="dk-av">'+_dkInit(x.emp)+'</span><div>'+x.emp.full_name+'<small>'+x.emp.employee_code+'</small></div></div></td>'
+      +'<td><div class="dk-m"><b>'+(x.r?x.c:'—')+'</b> <em>/ '+callsPerDay+'</em><div class="dk-bar"><i style="width:'+Math.min(100,Math.round(pc*100))+'%;background:'+_dkBarColor(pc)+'"></i></div></div></td>'
+      +'<td><div class="dk-m"><b>'+(x.r&&x.t>0?fmtMinutes(x.t):'—')+'</b> <em>/ '+fmtMinutes(talkPerDay)+'</em><div class="dk-bar"><i style="width:'+Math.min(100,Math.round(pt*100))+'%;background:'+_dkBarColor(pt)+'"></i></div></div></td>'
+      +'<td style="text-align:center"><b>'+(x.r?x.p:'—')+'</b></td><td style="text-align:center"><b>'+(x.r?x.b:'—')+'</b></td>'
+      +'<td>'+st+'</td>'
+      +'<td style="text-align:right;white-space:nowrap"><b>'+x.agg.c+'</b> <em style="font-style:normal;font-size:11px;color:'+(x.rangeGap>=0?'var(--success)':'var(--danger)')+'">'+(x.rangeGap>=0?'+':'')+x.rangeGap+'</em></td></tr>';
+  }).join('');
+
+  var teamPlanC=callsPerDay*n,teamPlanT=talkPerDay*n;
+  var tot='<tr class="dk-tot"><td>Team</td><td><b>'+tc+'</b> <em style="font-style:normal;font-size:11px;color:var(--text3)">/ '+teamPlanC+'</em></td><td><b>'+fmtMinutes(tt)+'</b> <em style="font-style:normal;font-size:11px;color:var(--text3)">/ '+fmtMinutes(teamPlanT)+'</em></td><td style="text-align:center">'+tp+'</td><td style="text-align:center">'+tb+'</td><td></td><td></td></tr>';
+
+  wrap.innerHTML=strip+'<div style="overflow-x:auto"><table class="dk-tbl" style="min-width:760px"><thead><tr><th>Sale</th><th>Calls</th><th>Talktime</th><th style="text-align:center">Pot.New</th><th style="text-align:center">Quoted</th><th>Status</th><th style="text-align:right">To date</th></tr></thead><tbody>'+body+tot+'</tbody></table></div>';
+
+  var act=document.querySelector('#dk-days .dk-day.on');if(act&&act.scrollIntoView)try{var box=document.getElementById('dk-days');box.scrollLeft=act.offsetLeft-box.clientWidth/2+act.clientWidth/2;}catch(e){}
+
+  var dl=sel.slice(8)+'/'+sel.slice(5,7)+'/'+sel.slice(0,4);
+  document.getElementById('daily-sub').textContent=_DOW[new Date(sel+'T00:00:00Z').getUTCDay()]+' '+dl+' · '+entered+'/'+n+' talktime entered';
+  var missing=n-entered;
+  document.getElementById('daily-stats').innerHTML=
+    '<div class="stat-card"><div class="stat-label">📊 Talktime entered</div><div class="stat-val" style="color:'+(entered===n?'var(--success)':'var(--warn)')+'">'+entered+'<span style="font-size:14px">/'+n+'</span></div><div class="stat-sub">'+(missing>0?missing+' chưa nhập':'Đủ hết')+'</div></div>'
+    +'<div class="stat-card"><div class="stat-label">📞 Calls</div><div class="stat-val" style="color:'+(tc>=teamPlanC?'var(--success)':'var(--danger)')+'">'+tc+'</div><div class="stat-sub">Plan: '+teamPlanC+' · Gap: <span style="color:'+(tc-teamPlanC>=0?'var(--success)':'var(--danger)')+'">'+(tc-teamPlanC)+'</span></div></div>'
+    +'<div class="stat-card"><div class="stat-label">⏱ Talktime</div><div class="stat-val" style="color:'+(tt>=teamPlanT?'var(--success)':'var(--danger)')+'">'+fmtMinutes(tt)+'</div><div class="stat-sub">Plan: '+fmtMinutes(teamPlanT)+' · Gap: <span style="color:'+(tt-teamPlanT>=0?'var(--success)':'var(--danger)')+'">'+fmtMinutes(tt-teamPlanT)+'</span></div></div>'
+    +'<div class="stat-card"><div class="stat-label">🎯 Potential / BG</div><div class="stat-val" style="color:var(--accent)">'+tp+' / '+tb+'</div><div class="stat-sub">Plan: '+(planPot*n)+' / '+(planBG*n)+'</div></div>';
+}
+
+function renderDailyHeatView(ctx){
+  var {salesProfiles,trackMap,workDays,callsPerDay,talkPerDay,potentialMonth,bagiaMonth,totalMonthWorkDays}=ctx;
+  var wrap=document.getElementById('daily-report-wrap');
+  if(!workDays.length){wrap.innerHTML='<div class="empty" style="padding:24px">Không có ngày làm việc</div>';return;}
+  var M=_dailyHeatMetric;
+  var planDay={c:callsPerDay,t:talkPerDay,p:Math.max(1,Math.round(potentialMonth/totalMonthWorkDays)),b:Math.max(1,Math.round(bagiaMonth/totalMonthWorkDays))}[M];
+  var val=function(r){return !r?0:M==='c'?(r.total_calls||0):M==='t'?(r.talktime_phut||0):M==='p'?(r.potential_calls||0):(r.so_bao_gia||0);};
+  var fmt=function(v){return M==='t'?fmtMinutes(v):String(v);};
+  var weekly=workDays.length>45;
+  var cols=[];
+  if(weekly){var map={};workDays.forEach(function(d){var k=_dkWeekStart(d);(map[k]=map[k]||[]).push(d);});Object.keys(map).sort().forEach(function(k){cols.push({key:map[k][0],days:map[k],label:k.slice(8)+'/'+k.slice(5,7)});});}
+  else workDays.forEach(function(d){cols.push({key:d,days:[d],label:d.slice(8)});});
+
+  var seg='<div class="pb-seg dk-mseg">'+[['c','Calls'],['t','Talktime'],['p','Pot.New'],['b','Quoted']].map(function(x){return '<button class="'+(M===x[0]?'active':'')+'" onclick="dkHeatMetric(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
+  var head='<tr><th></th>'+cols.map(function(c){return '<th>'+c.label+'</th>';}).join('')+'<th style="padding-left:8px">Total</th></tr>';
+  var colTot=cols.map(function(){return 0;}),colHas=cols.map(function(){return false;});var grand=0,grandPlan=0;
+  var body=salesProfiles.map(function(emp){
+    var days=trackMap[emp.id]||{};var rt=0,rp=0;
+    var cells=cols.map(function(c,i){
+      var s=0,has=false;c.days.forEach(function(d){var r=days[d];if(r){has=true;s+=val(r);}});
+      var plan=planDay*c.days.length;
+      if(!has)return '<td class="dk-hc e" title="'+emp.full_name+' · '+c.key+': no data" onclick="dkPick(\''+c.key+'\');setDailyView(\'day\')">·</td>';
+      rt+=s;rp+=plan;colTot[i]+=s;colHas[i]=true;
+      var p=_dkPct(s,plan);
+      return '<td class="dk-hc" style="background:'+_dkColor(p)+'" title="'+emp.full_name+' · '+c.key+': '+fmt(s)+' / '+fmt(plan)+' ('+Math.round(p*100)+'%)" onclick="dkPick(\''+c.key+'\');setDailyView(\'day\')">'+(weekly?Math.round(p*100)+'%':fmt(s))+'</td>';
+    }).join('');
+    grand+=rt;grandPlan+=rp;
+    var tp=_dkPct(rt,rp);
+    return '<tr><td class="n">'+emp.full_name+' <span style="font-size:10px;color:var(--text3)">'+emp.employee_code+'</span></td>'+cells+'<td style="padding-left:8px;white-space:nowrap;font-weight:600">'+fmt(rt)+' <span style="font-size:10px;color:'+_dkBarColor(tp)+'">'+Math.round(tp*100)+'%</span></td></tr>';
+  }).join('');
+  var n=salesProfiles.length;
+  var foot='<tr><td class="n" style="color:var(--text2)">Team</td>'+cols.map(function(c,i){return '<td style="text-align:center;font-weight:600;font-size:11px;color:var(--text2)">'+(weekly||!colHas[i]?'':fmt(colTot[i]))+'</td>';}).join('')+'<td style="padding-left:8px;font-weight:600">'+fmt(grand)+'</td></tr>';
+  var leg='<div class="dk-leg"><span><i style="background:'+_dkColor(1)+'"></i>≥100% plan</span><span><i style="background:'+_dkColor(.8)+'"></i>80–99%</span><span><i style="background:'+_dkColor(.5)+'"></i>50–79%</span><span><i style="background:'+_dkColor(.1)+'"></i>&lt;50%</span><span><i style="background:var(--bg3)"></i>No data</span><span style="margin-left:auto">'+(weekly?'Weekly view · % of plan · click a cell to open that day':'Click a cell to open that day')+'</span></div>';
+  wrap.innerHTML=seg+'<div style="overflow-x:auto;padding-bottom:4px"><table class="dk-heat"><thead>'+head+'</thead><tbody>'+body+foot+'</tbody></table></div>'+leg;
+  document.getElementById('daily-sub').textContent=ctx.fromDate.slice(8)+'/'+ctx.fromDate.slice(5,7)+' → '+ctx.toDate.slice(8)+'/'+ctx.toDate.slice(5,7)+'/'+ctx.toDate.slice(0,4)+' — '+workDays.length+' ngày làm việc';
+}
 
 // ---- CHEDE NGAY ----
 function renderDailyDayView(ctx){
