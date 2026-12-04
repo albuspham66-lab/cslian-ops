@@ -3729,7 +3729,7 @@ async function renderTaxReport(){
     totThue+=r.thue_tncn_vnd||0;
     totNet+=r.luong_thuc_nhan_vnd!=null?r.luong_thuc_nhan_vnd:(r.tong_luong_vnd||0);
     // BHXH doanh nghiệp đóng (21.5% trên P1) — chỉ chính thức, thông tin cho quyết toán
-    if(r.p1_he_so!==0.85&&(r.bhxh_vnd||0)>0)totBHDoanhNghiep+=Math.round((r.p1_thuc_te||0)*0.215);
+    if(r.p1_he_so!==0.85&&(r.bhxh_vnd||0)>0)totBHDoanhNghiep+=Math.round(r.bhxh_vnd/BH_TOTAL_RATE*0.215);
   });
   const totKhauTru=totBH+totThue;
   const totChiPhiKhac=(await _fetchChiPhiKhac()).reduce((s,e)=>s+(e.so_tien||0),0);
@@ -5374,7 +5374,11 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
   // ── BHXH & Thuế TNCN — tính trên GROSS ĐỦ 100% ──────────────────────
   // Thử việc gia hạn: BHXH đóng trên P1 (100%), không thấp hơn sàn Vùng I
   // (Nghị định 293/2025/NĐ-CP).
-  const p1ChoBHXH=isProbationExtended?Math.max(p1,LUONG_TOI_THIEU_VUNG_I):p1;
+  // Mức đóng BH = lương HỢP ĐỒNG đầy đủ (LUONG_CUNG), KHÔNG prorate theo ngày
+  // công. Trước đây dùng p1 (đã nhân ngày công/công chuẩn) → người nghỉ vài
+  // ngày bị đóng BH thấp hơn 5.31tr (VD 18.5/21 công → 4.677.857). Điều kiện
+  // đủ 14 ngày công (BHXH_MIN_NGAY_CONG) vẫn xét riêng ở dòng dưới.
+  const p1ChoBHXH=Math.max(LUONG_CUNG,LUONG_TOI_THIEU_VUNG_I);
   // Chính thức làm <14 ngày công trong tháng → không đóng BHXH tháng đó
   const bhxhVnd=(!isProbation&&ngayCong<BHXH_MIN_NGAY_CONG)?0:calcBHXH(p1ChoBHXH,isProbation);
   const soNguoiPhuThuoc=emp.so_nguoi_phu_thuoc||0;
@@ -5566,7 +5570,7 @@ async function viewSalaryDetail(empId,thang){
       ${(sal.thuong_le_vnd>0)?`<div class="salary-row"><span class="salary-label" style="color:var(--accent)">🎁 Thưởng lễ</span><span class="salary-val" style="color:var(--accent)">${vnd(sal.thuong_le_vnd)}</span></div>`:''}
       ${(sal.phep_du_payout_vnd>0)?`<div class="salary-row"><span class="salary-label" style="color:var(--accent)">🏖️ Thanh toán phép dư (nghỉ việc)</span><span class="salary-val" style="color:var(--accent)">${vnd(sal.phep_du_payout_vnd)}</span></div>`:''}
       <div class="salary-row" style="margin-top:8px"><span>TỔNG LƯƠNG (GROSS)</span><span class="salary-val">${vnd(sal.tong_luong_vnd)}</span></div>
-      ${sal.bhxh_vnd>0?`<div class="salary-row"><span class="salary-label" style="color:#c0392b">BHXH/BHYT/BHTN (10.5% trên P1)</span><span class="salary-val" style="color:#c0392b">−${vnd(sal.bhxh_vnd)}</span></div>`:''}
+      ${sal.bhxh_vnd>0?`<div class="salary-row"><span class="salary-label" style="color:#c0392b">BHXH/BHYT/BHTN (10.5% trên lương hợp đồng)</span><span class="salary-val" style="color:#c0392b">−${vnd(sal.bhxh_vnd)}</span></div>`:''}
       <div class="salary-row"><span class="salary-label" style="color:#c0392b">Thuế TNCN</span><span class="salary-val" style="color:#c0392b">−${vnd(sal.thue_tncn_vnd)}</span></div>
       ${(sal.dieu_chinh_thu_viec_vnd>0)?`<div class="salary-row"><span class="salary-label" style="color:#c0392b">Điều chỉnh thử việc (85% của thu nhập sau thuế)</span><span class="salary-val" style="color:#c0392b">−${vnd(sal.dieu_chinh_thu_viec_vnd)}</span></div>`:''}
       <div class="salary-row" style="margin-top:8px"><span>TỔNG LƯƠNG THỰC NHẬN</span><span class="salary-val">${vnd(sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd)}</span></div>
@@ -5641,7 +5645,7 @@ function buildPhieuLuongHTML(emp,sal,thang){
         ${sal.thuong_le_vnd>0?`<tr><td class="label">🎁 Thưởng lễ (đã gồm trong Gross)</td><td class="formula">Thưởng lễ</td><td class="amount">${vndFmt(sal.thuong_le_vnd)}</td></tr>`:''}
         ${sal.phep_du_payout_vnd>0?`<tr><td class="label">🏖️ Thanh toán phép dư — nghỉ việc (đã gồm trong Gross)</td><td class="formula">Phép dư</td><td class="amount">${vndFmt(sal.phep_du_payout_vnd)}</td></tr>`:''}
         <tr class="subtotal"><td class="label">TỔNG LƯƠNG (GROSS)</td><td class="formula">P1+P2+P3</td><td class="amount" style="font-size:13px">${vndFmt(sal.tong_luong_vnd)}</td></tr>
-        <tr><td class="label">BHXH/BHYT/BHTN (8%+1.5%+1%, trên P1)${sal.p1_he_so===0.85?' — thử việc: không đóng':''}</td><td class="formula">−10.5%×P1</td><td class="amount" style="color:#c0392b">${sal.bhxh_vnd?'−'+vndFmt(sal.bhxh_vnd):vndFmt(0)}</td></tr>
+        <tr><td class="label">BHXH/BHYT/BHTN (8%+1.5%+1%, trên lương hợp đồng)${sal.p1_he_so===0.85?' — thử việc: không đóng':''}</td><td class="formula">−10.5%×P1</td><td class="amount" style="color:#c0392b">${sal.bhxh_vnd?'−'+vndFmt(sal.bhxh_vnd):vndFmt(0)}</td></tr>
         <tr><td class="label">Thuế TNCN${sal.p1_he_so===0.85?' (khấu trừ 10% — HĐ thử việc <3 tháng)':` (biểu lũy tiến, GT gia cảnh: bản thân 15.5tr${sal.so_nguoi_phu_thuoc_snapshot?` + ${sal.so_nguoi_phu_thuoc_snapshot} người phụ thuộc×6.2tr`:''})`} — đã trừ ${vndFmt(sal.mien_thue_vnd||0)} thu nhập miễn thuế (ăn ca+làm đêm)</td><td class="formula">−Thuế</td><td class="amount" style="color:#c0392b">${sal.thue_tncn_vnd?'−'+vndFmt(sal.thue_tncn_vnd):vndFmt(0)}</td></tr>
         ${sal.dieu_chinh_thu_viec_vnd>0?`<tr><td class="label">Điều chỉnh thử việc (85% của thu nhập sau thuế)</td><td class="formula">×85%</td><td class="amount" style="color:#c0392b">−${vndFmt(sal.dieu_chinh_thu_viec_vnd)}</td></tr>`:''}
         <tr class="total"><td class="label">LƯƠNG THỰC NHẬN (NET)</td><td class="formula">${sal.p1_he_so===0.85?'(Gross−BH−Thuế)×85%':'Gross−BH−Thuế'}</td><td class="amount" style="color:#0e7c4a;font-size:14px">${vndFmt(sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd)}</td></tr>
@@ -5804,7 +5808,7 @@ async function exportSalaryTableExcel(){
     'Tổng\nThu Nhập','Lương\nđóng BH',
     'BHXH\n(17,5%)','BHYT\n(3%)','BHTN (1%)','Cộng',
     'BHXH\n(8%)','BHYT\n(1,5%)','BHTN (1%)','Cộng',
-    'TNCT','TNTT','TNCN','Tạm ứng','Tổng thu nhập\nsau thuế','Thực\nlĩnh',
+    'TNCT','TNTT','TNCN','Tạm ứng','Tổng thu nhập\nsau thuế','Thực\nlĩnh','SĐT',
   ];
   headers.forEach((h,i)=>{ws.getCell(headerRow1,i+1).value=h;});
   ws.mergeCells(headerRow1,24,headerRow1,27); // BHXH DN group
@@ -5830,7 +5834,7 @@ async function exportSalaryTableExcel(){
   });
   ws.getRow(headerRow2).height=26;
 
-  const colWidths=[6,20,16,13,13, 12,13,11,10,10, 12,12,12, 11,11,12,15,11, 11, 10,13, 13,11, 9,9,9,9, 9,9,9,9, 13,13,11,11,14,13];
+  const colWidths=[6,20,16,13,13, 12,13,11,10,10, 12,12,12, 11,11,12,15,11, 11, 10,13, 13,11, 9,9,9,9, 9,9,9,9, 13,13,11,11,14,13, 14];
   colWidths.forEach((w,i)=>{ws.getColumn(i+1).width=w;});
 
   const moneyCols=[6,7,8,9,10,11,12,13,14,15,16,17,18,19,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37];
@@ -5857,7 +5861,7 @@ async function exportSalaryTableExcel(){
       sal.tong_luong_vnd||0, f.noBh?0:f.p1,
       f.bhxhCty_bhxh, f.bhxhCty_bhyt, f.bhxhCty_bhtn, f.bhxhCty_cong,
       f.bhxhNld_bhxh, f.bhxhNld_bhyt, f.bhxhNld_bhtn, f.bhxhNld_cong,
-      f.tnct, f.tntt||0, sal.thue_tncn_vnd||0, sal.tam_ung_vnd||0, tongThuNhapSauThue, thucLinh,
+      f.tnct, f.tntt||0, sal.thue_tncn_vnd||0, sal.tam_ung_vnd||0, tongThuNhapSauThue, thucLinh, emp.phone||'',
     ];
     vals.forEach((v,i)=>{ws.getCell(r,i+1).value=v;});
     gT_ngayCT+=sal.ngay_cong_thuc_te||0;gT_ngayChuan+=sal.cong_chuan_thang||0;
@@ -5898,7 +5902,8 @@ async function exportSalaryTableExcel(){
       cell.font={size:10};
       cell.border={top:{style:'thin',color:{argb:'FFE2E8F0'}},bottom:{style:'thin',color:{argb:'FFE2E8F0'}}};
       if(moneyCols.includes(c)){cell.numFmt='#,##0';cell.alignment={horizontal:'right'};}
-      if(c===1||c===20||c===21){cell.alignment={horizontal:'center'};}
+      if(c===1||c===20||c===21||c===38){cell.alignment={horizontal:'center'};}
+      if(c===38)cell.numFmt='@';
       if(idx%2===1)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF5F5'}};
     });
   });
