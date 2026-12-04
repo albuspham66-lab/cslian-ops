@@ -1158,6 +1158,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
             <span class="pb-cap">View</span>
             <button class="active" id="dv-day" onclick="setDailyView('day')">Day</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-quarter" onclick="setDailyView('quarter')">Quarter</button><button id="dv-year" onclick="setDailyView('year')">Year</button>
           </div>
+          <button class="btn-sm" id="daily-sync-btn" onclick="syncCrmDaily()" title="Pull calls, Pot.New and quotes from CRM" style="display:none">🔄 Sync from CRM</button>
           <button class="btn-sm btn-primary" id="daily-input-btn" onclick="openDailyInputModal()">✏️ Nhập</button>
         </div>
       </div>
@@ -1626,10 +1627,10 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
       </div>
       <div class="kpi-section">
         <div class="kpi-section-title">🎯 Nhóm B — Hoạt động (nhập tay)</div>
-        <div class="kpi-field"><label>Potential tháng <span>(Tổng/88)×10, max 10đ</span></label><input type="number" id="kf-potential" placeholder="88"/></div>
-        <div class="kpi-field"><label>Báo giá hợp lệ (lượt) <span>(BG/18)×10, max 10đ</span></label><input type="number" id="kf-bao-gia" placeholder="18"/></div>
-        <div class="kpi-field"><label>Tổng Talktime (phút) <span>(Phút/2640)×10, max 10đ</span></label><input type="number" id="kf-talktime" placeholder="2640"/></div>
-        <div class="kpi-field"><label>Tổng cuộc gọi tháng <span>(Calls/3960)×5, max 5đ</span></label><input type="number" id="kf-total-calls" placeholder="3960"/></div>
+        <div class="kpi-field"><label>Potential tháng <span id="kfh-pot">(Tổng/88)×10, max 10đ</span></label><input type="number" id="kf-potential" placeholder="88"/></div>
+        <div class="kpi-field"><label>Báo giá (khách) <span id="kfh-bg">(BG/18)×10, max 10đ</span></label><input type="number" id="kf-bao-gia" placeholder="18"/></div>
+        <div class="kpi-field"><label>Tổng Talktime (phút) <span id="kfh-tt">(Phút/2640)×10, max 10đ</span></label><input type="number" id="kf-talktime" placeholder="2640"/></div>
+        <div class="kpi-field"><label>Tổng cuộc gọi tháng <span id="kfh-call">(Calls/3960)×5, max 5đ</span></label><input type="number" id="kf-total-calls" placeholder="3960"/></div>
         <div class="kpi-field"><label>Điểm trừ CRM (0-5) <span>-1đ/lần vi phạm, max -5đ</span></label><input type="number" id="kf-crm-vipham" placeholder="0" min="0" max="5"/></div>
       </div>
     </div>
@@ -1687,19 +1688,14 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
       <table style="width:100%;border-collapse:collapse;font-size:12px" id="dim-table">
         <thead>
           <tr>
-            <th style="text-align:left;padding:8px;background:var(--bg4);border:1px solid var(--border);min-width:120px">Nhân viên</th>
-            <th colspan="2" style="text-align:center;padding:6px;background:#0f4a3a;color:#5dcaa5;border:1px solid var(--border);font-size:11px">Khung 1 — 22:00–02:00</th>
-            <th colspan="2" style="text-align:center;padding:6px;background:#1a3a14;color:#97c459;border:1px solid var(--border);font-size:11px">Khung 2 — 02:00–06:00</th>
-            <th colspan="2" style="text-align:center;padding:6px;background:var(--bg4);border:1px solid var(--border);font-size:11px">Daily Report</th>
+            <th style="text-align:left;padding:8px;background:var(--bg4);border:1px solid var(--border);min-width:120px" rowspan="2">Nhân viên</th>
+            <th style="text-align:center;padding:6px;background:#0f4a3a;color:#5dcaa5;border:1px solid var(--border);font-size:11px">Khung 1 — 22:00–02:00</th>
+            <th style="text-align:center;padding:6px;background:#1a3a14;color:#97c459;border:1px solid var(--border);font-size:11px">Khung 2 — 02:00–06:00</th>
+            <th colspan="3" style="text-align:center;padding:6px;background:var(--bg4);border:1px solid var(--border);font-size:11px">Auto from CRM (read-only)</th>
           </tr>
           <tr>
-            <th style="padding:6px 8px;background:var(--bg3);border:1px solid var(--border)"></th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Cum Calls</th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Cum Talk'</th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Cum Calls</th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Cum Talk'</th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Potential</th>
-            <th style="text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border);font-size:11px;color:var(--text2)">Báo giá</th>
+            <th style="font-size:11px;color:var(--text2);text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border)">Cum Talk'</th><th style="font-size:11px;color:var(--text2);text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border)">Cum Talk'</th>
+            <th style="font-size:11px;color:var(--text2);text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border)">Calls</th><th style="font-size:11px;color:var(--text2);text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border)">Pot.New</th><th style="font-size:11px;color:var(--text2);text-align:center;padding:6px 4px;background:var(--bg3);border:1px solid var(--border)">Quoted</th>
           </tr>
         </thead>
         <tbody id="dim-tbody"></tbody>
@@ -2305,6 +2301,7 @@ async function initApp(user){
 
   if(isManagerRole(curProfile.role)){
     document.querySelectorAll('.nav-mgr').forEach(b=>b.style.display='flex');
+    if(curProfile.role==='manager'||curProfile.role==='ceo'){var _sb=document.getElementById('daily-sync-btn');if(_sb)_sb.style.display='';}
     // Show Manager actions in docs tab
     var docsAct=document.getElementById('docs-mgr-actions');
     if(docsAct)docsAct.style.display='flex';
@@ -4604,8 +4601,10 @@ async function clearBonusOverride(){
 // ============================================================
 // KPI
 // ============================================================
-function calcKPIScore(data,nguongDat){
-  nguongDat=nguongDat||80;
+const KPI_DEF={potential:88,bao_gia:18,talktime:2640,calls:3960};
+function kpiTargets(set){set=set||{};return{potential:set.target_potential||KPI_DEF.potential,bao_gia:set.target_bao_gia||KPI_DEF.bao_gia,talktime:set.target_talktime||KPI_DEF.talktime,calls:set.target_calls||KPI_DEF.calls};}
+function calcKPIScore(data,nguongDat,T){
+  nguongDat=nguongDat||80;T=T||KPI_DEF;
   // ── Nhóm A — Kết quả Doanh số (max 72đ, cap 120%) ────────────────
   // 1. Doanh số thực thu: (DS / 23,500) × 40, max 120% = 48đ
   const dsScore=Math.min((data.doanh_thu_total||0)/TARGET_USD*40, 48);
@@ -4615,13 +4614,13 @@ function calcKPIScore(data,nguongDat){
 
   // ── Nhóm B — Hoạt động & Quá trình (max 40đ, cap 100%) ──────────
   // 3. Potential: (Tổng / 88) × 10, cap 100% = 10đ
-  const potScore=Math.min((data.potential_count||data.potential_month||0)/88*10, 10);
+  const potScore=Math.min((data.potential_count||data.potential_month||0)/T.potential*10, 10);
   // 4. Báo giá hợp lệ: (Số BG / 18) × 10, cap 100% = 10đ
-  const bgScore=Math.min((data.bao_gia_count||data.so_bao_gia||0)/18*10, 10);
+  const bgScore=Math.min((data.bao_gia_count||data.so_bao_gia||0)/T.bao_gia*10, 10);
   // 5. Talktime: (Tổng phút / 2640) × 10, cap 100% = 10đ
-  const ttScore=Math.min((data.talktime_phut||0)/2640*10, 10);
+  const ttScore=Math.min((data.talktime_phut||0)/T.talktime*10, 10);
   // 6. Total calls: (Tổng / 3960) × 5, cap 100% = 5đ
-  const callScore=Math.min((data.total_calls_thang||data.total_call_ngay||0)/3960*5, 5);
+  const callScore=Math.min((data.total_calls_thang||data.total_call_ngay||0)/T.calls*5, 5);
   // 7. CRM: 5đ - điểm vi phạm (Manager nhập, tối đa trừ 5đ)
   const crmScore=Math.max(0, 5-(data.crm_vi_pham_diem||0));
   const d2=potScore+bgScore+ttScore+callScore+crmScore;
@@ -4663,9 +4662,15 @@ async function openKPIForm(empIdArg){
   const thang=monthStr(kpiYear,kpiMonth);
   document.getElementById('kpi-modal-title').textContent=`${emp.full_name} — Tháng ${kpiMonth+1}/${kpiYear}`;
 
-  // Auto-fill from daily_tracking
+  // Mức chuẩn KPI tháng này + nhãn công thức
+  const {data:_kset}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000);
+  const _T=kpiTargets(_kset);
+  const _lb={ 'kfh-pot':'(Tổng/'+_T.potential+')×10, max 10đ','kfh-bg':'(BG/'+_T.bao_gia+')×10, max 10đ','kfh-tt':'(Phút/'+_T.talktime+')×10, max 10đ','kfh-call':'(Calls/'+_T.calls+')×5, max 5đ'};
+  Object.keys(_lb).forEach(function(k){var el=document.getElementById(k);if(el)el.textContent=_lb[k];});
+  // Auto-fill from daily_tracking (calls / Pot.New từ CRM) + báo giá theo khách trong tháng từ CRM
   const {data:dtRows}=await sb.from('daily_tracking').select('total_calls,talktime_phut,potential_calls')
     .eq('user_id',empId).gte('ngay',thang+'-01').lte('ngay',thang+'-31');
+  const {data:_crmM}=await sb.from('crm_monthly_sync').select('quote_custs_all').eq('user_id',empId).eq('thang',thang).maybeSingle();
   const totalCalls=(dtRows||[]).reduce((s,r)=>s+(r.total_calls||0),0);
   const totalTalk=(dtRows||[]).reduce((s,r)=>s+(r.talktime_phut||0),0);
   const totalPotential=(dtRows||[]).reduce((s,r)=>s+(r.potential_calls||0),0);
@@ -4676,12 +4681,12 @@ async function openKPIForm(empIdArg){
   // Pre-fill existing KPI data if any
   const {data:existKpi}=await sb.from('kpi_monthly').select('*').eq('user_id',empId).eq('thang',thang).maybeSingle();
   if(existKpi){
-    document.getElementById('kf-bao-gia').value=existKpi.bao_gia_count||existKpi.so_bao_gia||'';
+    document.getElementById('kf-bao-gia').value=(_crmM?_crmM.quote_custs_all:(existKpi.bao_gia_count||existKpi.so_bao_gia))||'';
     document.getElementById('kf-crm-vipham').value=existKpi.crm_vi_pham_diem||'';
     document.getElementById('kf-estimate-rev').value=existKpi.estimate_revenue||'';
     document.getElementById('kf-note').value=existKpi.ghi_chu||'';
   } else {
-    document.getElementById('kf-bao-gia').value='';
+    document.getElementById('kf-bao-gia').value=(_crmM&&_crmM.quote_custs_all)||'';
     document.getElementById('kf-crm-vipham').value='';
     document.getElementById('kf-estimate-rev').value='';
     document.getElementById('kf-note').value='';
@@ -4711,10 +4716,10 @@ async function saveKPI(){
     ghi_chu:document.getElementById('kf-note').value
   };
   // Đọc ngưỡng xét duyệt tháng này từ kpi_settings
-  const {data:kpiSetting}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
+  const {data:kpiSetting}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000);
   const nguongDat=kpiSetting?.nguong_dat||80;
 
-  const score=calcKPIScore(kd,nguongDat);
+  const score=calcKPIScore(kd,nguongDat,kpiTargets(kpiSetting));
   kd.diem_nhom1=score.d1;kd.diem_nhom2=score.d2;kd.diem_nhom3=0;
   kd.diem_tong=score.total;kd.co_veto=false;kd.xep_loai=score.xepLoai;
 
@@ -4741,7 +4746,7 @@ async function renderKPITeamSummary(thang){
 
   const [{data:allKpi},{data:kpiSet}]=await Promise.all([
     sb.from('kpi_monthly').select('*,profiles(full_name,employee_code,contract_type,is_active,ngay_nghi_viec)').eq('thang',thang),
-    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongDat=kpiSet?.nguong_dat||80;
   const saleProfiles=allProfiles.filter(p=>p.role==='sale'||p.role==='leader');
@@ -4816,15 +4821,19 @@ async function renderKPIDetail(empId,thang){
   const isMgrLocal=isManagerRole(curProfile.role);
   const [{data:kpi},{data:kpiSet}]=await Promise.all([
     sb.from('kpi_monthly').select('*').eq('user_id',empId).eq('thang',thang).maybeSingle(),
-    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongDat=kpiSet?.nguong_dat||80;
+  const _kT=kpiTargets(kpiSet);
   const winRate=kpi&&kpi.estimate_revenue>0?Math.round(kpi.doanh_thu_total/kpi.estimate_revenue*100):null;
   const nguongUI=isMgrLocal?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:8px 12px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:8px">
     <span style="font-size:12px;color:var(--text2)">Ngưỡng xét duyệt tháng này:</span>
     <input type="number" id="kpi-nguong-input" value="${nguongDat}" min="0" max="112" style="width:60px;background:var(--bg4);border:1px solid var(--border2);border-radius:5px;padding:3px 8px;color:var(--text);font-size:13px;text-align:center">
     <span style="font-size:12px;color:var(--text3)">điểm</span>
     <button class="btn-sm" style="font-size:11px;padding:3px 10px" onclick="saveKPINguong('${thang}')">💾 Lưu ngưỡng</button>
+    <span style="flex:1"></span>
+    ${[['pot','Potential',_kT.potential],['bg','Quotes',_kT.bao_gia],['tt','Talktime',_kT.talktime],['calls','Calls',_kT.calls]].map(function(x){return '<label style="font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px">'+x[1]+'<input type="number" id="kpi-tg-'+x[0]+'" value="'+x[2]+'" min="1" style="width:64px;background:var(--bg4);border:1px solid var(--border2);border-radius:5px;padding:3px 6px;color:var(--text);font-size:12px;text-align:center"></label>';}).join('')}
+    <button class="btn-sm" style="font-size:11px;padding:3px 10px" onclick="saveKPINguong('${thang}')">💾 Save targets</button>
   </div>`:`<div style="font-size:12px;color:var(--text3);margin-bottom:8px">Ngưỡng đạt tháng này: <strong>${nguongDat}đ</strong></div>`;
 
   if(!kpi){
@@ -4869,7 +4878,8 @@ async function renderKPIDetail(empId,thang){
 
 async function saveKPINguong(thang){
   const nguong=parseInt(document.getElementById('kpi-nguong-input').value)||80;
-  const {error}=await sb.from('kpi_settings').upsert({thang,nguong_dat:nguong,created_by:curProfile.id},{onConflict:'thang'});qcClear('kpiset:');
+  const _g=function(id,def){var el=document.getElementById(id);var v=el?parseInt(el.value):NaN;return v>0?v:def;};
+  const {error}=await sb.from('kpi_settings').upsert({thang,nguong_dat:nguong,created_by:curProfile.id,target_potential:_g('kpi-tg-pot',KPI_DEF.potential),target_bao_gia:_g('kpi-tg-bg',KPI_DEF.bao_gia),target_talktime:_g('kpi-tg-tt',KPI_DEF.talktime),target_calls:_g('kpi-tg-calls',KPI_DEF.calls)},{onConflict:'thang'});qcClear('kpiset:');
   if(error){toast('Lỗi: '+error.message,'error');return;}
   toast(`Đã lưu ngưỡng ${nguong}đ cho tháng này`);
   renderKPI();
@@ -5033,7 +5043,7 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
 
   const kpi=kpiRes.data;
   // P3C: đọc ngưỡng từ kpi_settings tháng này, fallback 80
-  const {data:kpiSet}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
+  const {data:kpiSet}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000);
   const p3cNguong=kpiSet?.nguong_dat||80;
   const p3c=Math.round(((kpi&&kpi.diem_tong>=p3cNguong)?500000:0)*heSoMucLuong);
 
@@ -5635,7 +5645,7 @@ async function exportSalaryTableExcel(){
   const emps=allProfiles.filter(e=>e.ngay_bat_dau_tinh_luong&&thang>=e.ngay_bat_dau_tinh_luong.slice(0,7)&&(!e.ngay_nghi_viec||thang<=e.ngay_nghi_viec.slice(0,7)));
   if(!emps.length){toast('Không có nhân viên nào đủ điều kiện (đã set Ngày bắt đầu tính lương)','error');return;}
   toast('Đang chuẩn bị dữ liệu cho '+emps.length+' người...');
-  const {data:kpiSetForExport}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000);
+  const {data:kpiSetForExport}=await qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000);
   const kpiNguongForExport=kpiSetForExport?.nguong_dat||80;
 
   const rows=(await Promise.all(emps.map(async(emp)=>{
@@ -6951,40 +6961,13 @@ async function loadDimData(ngay){
   var tbody=sales.map(function(emp){
     var t=todayMap[emp.id]||{};
     var p=prevMap[emp.id]||{};
-    var ck1=t.cum_calls_shift1||'';
     var ct1=t.cum_talk_shift1||'';
-    var ck2=t.cum_calls_shift2||'';
     var ct2=t.cum_talk_shift2||'';
-    var pot=t.potential_calls||'';
-    var bq=t.so_bao_gia||'';
-
-    // Show prev cumulative as hint
-    var hint1=p.cum_calls_shift1?`<div style="font-size:9px;color:var(--text3)">hôm trước: ${p.cum_calls_shift1}</div>`:'';
-    var hint2=p.cum_calls_shift2?`<div style="font-size:9px;color:var(--text3)">hôm trước: ${p.cum_calls_shift2}</div>`:'';
-
-    return `<tr>
-      <td style="padding:8px;font-size:12px;font-weight:500;border:1px solid var(--border);white-space:nowrap">${emp.full_name}<br><span style="font-size:10px;color:var(--text2)">${emp.employee_code}</span></td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="cum_calls_shift1" value="${ck1}" placeholder="0" style="width:70px" onchange="updateDimDelta('${emp.id}')"/>
-        ${hint1}
-      </td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="cum_talk_shift1" value="${ct1}" placeholder="0" style="width:70px" onchange="updateDimDelta('${emp.id}')"/>
-      </td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="cum_calls_shift2" value="${ck2}" placeholder="0" style="width:70px" onchange="updateDimDelta('${emp.id}')"/>
-        ${hint2}
-      </td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="cum_talk_shift2" value="${ct2}" placeholder="0" style="width:70px" onchange="updateDimDelta('${emp.id}')"/>
-      </td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="potential_calls" value="${pot}" placeholder="0" style="width:60px"/>
-      </td>
-      <td style="padding:4px;border:1px solid var(--border)">
-        <input type="number" min="0" class="dim-input" data-uid="${emp.id}" data-field="so_bao_gia" value="${bq}" placeholder="0" style="width:60px"/>
-      </td>
-    </tr>`;
+    var cc=function(v,col){return '<td style="padding:6px;border:1px solid var(--border);text-align:center;font-weight:600;color:'+(v>0?col:'var(--text3)')+'">'+(v||0)+'</td>';};
+    var inp=function(field,val){return '<td style="padding:4px;border:1px solid var(--border)"><input type="number" min="0" class="dim-input" data-uid="'+emp.id+'" data-field="'+field+'" value="'+val+'" placeholder="0" style="width:70px" onchange="updateDimDelta(\''+emp.id+'\')"/></td>';};
+    return '<tr><td style="padding:8px;font-size:12px;font-weight:500;border:1px solid var(--border);white-space:nowrap">'+emp.full_name+'<br><span style="font-size:10px;color:var(--text2)">'+emp.employee_code+'</span></td>'
+      +inp('cum_talk_shift1',ct1)+inp('cum_talk_shift2',ct2)
+      +cc(t.crm_calls_unique||t.total_calls,'var(--accent2)')+cc(t.crm_pot_new||t.potential_calls,'var(--success)')+cc(t.crm_quote_custs_all||t.so_bao_gia,'var(--warn)')+'</tr>';
   }).join('');
 
   document.getElementById('dim-tbody').innerHTML=tbody;
@@ -7008,28 +6991,42 @@ function getDimInputs(uid){
 function updateDimDelta(uid){
   var vals=getDimInputs(uid);
   var p=_dimPrevData[uid]||{};
-  var dk1=Math.max(0,vals.cum_calls_shift1-(p.cum_calls_shift1||0));
-  var dt1=Math.max(0,vals.cum_talk_shift1-(p.cum_talk_shift1||0));
-  var dk2=Math.max(0,vals.cum_calls_shift2-(p.cum_calls_shift2||0));
-  var dt2=Math.max(0,vals.cum_talk_shift2-(p.cum_talk_shift2||0));
-  // Update preview text (find row)
+  var dt1=Math.max(0,(vals.cum_talk_shift1||0)-(p.cum_talk_shift1||0));
+  var dt2=Math.max(0,(vals.cum_talk_shift2||0)-(p.cum_talk_shift2||0));
   var preview=document.querySelector('.dim-preview-'+uid);
-  if(preview){
-    preview.textContent='→ Delta: K1 '+dk1+' calls / '+fmtMinutes(dt1)+' | K2 '+dk2+' calls / '+fmtMinutes(dt2);
-  }
+  if(preview)preview.textContent='→ Delta: K1 '+fmtMinutes(dt1)+' | K2 '+fmtMinutes(dt2);
+  var emp=allProfilesMap&&allProfilesMap[uid];
+  if(typeof activeTeam==='function')updateAllDimDeltas(activeTeam(),_dimPrevData);
 }
 
 function updateAllDimDeltas(sales,prevMap){
   var lines=sales.map(function(emp){
     var vals=getDimInputs(emp.id);
     var p=prevMap[emp.id]||{};
-    var dk1=Math.max(0,vals.cum_calls_shift1-(p.cum_calls_shift1||0));
-    var dt1=Math.max(0,vals.cum_talk_shift1-(p.cum_talk_shift1||0));
-    var dk2=Math.max(0,vals.cum_calls_shift2-(p.cum_calls_shift2||0));
-    var dt2=Math.max(0,vals.cum_talk_shift2-(p.cum_talk_shift2||0));
-    return (emp.nickname||emp.full_name)+': K1 '+dk1+'c/'+fmtMinutes(dt1)+' | K2 '+dk2+'c/'+fmtMinutes(dt2);
+    var dt1=Math.max(0,(vals.cum_talk_shift1||0)-(p.cum_talk_shift1||0));
+    var dt2=Math.max(0,(vals.cum_talk_shift2||0)-(p.cum_talk_shift2||0));
+    return (emp.nickname||emp.full_name)+': K1 '+fmtMinutes(dt1)+' | K2 '+fmtMinutes(dt2);
   });
-  document.getElementById('dim-delta-preview').innerHTML='<b style="color:var(--accent)">Preview delta sẽ lưu:</b> '+lines.join(' &nbsp;·&nbsp; ');
+  document.getElementById('dim-delta-preview').innerHTML='<b style="color:var(--accent)">Talktime delta sẽ lưu:</b> '+lines.join(' &nbsp;·&nbsp; ')+'<div style="margin-top:6px;color:var(--text3)">Calls, Pot.New và báo giá tự động lấy từ CRM (nút Sync from CRM hoặc chạy tự động mỗi đêm).</div>';
+}
+
+async function syncCrmDaily(){
+  var btn=document.getElementById('daily-sync-btn');
+  if(!curProfile||!(curProfile.role==='manager'||curProfile.role==='ceo')){toast('Only Manager/CEO can sync','error');return;}
+  var f=document.getElementById('daily-from').value,t=document.getElementById('daily-to').value;
+  var span=f&&t?Math.round((new Date(t)-new Date(f))/864e5)+1:3;
+  try{
+    if(btn){btn.disabled=true;btn.textContent='⏳ Syncing…';}
+    var body=(f&&t&&span<=62)?{from:f,to:t}:{days:3};
+    var res=await sb.functions.invoke('sync-crm-to-daily',{body:body});
+    if(res.error){var msg=res.error.message||String(res.error);try{var ctx=await res.error.context.json();if(ctx&&ctx.error)msg=ctx.error;}catch(_){}throw new Error(msg);}
+    var d=res.data||{};
+    if(d.error)throw new Error(d.error);
+    invalidateDailyCache();qcClear('dash:');
+    toast('Synced '+d.daily_rows+' rows · '+d.from+' → '+d.to);
+    renderDaily();
+  }catch(e){console.error('[syncCrmDaily]',e);toast('Sync failed: '+(e.message||e),'error');}
+  finally{if(btn){btn.disabled=false;btn.textContent='🔄 Sync from CRM';}}
 }
 
 async function saveDailyTeam(){
@@ -7045,20 +7042,14 @@ async function saveDailyTeam(){
   var upserts=sales.map(function(emp){
     var vals=getDimInputs(emp.id);
     var p=_dimPrevData[emp.id]||{};
-    var shift1_calls=Math.max(0,vals.cum_calls_shift1-(p.cum_calls_shift1||0));
-    var shift1_talktime=Math.max(0,vals.cum_talk_shift1-(p.cum_talk_shift1||0));
-    var shift2_calls=Math.max(0,vals.cum_calls_shift2-(p.cum_calls_shift2||0));
-    var shift2_talktime=Math.max(0,vals.cum_talk_shift2-(p.cum_talk_shift2||0));
-    var total_calls=shift1_calls+shift2_calls;
-    var talktime_phut=shift1_talktime+shift2_talktime;
+    var shift1_talktime=Math.max(0,(vals.cum_talk_shift1||0)-(p.cum_talk_shift1||0));
+    var shift2_talktime=Math.max(0,(vals.cum_talk_shift2||0)-(p.cum_talk_shift2||0));
+    // Chỉ ghi talktime — calls / potential / báo giá do CRM sync quản lý, không bị ghi đè ở đây
     return {
       user_id:emp.id, ngay,
-      cum_calls_shift1:vals.cum_calls_shift1, cum_talk_shift1:vals.cum_talk_shift1,
-      cum_calls_shift2:vals.cum_calls_shift2, cum_talk_shift2:vals.cum_talk_shift2,
-      shift1_calls, shift1_talktime, shift2_calls, shift2_talktime,
-      total_calls, talktime_phut,
-      potential_calls:vals.potential_calls,
-      so_bao_gia:vals.so_bao_gia,
+      cum_talk_shift1:vals.cum_talk_shift1||0, cum_talk_shift2:vals.cum_talk_shift2||0,
+      shift1_talktime, shift2_talktime,
+      talktime_phut:shift1_talktime+shift2_talktime,
       nhap_boi:curProfile.id
     };
   });
@@ -7111,7 +7102,7 @@ async function renderDaily(){
   var totCalls=0,totTalk=0,totPot=0,totBG=0,entered=0;
   salesProfiles.forEach(function(emp){
     var days=trackMap[emp.id]||{};
-    if(Object.keys(days).length>0){
+    if(Object.values(days).some(function(d){return (d.talktime_phut||0)>0||(d.cum_talk_shift1||0)>0||(d.cum_talk_shift2||0)>0;})){
       entered++;
       Object.values(days).forEach(function(d){
         totCalls+=(d.total_calls||0);totTalk+=(d.talktime_phut||0);
@@ -7128,7 +7119,7 @@ async function renderDaily(){
 
   document.getElementById('daily-sub').textContent=fromLabel+' → '+toLabel+' — '+totalWorkDays+' ngày làm việc';
   document.getElementById('daily-stats').innerHTML=`
-    <div class="stat-card"><div class="stat-label">📊 Đã nhập</div><div class="stat-val" style="color:${entered===salesProfiles.length?'var(--success)':'var(--warn)'}">${entered}<span style="font-size:14px">/${salesProfiles.length}</span></div><div class="stat-sub">${missing>0?missing+' chưa nhập':'Đủ hết'}</div></div>
+    <div class="stat-card"><div class="stat-label">📊 Talktime entered</div><div class="stat-val" style="color:${entered===salesProfiles.length?'var(--success)':'var(--warn)'}">${entered}<span style="font-size:14px">/${salesProfiles.length}</span></div><div class="stat-sub">${missing>0?missing+' chưa nhập':'Đủ hết'}</div></div>
     <div class="stat-card"><div class="stat-label">📞 Tổng Calls team</div><div class="stat-val" style="color:${totCalls>=planC?'var(--success)':'var(--danger)'}">${totCalls}</div><div class="stat-sub">Plan: ${planC} · Gap: <span style="color:${totCalls-planC>=0?'var(--success)':'var(--danger)'}">${totCalls-planC}</span></div></div>
     <div class="stat-card"><div class="stat-label">⏱ Talktime team</div><div class="stat-val" style="color:${totTalk>=planT?'var(--success)':'var(--danger)'}">${fmtMinutes(totTalk)}</div><div class="stat-sub">Plan: ${fmtMinutes(planT)} · Gap: <span style="color:${totTalk-planT>=0?'var(--success)':'var(--danger)'}">${fmtMinutes(totTalk-planT)}</span></div></div>
     <div class="stat-card"><div class="stat-label">🎯 Potential / BG</div><div class="stat-val" style="color:var(--accent)">${totPot} / ${totBG}</div><div class="stat-sub">Plan: ${Math.round(potentialMonth/totalMonthWorkDays*totalWorkDays*salesProfiles.length)} / ${Math.round(bagiaMonth/totalMonthWorkDays*totalWorkDays*salesProfiles.length)}</div></div>
@@ -8055,7 +8046,7 @@ async function renderSaleDashboard(){
     sb.from('salary_monthly').select('p3a_total_usd,p3a_ty_le_dat').eq('user_id',uid).eq('thang',prevThang).maybeSingle(),
     sb.from('daily_tracking').select('total_calls,talktime_phut,potential_calls,so_bao_gia')
       .eq('user_id',uid).gte('ngay',firstDay).lte('ngay',todayStr),
-    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat').eq('thang',thang).maybeSingle(),60000),
+    qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongKPI=kpiSetRes?.data?.nguong_dat||80;
 
