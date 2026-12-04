@@ -904,6 +904,12 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
         <div><h2>Bảng chấm công</h2><div class="page-sub" id="att-emp-info"></div></div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <div id="att-emp-sel-wrap" style="display:none"><select id="att-emp-sel" onchange="renderAttTable()"></select></div>
+          <div id="att-export-wrap" style="display:none;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-sm" onclick="attExport('team','xlsx')" title="Excel cả team">📊 Excel team</button>
+            <button class="btn btn-sm" onclick="attExport('team','pdf')" title="PDF in/ký cả team">🖨️ PDF team</button>
+            <button class="btn btn-sm" onclick="attExport('one','xlsx')" title="Excel nhân viên đang chọn">📄 Excel NV</button>
+            <button class="btn btn-sm" onclick="attExport('one','pdf')" title="PDF nhân viên đang chọn">🖨️ PDF NV</button>
+          </div>
           <div class="month-nav">
             <button class="mnbtn" onclick="changeMonth(-1)">‹</button>
             <span class="mlabel" id="att-month-label"></span>
@@ -2703,6 +2709,158 @@ async function renderAttTable(){
     <div class="stat-card"><div class="stat-label">⚠️ Đi trễ</div><div class="stat-val" style="color:${late>0?'var(--warn)':'var(--text)'}">${late}</div><div class="stat-sub">Xem chi tiết tại Bảng lương</div></div>
     <div class="stat-card"><div class="stat-label">🚫 NKP</div><div class="stat-val" style="color:${nkp>0?'var(--danger)':'var(--text)'}">${nkp}</div><div class="stat-sub">Ngày mất công</div></div>
     <div class="stat-card"><div class="stat-label">💰 Lương P1 ước tính</div><div class="stat-val" style="color:var(--success);font-size:18px">${vnd(totalS)}</div><div class="stat-sub">Chưa gồm phụ cấp, bonus</div></div>`;
+}
+
+// ============================================================
+// XUẤT BẢNG CHẤM CÔNG (Excel + PDF) — chỉ Manager / CEO
+// Dùng lại đúng logic ngày công của renderAttTable (calcDayLogic, ngày lễ, NP/NL/NKP)
+// ============================================================
+function attIsOfficial(p){return p.contract_type==='chinh-thuc'||p.contract_type==='official';}
+function attBuildDays(emp,recMap,y,m){
+  const last=new Date(y,m+1,0).getDate(),lN=luongNgayThang(y,m+1),lG=luongGioThang(y,m+1);
+  const days=[],T={wd:0,np:0,nl:0,nkp:0,hours:0,late:0,lateMin:0,salary:0};
+  for(let d=1;d<=last;d++){
+    const ds=dateStr(y,m,d),dow=new Date(y,m,d).getDay(),rec=recMap[ds],hl=isHL(ds);
+    const row={ds,d,dow,type:'NONE',ci:'',co:'',hours:0,salary:0,lateMin:0,note:'',label:''};
+    if(isWE(dow)){row.type='WE';row.label='Nghỉ cuối tuần';days.push(row);continue;}
+    if(hl||(rec&&rec.status==='NL')){
+      if(rec){row.ci=fmtTime(rec.checkin_time)||'';row.co=fmtTime(rec.checkout_time)||'';}
+      row.type='NL';row.label='Nghỉ lễ';row.hours=8;row.salary=lN;T.nl++;T.hours+=8;T.salary+=lN;
+    }else if(rec){
+      row.ci=fmtTime(rec.checkin_time)||'';row.co=fmtTime(rec.checkout_time)||'';
+      const r=calcDayLogic(rec,emp.contract_type,lN,lG);
+      if(rec.status==='NP'){row.type='NP';row.label='Nghỉ phép';row.hours=r.hours;row.salary=r.salary;T.np++;T.hours+=r.hours;T.salary+=r.salary;}
+      else if(rec.status==='NKP'){row.type='NKP';row.label='Nghỉ không phép';T.nkp++;}
+      else{
+        T.wd++;row.type='WD';row.hours=r.hours;row.salary=r.salary;T.hours+=r.hours;T.salary+=r.salary;
+        if(r.isLate){row.lateMin=r.lateMin;T.late++;T.lateMin+=r.lateMin;}
+        row.label=r.hours>0?(r.hours<8?'Thiếu công':'Đủ công'):'Chưa đủ dữ liệu';
+        if(r.hours>0&&r.lost&&r.lost.length)row.note='Mất khung '+r.lost.map(i=>KHUNG_LABEL[i]).join(', ');
+      }
+      if(rec.note)row.note=(row.note?row.note+' · ':'')+rec.note;
+    }
+    days.push(row);
+  }
+  return {days,T};
+}
+async function attCollect(scope){
+  const y=curYear,m=curMonth,thang=monthStr(y,m);
+  const from=thang+'-01',to=dateStr(y,m,new Date(y,m+1,0).getDate());
+  await loadHolidays();
+  let emps;
+  if(scope==='one'){
+    const id=document.getElementById('att-emp-sel').value||curProfile.id;
+    emps=allProfiles.filter(p=>p.id===id);
+  }else{
+    emps=allProfiles.filter(p=>(p.role==='sale'||p.role==='leader')).sort((a,b)=>(a.employee_code||'').localeCompare(b.employee_code||''));
+  }
+  const ids=emps.map(e=>e.id);
+  const {data,error}=await sb.from('attendance').select('user_id,date,status,checkin_time,checkout_time,note').in('user_id',ids).gte('date',from).lte('date',to);
+  if(error)throw new Error(error.message);
+  const byUser={};(data||[]).forEach(r=>{(byUser[r.user_id]=byUser[r.user_id]||{})[r.date]=r;});
+  // Với team: bỏ người đã nghỉ việc và không có dữ liệu trong tháng
+  if(scope!=='one')emps=emps.filter(e=>e.is_active!==false||byUser[e.id]);
+  const asOf=(getTodayVN()<to?getTodayVN():to);
+  const out=await Promise.all(emps.map(async e=>{
+    const b=attBuildDays(e,byUser[e.id]||{},y,m);
+    let leave=null;
+    if(attIsOfficial(e)&&e.ngay_len_chinh_thuc){try{leave=await calcLeaveQuota(e.id,e.ngay_len_chinh_thuc,asOf);}catch(_){}}
+    return {emp:e,days:b.days,T:b.T,leave};
+  }));
+  return {y,m,thang,list:out};
+}
+const _ATT_COL={WE:'FFE9E9EE',NL:'FFFFF2C2',NKP:'FFFFD6D6',NP:'FFD9ECFF',LATE:'FFFFE2C2'};
+async function attExportXlsx(pack){
+  const wb=new ExcelJS.Workbook();wb.creator='Maison De KCT - OPS';wb.created=new Date();
+  const title='BẢNG CHẤM CÔNG THÁNG '+pad2(pack.m+1)+'/'+pack.y;
+  const hdrStyle=(row)=>{row.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3A2A1E'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true};c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};});row.height=30;};
+  const box=(row)=>row.eachCell({includeEmpty:true},c=>{c.border={top:{style:'thin',color:{argb:'FFBBBBBB'}},bottom:{style:'thin',color:{argb:'FFBBBBBB'}},left:{style:'thin',color:{argb:'FFBBBBBB'}},right:{style:'thin',color:{argb:'FFBBBBBB'}}};});
+  // ── Sheet Tổng hợp ──
+  const ws=wb.addWorksheet('Tổng hợp',{views:[{state:'frozen',ySplit:3}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const cols=[['STT',5],['Mã NV',8],['Họ tên',24],['Loại HĐ',12],['Ngày đi làm',11],['NP',6],['NL',6],['NKP',6],['Tổng giờ công',12],['Số lần trễ',9],['Tổng phút trễ',10],['Lương theo công (VNĐ)',18],['Phép năm đã dùng',11],['Phép năm còn lại',11],['Chữ ký NV',16],['Ghi chú',22]];
+  ws.columns=cols.map((c,i)=>({key:'c'+i,width:c[1]}));
+  ws.mergeCells(1,1,1,cols.length);ws.getCell(1,1).value=title+' — Maison De KCT';ws.getCell(1,1).font={bold:true,size:14};ws.getCell(1,1).alignment={horizontal:'center'};
+  ws.mergeCells(2,1,2,cols.length);ws.getCell(2,1).value='Lương theo công chưa gồm phụ cấp, bonus. Xuất lúc '+new Date().toLocaleString('vi-VN');ws.getCell(2,1).font={italic:true,size:10,color:{argb:'FF666666'}};ws.getCell(2,1).alignment={horizontal:'center'};
+  const h=ws.getRow(3);cols.forEach((c,i)=>h.getCell(i+1).value=c[0]);hdrStyle(h);
+  const tot={wd:0,np:0,nl:0,nkp:0,hours:0,late:0,lateMin:0,salary:0};
+  pack.list.forEach((x,i)=>{
+    const T=x.T;Object.keys(tot).forEach(k=>tot[k]+=T[k]);
+    const r=ws.addRow([i+1,x.emp.employee_code,x.emp.full_name,attIsOfficial(x.emp)?'Chính thức':'Thử việc',T.wd,T.np,T.nl,T.nkp,T.hours,T.late,T.lateMin,T.salary,x.leave?x.leave.used:'—',x.leave?x.leave.remaining:'—','','']);
+    r.getCell(12).numFmt='#,##0';r.height=26;box(r);['E','F','G','H','I','J','K','M','N','A','B','D'].forEach(k=>r.getCell(k).alignment={horizontal:'center',vertical:'middle'});
+    if(T.late>0)r.getCell(10).fill={type:'pattern',pattern:'solid',fgColor:{argb:_ATT_COL.LATE}};
+    if(T.nkp>0)r.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:_ATT_COL.NKP}};
+  });
+  const tr=ws.addRow(['','','TỔNG','',tot.wd,tot.np,tot.nl,tot.nkp,tot.hours,tot.late,tot.lateMin,tot.salary,'','','','']);
+  tr.font={bold:true};tr.getCell(12).numFmt='#,##0';box(tr);tr.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3EDE5'}});
+  ws.addRow([]);const sg=ws.addRow(['','','Người lập bảng','','','','','','Kế toán','','','','Manager / CEO']);sg.font={bold:true};
+  // ── Mỗi nhân viên 1 sheet ──
+  const used=new Set(['Tổng hợp']);
+  pack.list.forEach(x=>{
+    let nm=((x.emp.employee_code||'NV')+' '+(x.emp.nickname||x.emp.full_name||'')).replace(/[\\\/\?\*\[\]:]/g,'').slice(0,28);let k=nm,n=2;while(used.has(k))k=nm.slice(0,26)+' '+n++;used.add(k);
+    const w=wb.addWorksheet(k,{views:[{state:'frozen',ySplit:4}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    const dc=[['Ngày',11],['Thứ',6],['Check-in',10],['Check-out',10],['Giờ công',9],['Trạng thái',16],['Trễ (phút)',10],['Lương ngày (VNĐ)',16],['Ghi chú',36]];
+    w.columns=dc.map((c,i)=>({key:'d'+i,width:c[1]}));
+    w.mergeCells(1,1,1,dc.length);w.getCell(1,1).value=title;w.getCell(1,1).font={bold:true,size:13};w.getCell(1,1).alignment={horizontal:'center'};
+    w.mergeCells(2,1,2,dc.length);w.getCell(2,1).value=(x.emp.full_name||'')+' · '+(x.emp.employee_code||'')+' · '+(attIsOfficial(x.emp)?'Chính thức':'Thử việc');w.getCell(2,1).alignment={horizontal:'center'};
+    const hh=w.getRow(4);dc.forEach((c,i)=>hh.getCell(i+1).value=c[0]);hdrStyle(hh);
+    x.days.forEach(d=>{
+      const r=w.addRow([pad2(d.d)+'/'+pad2(pack.m+1)+'/'+pack.y,DAYS[d.dow],d.ci||'—',d.co||'—',(d.type==='WE'||d.type==='NONE'||d.type==='NKP')?'':d.hours,d.label,d.lateMin||'',d.salary||'',d.note]);
+      r.getCell(8).numFmt='#,##0';box(r);[1,2,3,4,5,6,7].forEach(i=>r.getCell(i).alignment={horizontal:'center'});
+      const col=d.type==='WE'?_ATT_COL.WE:d.type==='NL'?_ATT_COL.NL:d.type==='NKP'?_ATT_COL.NKP:d.type==='NP'?_ATT_COL.NP:(d.lateMin>0?_ATT_COL.LATE:null);
+      if(col)r.eachCell({includeEmpty:true},c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:col}});
+    });
+    const T=x.T;const t=w.addRow(['TỔNG','','','',T.hours,'Đi làm '+T.wd+' · NP '+T.np+' · NL '+T.nl+' · NKP '+T.nkp,T.lateMin,T.salary,'Trễ '+T.late+' lần'+(x.leave?(' · Phép còn '+x.leave.remaining+'/'+x.leave.quota):'')]);
+    t.font={bold:true};t.getCell(8).numFmt='#,##0';box(t);t.eachCell({includeEmpty:true},c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3EDE5'}});
+    w.addRow([]);const sg2=w.addRow(['Nhân viên ký','','','','','Kế toán','','','Manager / CEO']);sg2.font={bold:true};
+  });
+  const buf=await wb.xlsx.writeBuffer();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=pack.list.length===1?`ChamCong_${pack.list[0].emp.employee_code}_${pack.thang}.xlsx`:`ChamCong_Team_${pack.thang}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function attExportPdf(pack,win){
+  const esc=t=>String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const title='BẢNG CHẤM CÔNG THÁNG '+pad2(pack.m+1)+'/'+pack.y;
+  const bg={WE:'#ececf0',NL:'#fff2c2',NKP:'#ffd6d6',NP:'#d9ecff'};
+  const sig=(a,b,c)=>`<table class="sig"><tr><td>${a}<br><i>(Ký, ghi rõ họ tên)</i></td><td>${b}<br><i>(Ký, ghi rõ họ tên)</i></td><td>${c}<br><i>(Ký, ghi rõ họ tên)</i></td></tr></table>`;
+  let h=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+  @page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:0}
+  h1{font-size:16px;text-align:center;margin:0 0 2px}.sub{text-align:center;color:#555;margin-bottom:8px;font-size:11px}
+  table.t{width:100%;border-collapse:collapse}table.t th{background:#3a2a1e;color:#fff;padding:5px 4px;border:1px solid #222;font-size:10.5px}
+  table.t td{border:1px solid #999;padding:4px;text-align:center}table.t td.l{text-align:left}tr.tot td{font-weight:700;background:#f3ede5}
+  .det th{padding:3px 3px;font-size:9px}.det td{padding:.6px 3px;font-size:8.5px;line-height:1.15}.det th{padding:2px 3px}.det+table.sig{margin-top:6px}.det+table.sig td{height:38px;font-size:10px}.pg{page-break-after:always;break-inside:avoid}.pg:last-child{page-break-after:auto}table.sig{width:100%;margin-top:10px;page-break-inside:avoid}table.sig td{text-align:center;width:33%;height:80px;vertical-align:top;font-weight:700}table.sig i{font-weight:400;color:#666;font-size:10px}
+  .hint{position:fixed;top:6px;right:8px;background:#fff3cd;border:1px solid #e0c36a;padding:6px 10px;border-radius:6px;font-size:12px}@media print{.hint{display:none}}
+  </style></head><body><div class="hint">Chọn <b>Lưu dưới dạng PDF</b> trong hộp thoại in · Khổ A4 ngang</div>`;
+  // Trang tổng hợp
+  const tot={wd:0,np:0,nl:0,nkp:0,hours:0,late:0,lateMin:0,salary:0};
+  let rows='';
+  pack.list.forEach((x,i)=>{Object.keys(tot).forEach(k=>tot[k]+=x.T[k]);const T=x.T;
+    rows+=`<tr><td>${i+1}</td><td>${esc(x.emp.employee_code)}</td><td class="l">${esc(x.emp.full_name)}</td><td>${attIsOfficial(x.emp)?'Chính thức':'Thử việc'}</td><td>${T.wd}</td><td>${T.np}</td><td>${T.nl}</td><td style="${T.nkp?'background:#ffd6d6':''}">${T.nkp}</td><td>${T.hours}</td><td style="${T.late?'background:#ffe2c2':''}">${T.late}</td><td>${T.lateMin}</td><td>${Math.round(T.salary).toLocaleString('vi-VN')}</td><td>${x.leave?x.leave.used:'—'}</td><td>${x.leave?x.leave.remaining:'—'}</td><td style="width:90px"></td></tr>`;});
+  h+=`<div class="pg"><h1>${esc(title)}</h1><div class="sub">Maison De KCT · Tổng hợp${pack.list.length>1?' toàn team':''} · Lương theo công chưa gồm phụ cấp, bonus</div>
+  <table class="t"><thead><tr><th>STT</th><th>Mã NV</th><th>Họ tên</th><th>Loại HĐ</th><th>Ngày đi làm</th><th>NP</th><th>NL</th><th>NKP</th><th>Tổng giờ công</th><th>Số lần trễ</th><th>Phút trễ</th><th>Lương theo công (VNĐ)</th><th>Phép đã dùng</th><th>Phép còn lại</th><th>Chữ ký NV</th></tr></thead><tbody>${rows}
+  <tr class="tot"><td colspan="4">TỔNG</td><td>${tot.wd}</td><td>${tot.np}</td><td>${tot.nl}</td><td>${tot.nkp}</td><td>${tot.hours}</td><td>${tot.late}</td><td>${tot.lateMin}</td><td>${Math.round(tot.salary).toLocaleString('vi-VN')}</td><td colspan="3"></td></tr></tbody></table>
+  ${sig('Người lập bảng','Kế toán','Manager / CEO')}</div>`;
+  // Mỗi nhân viên 1 trang
+  pack.list.forEach(x=>{
+    const T=x.T;
+    let r='';x.days.forEach(d=>{const c=d.type==='WE'?bg.WE:d.type==='NL'?bg.NL:d.type==='NKP'?bg.NKP:d.type==='NP'?bg.NP:(d.lateMin>0?'#ffe2c2':'');
+      r+=`<tr style="${c?'background:'+c:''}"><td>${pad2(d.d)}/${pad2(pack.m+1)}</td><td>${DAYS[d.dow]}</td><td>${d.ci||'—'}</td><td>${d.co||'—'}</td><td>${(d.type==='WE'||d.type==='NONE'||d.type==='NKP')?'':d.hours}</td><td>${esc(d.label)}</td><td>${d.lateMin||''}</td><td>${d.salary?Math.round(d.salary).toLocaleString('vi-VN'):''}</td><td class="l">${esc(d.note)}</td></tr>`;});
+    h+=`<div class="pg"><h1>${esc(title)}</h1><div class="sub"><b>${esc(x.emp.full_name)}</b> · ${esc(x.emp.employee_code)} · ${attIsOfficial(x.emp)?'Chính thức':'Thử việc'}${x.leave?` · Phép năm: đã dùng ${x.leave.used}, còn ${x.leave.remaining}/${x.leave.quota}`:''}</div>
+    <table class="t det"><thead><tr><th>Ngày</th><th>Thứ</th><th>Check-in</th><th>Check-out</th><th>Giờ công</th><th>Trạng thái</th><th>Trễ (phút)</th><th>Lương ngày (VNĐ)</th><th>Ghi chú</th></tr></thead><tbody>${r}
+    <tr class="tot"><td colspan="4">TỔNG</td><td>${T.hours}</td><td>Đi làm ${T.wd} · NP ${T.np} · NL ${T.nl} · NKP ${T.nkp}</td><td>${T.lateMin}</td><td>${Math.round(T.salary).toLocaleString('vi-VN')}</td><td class="l">Trễ ${T.late} lần</td></tr></tbody></table>
+    ${sig('Nhân viên','Kế toán','Manager / CEO')}</div>`;});
+  h+=`<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
+  win.document.open();win.document.write(h);win.document.close();
+}
+async function attExport(scope,fmt){
+  if(!curProfile||!(curProfile.role==='manager'||curProfile.role==='ceo')){alert('Chỉ Manager / CEO được xuất bảng chấm công.');return;}
+  const win=fmt==='pdf'?window.open('','_blank'):null; // mở ngay trong click để không bị chặn popup
+  if(fmt==='pdf'&&!win){alert('Trình duyệt chặn cửa sổ mới — cho phép popup rồi thử lại.');return;}
+  try{
+    if(win)win.document.write('<p style="font-family:Arial;padding:20px">Đang tạo bảng chấm công…</p>');
+    const pack=await attCollect(scope);
+    if(!pack.list.length){if(win)win.close();alert('Không có nhân viên để xuất.');return;}
+    if(fmt==='xlsx')await attExportXlsx(pack);else attExportPdf(pack,win);
+  }catch(e){if(win)win.close();console.error('[attExport]',e);alert('Xuất lỗi: '+(e.message||e));}
 }
 function changeMonth(d){curMonth+=d;if(curMonth>11){curMonth=0;curYear++;}if(curMonth<0){curMonth=11;curYear--;}renderAttTable();}
 
@@ -6488,6 +6646,7 @@ function switchTab(name,el){
   if(name==='checkin'){renderCheckinPage();renderAllLog();}
   else if(name==='attendance'){
     document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';
+    document.getElementById('att-export-wrap').style.display=(curProfile&&(curProfile.role==='manager'||curProfile.role==='ceo'))?'flex':'none';
     renderAttTable();
     renderCheckinPage();
     renderAllLog();
