@@ -4860,7 +4860,7 @@ async function renderKPITeamSummary(thang){
     qc('kpiset:'+thang,()=>sb.from('kpi_settings').select('nguong_dat,target_potential,target_bao_gia,target_talktime,target_calls').eq('thang',thang).maybeSingle(),60000),
   ]);
   const nguongDat=kpiSet?.nguong_dat||80;
-  const saleProfiles=allProfiles.filter(p=>p.role==='sale'||p.role==='leader');
+  const saleProfiles=allProfiles.filter(p=>(p.role==='sale'||p.role==='leader')&&p.is_active!==false&&(p.status||'active')==='active'&&!p.ngay_nghi_viec);
 
   // Merge: all sales + their KPI if exists
   const rows=saleProfiles.map(p=>{
