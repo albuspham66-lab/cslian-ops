@@ -580,6 +580,33 @@ select{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;p
 html[data-skin=glass] .att-xmenu{background:rgba(44,32,23,.82);backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3)}
 html[data-skin=glass] .att-xbtn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
 html[data-skin=glass] .att-xi:hover .att-xi-i{background:color-mix(in srgb,var(--mv-accent,#f5a65b) 30%,transparent);color:#fff}
+/* ── Period bar (Daily / Dashboard) ── */
+.pbwrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pb{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pb-nav{display:flex;align-items:center;gap:2px;padding:3px;border-radius:14px;background:var(--bg3);border:1px solid var(--border2,var(--border))}
+.pb-arrow{width:30px;height:30px;border:0;border-radius:10px;background:transparent;color:var(--text2);cursor:pointer;display:grid;place-items:center;transition:background .12s,color .12s}
+.pb-arrow:hover{background:rgba(255,255,255,.12);color:var(--text)}
+.pb-label{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-width:150px;justify-content:center;white-space:nowrap}
+.pb-label:hover{background:rgba(255,255,255,.1)}.pb-label svg:first-child{color:var(--accent);opacity:.9}
+.pb-seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:14px;background:var(--bg3);border:1px solid var(--border2,var(--border))}
+.pb-seg button{height:28px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--text2);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.pb-seg button:hover{color:var(--text)}.pb-seg button.active{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.pb-cap{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:0 8px 0 10px}
+.pb-acts{display:flex;gap:6px}.pb-act{height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--border2,var(--border));background:var(--bg3);color:var(--text2);font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .12s,color .12s,transform .12s}
+.pb-act:hover{color:var(--text);background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.pb-pop{position:absolute;top:calc(100% + 8px);left:0;width:310px;padding:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--border2,var(--border));box-shadow:0 20px 56px rgba(0,0,0,.45);z-index:70;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .16s,transform .2s cubic-bezier(.22,.8,.3,1),visibility 0s .2s}
+.pb-pop.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .16s,transform .2s cubic-bezier(.22,.8,.3,1)}
+.pb-ph{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--text3);margin-bottom:8px}
+.pb-chips{display:flex;flex-wrap:wrap;gap:6px}.pb-chips button{padding:6px 11px;border-radius:99px;border:1px solid var(--border2,var(--border));background:var(--bg3);color:var(--text2);font:inherit;font-size:12px;cursor:pointer;transition:all .12s}
+.pb-chips button:hover{background:var(--accent);color:#fff;border-color:transparent}
+.pb-dates{display:flex;align-items:center;gap:8px}.pb-dates input{flex:1;min-width:0;height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--border2,var(--border));background:var(--bg3);color:var(--text);font:inherit;font-size:12px;color-scheme:dark}.pb-dates span{color:var(--text3)}
+.pb-apply{width:100%;margin-top:12px;height:34px;border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+html[data-skin=glass] .pb-pop{background:rgba(44,32,23,.88);backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3)}
+html[data-skin=glass] .pb-nav,html[data-skin=glass] .pb-seg,html[data-skin=glass] .pb-act{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+html[data-skin=glass] .pb-seg button.active{background:var(--mv-accent,#f5a65b);color:#2a1a0c}
+html[data-skin=glass] .pb-chips button:hover,html[data-skin=glass] .pb-apply{background:var(--mv-accent,#f5a65b);color:#2a1a0c}
+html[data-skin=glass] .pb-label svg:first-child{color:var(--mv-accent,#f5a65b)}
+@media(max-width:700px){.pbwrap{justify-content:flex-start}.pb-label{min-width:120px}.pb-pop{left:auto;right:0}}
 .doc-cat-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--bg3)!important;color:var(--text2)!important;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;outline:none}
 .doc-item{padding:10px 12px;border-radius:10px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:4px}
 .doc-item:hover{background:var(--bg3)}
@@ -1110,26 +1137,26 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
     <div id="page-daily" class="page-content">
       <div class="page-header">
         <div><h2>Daily Tracking</h2><div class="page-sub" id="daily-sub">Tổng hợp KPI theo khoảng thời gian</div></div>
-        <div class="dr-wrap">
-          <div class="dr-input-group">
-            <label>Từ</label>
-            <input type="date" id="daily-from" class="dr-input" onchange="onDailyDateChange()"/>
-            <span class="dr-sep">→</span>
-            <label>Đến</label>
-            <input type="date" id="daily-to" class="dr-input" onchange="onDailyDateChange()"/>
+        <div class="dr-wrap pbwrap">
+          <input type="hidden" id="daily-from"/><input type="hidden" id="daily-to"/>
+          <div class="pb" id="pb-daily">
+            <div class="pb-nav"><button class="pb-arrow" onclick="pbStep('daily',-1)" aria-label="Previous"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <button class="pb-label" id="pb-daily-label" onclick="pbPop('daily')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="pb-daily-txt"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button class="pb-arrow" onclick="pbStep('daily',1)" aria-label="Next"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+            <div class="pb-seg" id="pb-daily-seg">
+              <button data-p="month" onclick="pbSet('daily','month')">Month</button><button data-p="quarter" onclick="pbSet('daily','quarter')">Quarter</button><button data-p="year" onclick="pbSet('daily','year')">Year</button><button data-p="custom" onclick="pbPop('daily',true)">Custom</button>
+            </div>
+            <div class="pb-pop" id="pb-daily-pop">
+              <div class="pb-ph">QUICK RANGES</div>
+              <div class="pb-chips"><button onclick="pbPreset('daily','today')">Today</button><button onclick="pbPreset('daily','week')">This week</button><button onclick="pbPreset('daily','7')">Last 7 days</button><button onclick="pbPreset('daily','30')">Last 30 days</button><button onclick="pbPreset('daily','lastmonth')">Last month</button><button onclick="pbPreset('daily','ytd')">Year to date</button></div>
+              <div class="pb-ph" style="margin-top:12px">CUSTOM RANGE</div>
+              <div class="pb-dates"><input type="date" id="pb-daily-f"/><span>→</span><input type="date" id="pb-daily-t"/></div>
+              <button class="pb-apply" onclick="pbApplyCustom('daily')">Apply</button>
+            </div>
           </div>
-          <div class="dr-quick" style="border-right:1px solid var(--border2);padding-right:8px;margin-right:2px">
-            <span style="font-size:10px;color:var(--text3);margin-right:2px">Kỳ:</span>
-            <button class="dr-quick-btn active" id="dqb-daily-month" onclick="setDailyPeriod('month')">Tháng</button>
-            <button class="dr-quick-btn" id="dqb-daily-quarter" onclick="setDailyPeriod('quarter')">Quý</button>
-            <button class="dr-quick-btn" id="dqb-daily-year" onclick="setDailyPeriod('year')">Năm</button>
-          </div>
-          <div class="dr-quick">
-            <span style="font-size:10px;color:var(--text3);margin-right:2px">Xem:</span>
-            <button class="dr-quick-btn active" id="dv-day" onclick="setDailyView('day')">Theo ngày</button>
-            <button class="dr-quick-btn" id="dv-week" onclick="setDailyView('week')">Theo tuần</button>
-            <button class="dr-quick-btn" id="dv-quarter" onclick="setDailyView('quarter')">Theo quý</button>
-            <button class="dr-quick-btn" id="dv-year" onclick="setDailyView('year')">Theo năm</button>
+          <div class="pb-seg pb-view" title="Group rows by">
+            <span class="pb-cap">View</span>
+            <button class="active" id="dv-day" onclick="setDailyView('day')">Day</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-quarter" onclick="setDailyView('quarter')">Quarter</button><button id="dv-year" onclick="setDailyView('year')">Year</button>
           </div>
           <button class="btn-sm btn-primary" id="daily-input-btn" onclick="openDailyInputModal()">✏️ Nhập</button>
         </div>
@@ -1142,22 +1169,28 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
     <div id="page-dashboard" class="page-content">
       <div class="page-header">
         <div><h2>Dashboard</h2><div class="page-sub" id="dash-sub">Kết quả so với Plan</div></div>
-        <div class="dr-wrap">
-          <div class="dr-input-group">
-            <label>Từ</label>
-            <input type="date" id="dash-from" class="dr-input" onchange="onDashDateChange()"/>
-            <span class="dr-sep">→</span>
-            <label>Đến</label>
-            <input type="date" id="dash-to" class="dr-input" onchange="onDashDateChange()"/>
+        <div class="dr-wrap pbwrap">
+          <input type="hidden" id="dash-from"/><input type="hidden" id="dash-to"/>
+          <div class="pb" id="pb-dash">
+            <div class="pb-nav"><button class="pb-arrow" onclick="pbStep('dash',-1)" aria-label="Previous"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <button class="pb-label" id="pb-dash-label" onclick="pbPop('dash')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="pb-dash-txt"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button class="pb-arrow" onclick="pbStep('dash',1)" aria-label="Next"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+            <div class="pb-seg" id="pb-dash-seg">
+              <button data-p="month" onclick="pbSet('dash','month')">Month</button><button data-p="quarter" onclick="pbSet('dash','quarter')">Quarter</button><button data-p="year" onclick="pbSet('dash','year')">Year</button><button data-p="custom" onclick="pbPop('dash',true)">Custom</button>
+            </div>
+            <div class="pb-pop" id="pb-dash-pop">
+              <div class="pb-ph">QUICK RANGES</div>
+              <div class="pb-chips"><button onclick="pbPreset('dash','today')">Today</button><button onclick="pbPreset('dash','week')">This week</button><button onclick="pbPreset('dash','7')">Last 7 days</button><button onclick="pbPreset('dash','30')">Last 30 days</button><button onclick="pbPreset('dash','lastmonth')">Last month</button><button onclick="pbPreset('dash','ytd')">Year to date</button></div>
+              <div class="pb-ph" style="margin-top:12px">CUSTOM RANGE</div>
+              <div class="pb-dates"><input type="date" id="pb-dash-f"/><span>→</span><input type="date" id="pb-dash-t"/></div>
+              <button class="pb-apply" onclick="pbApplyCustom('dash')">Apply</button>
+            </div>
           </div>
-          <div class="dr-quick">
-            <button class="dr-quick-btn active" id="dqb-month" onclick="setDashPeriod('month')">Tháng</button>
-            <button class="dr-quick-btn" id="dqb-quarter" onclick="setDashPeriod('quarter')">Quý</button>
-            <button class="dr-quick-btn" id="dqb-year" onclick="setDashPeriod('year')">Năm</button>
+          <div class="pb-acts">
+            <button class="pb-act" onclick="_qcClearDash();renderDashboard()" title="Refresh data">🔄 <span>Refresh</span></button>
+            <button class="pb-act" onclick="openTargetForm()" title="Set targets">🎯 <span>Targets</span></button>
+            <button class="pb-act" onclick="openHolidaysModal()" title="Holidays">📅 <span>Holidays</span></button>
           </div>
-          <button class="btn-sm" onclick="renderDashboard()" style="border-color:var(--accent);color:var(--accent)">🔄 Refresh</button>
-          <button class="btn-sm" onclick="openTargetForm()" style="border-color:var(--warn);color:var(--warn)">🎯 Cài Target</button>
-          <button class="btn-sm" onclick="openHolidaysModal()" style="border-color:var(--leader);color:var(--leader)">📅 Ngày nghỉ</button>
         </div>
       </div>
 
@@ -7446,61 +7479,77 @@ function getYearRange(ref){
 }
 
 var _dashActivePeriod='month';
-
-function setDashPeriod(period){
-  _dashActivePeriod=period;
-  var range=period==='month'?getMonthRange():period==='quarter'?getQuarterRange():getYearRange();
-  document.getElementById('dash-from').value=range.from;
-  document.getElementById('dash-to').value=range.to;
-  ['month','quarter','year'].forEach(function(p){
-    document.getElementById('dqb-'+p).classList.toggle('active',p===period);
-  });
-  scheduleRenderDashboard();
-}
-
-function onDashDateChange(){
-  ['month','quarter','year'].forEach(function(p){
-    document.getElementById('dqb-'+p).classList.remove('active');
-  });
-  _dashActivePeriod='custom';
-  scheduleRenderDashboard();
-}
-
-function initDashFilter(){
-  var range=getMonthRange();
-  document.getElementById('dash-from').value=range.from;
-  document.getElementById('dash-to').value=range.to;
-  document.getElementById('dqb-month').classList.add('active');
-}
-
-// ---- Daily period helpers ----
 var _dailyActivePeriod='month';
-
-function setDailyPeriod(period){
-  _dailyActivePeriod=period;
-  var range=period==='month'?getMonthRange():period==='quarter'?getQuarterRange():getYearRange();
-  document.getElementById('daily-from').value=range.from;
-  document.getElementById('daily-to').value=range.to;
-  ['month','quarter','year'].forEach(function(p){
-    document.getElementById('dqb-daily-'+p).classList.toggle('active',p===period);
-  });
-  renderDaily();
+function _qcClearDash(){try{qcClear('dash:');}catch(e){}}
+// ── Period bar dùng chung: prefix 'dash' | 'daily' ──
+var _PB={dash:{get:function(){return _dashActivePeriod;},set:function(p){_dashActivePeriod=p;},apply:function(){scheduleRenderDashboard();}},
+         daily:{get:function(){return _dailyActivePeriod;},set:function(p){_dailyActivePeriod=p;},apply:function(){renderDaily();}}};
+var _MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function _pbD(ds){return new Date(ds+'T00:00:00');}
+function _pbRange(period,anchorDs){
+  var a=_pbD(anchorDs),y=a.getFullYear(),m=a.getMonth();
+  if(period==='month')return {from:localDateStr(new Date(y,m,1)),to:localDateStr(new Date(y,m+1,0))};
+  if(period==='quarter'){var q=Math.floor(m/3)*3;return {from:localDateStr(new Date(y,q,1)),to:localDateStr(new Date(y,q+3,0))};}
+  return {from:localDateStr(new Date(y,0,1)),to:localDateStr(new Date(y,12,0))};
 }
-
-function onDailyDateChange(){
-  ['month','quarter','year'].forEach(function(p){
-    document.getElementById('dqb-daily-'+p).classList.remove('active');
-  });
-  _dailyActivePeriod='custom';
-  renderDaily();
+function _pbLabel(period,f,t){
+  var a=_pbD(f),b=_pbD(t);
+  if(period==='month')return _MON[a.getMonth()]+' '+a.getFullYear();
+  if(period==='quarter')return 'Q'+(Math.floor(a.getMonth()/3)+1)+' '+a.getFullYear();
+  if(period==='year')return String(a.getFullYear());
+  var o={day:'2-digit',month:'short'};var s1=a.toLocaleDateString('en-GB',o),s2=b.toLocaleDateString('en-GB',o);
+  return a.getFullYear()===b.getFullYear()?s1+' – '+s2+' '+b.getFullYear():s1+' '+a.getFullYear()+' – '+s2+' '+b.getFullYear();
 }
-
-function initDailyFilter(){
-  var range=getMonthRange();
-  document.getElementById('daily-from').value=range.from;
-  document.getElementById('daily-to').value=range.to;
-  document.getElementById('dqb-daily-month').classList.add('active');
+function pbRender(k){
+  var f=document.getElementById(k+'-from').value,t=document.getElementById(k+'-to').value,p=_PB[k].get();
+  if(!f||!t)return;
+  document.getElementById('pb-'+k+'-txt').textContent=_pbLabel(p,f,t);
+  document.querySelectorAll('#pb-'+k+'-seg button').forEach(function(b){b.classList.toggle('active',b.dataset.p===p);});
+  document.getElementById('pb-'+k+'-f').value=f;document.getElementById('pb-'+k+'-t').value=t;
 }
+function _pbCommit(k,period,from,to){
+  _PB[k].set(period);
+  document.getElementById(k+'-from').value=from;document.getElementById(k+'-to').value=to;
+  pbRender(k);_PB[k].apply();
+}
+function pbSet(k,period){
+  var f=document.getElementById(k+'-from').value||getMonthRange().from;
+  var r=_pbRange(period,f);_pbCommit(k,period,r.from,r.to);pbClose();
+}
+function pbStep(k,dir){
+  var p=_PB[k].get(),f=document.getElementById(k+'-from').value,t=document.getElementById(k+'-to').value,a=_pbD(f);
+  if(p==='custom'){var span=Math.round((_pbD(t)-a)/864e5)+1;var nf=new Date(a);nf.setDate(nf.getDate()+dir*span);var nt=new Date(nf);nt.setDate(nt.getDate()+span-1);return _pbCommit(k,'custom',localDateStr(nf),localDateStr(nt));}
+  var n=p==='month'?1:p==='quarter'?3:12;var anchor=localDateStr(new Date(a.getFullYear(),a.getMonth()+dir*n,1));
+  var r=_pbRange(p,anchor);_pbCommit(k,p,r.from,r.to);
+}
+function pbPop(k,custom){
+  var pop=document.getElementById('pb-'+k+'-pop'),on=!pop.classList.contains('on');
+  pbClose();if(on||custom){pop.classList.add('on');if(custom){var el=document.getElementById('pb-'+k+'-f');if(el)el.focus();}}
+}
+function pbClose(){document.querySelectorAll('.pb-pop.on').forEach(function(e){e.classList.remove('on');});}
+function pbApplyCustom(k){
+  var f=document.getElementById('pb-'+k+'-f').value,t=document.getElementById('pb-'+k+'-t').value;
+  if(!f||!t)return;if(f>t){var x=f;f=t;t=x;}
+  _pbCommit(k,'custom',f,t);pbClose();
+}
+function pbPreset(k,name){
+  var now=_pbD(getTodayVN()),f,t=localDateStr(now);
+  if(name==='today'){f=t;}
+  else if(name==='week'){var d=(now.getDay()+6)%7;var s0=new Date(now);s0.setDate(now.getDate()-d);var e0=new Date(s0);e0.setDate(s0.getDate()+6);f=localDateStr(s0);t=localDateStr(e0);}
+  else if(name==='7'||name==='30'){var s1=new Date(now);s1.setDate(now.getDate()-(+name-1));f=localDateStr(s1);}
+  else if(name==='lastmonth'){f=localDateStr(new Date(now.getFullYear(),now.getMonth()-1,1));t=localDateStr(new Date(now.getFullYear(),now.getMonth(),0));}
+  else if(name==='ytd'){f=localDateStr(new Date(now.getFullYear(),0,1));}
+  _pbCommit(k,'custom',f,t);pbClose();
+}
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.pb'))pbClose();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')pbClose();});
+// Giữ API cũ (các chỗ khác còn gọi)
+function setDashPeriod(p){pbSet('dash',p);}
+function onDashDateChange(){_dashActivePeriod='custom';pbRender('dash');scheduleRenderDashboard();}
+function initDashFilter(){if(document.getElementById('dash-from').value){pbRender('dash');return;}var r=getMonthRange();_dashActivePeriod='month';document.getElementById('dash-from').value=r.from;document.getElementById('dash-to').value=r.to;pbRender('dash');}
+function setDailyPeriod(p){pbSet('daily',p);}
+function onDailyDateChange(){_dailyActivePeriod='custom';pbRender('daily');renderDaily();}
+function initDailyFilter(){if(document.getElementById('daily-from').value){pbRender('daily');return;}var r=getMonthRange();_dailyActivePeriod='month';document.getElementById('daily-from').value=r.from;document.getElementById('daily-to').value=r.to;pbRender('daily');}
 
 // Debounce renderDashboard — cancel pending call nếu có call mới trong 300ms
 var _dashDebounceTimer=null;
