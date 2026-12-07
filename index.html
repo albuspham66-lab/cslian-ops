@@ -2068,6 +2068,34 @@ const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{
     flowType:'implicit'
   }
 });
+// ===== Giờ server: chống chỉnh đồng hồ máy =====
+(function(){
+  var RD=Date,O=0;
+  window.Date=new Proxy(RD,{
+    construct:function(t,a,nt){return a.length?Reflect.construct(t,a,nt):new t(t.now()+O);},
+    get:function(t,k){return k==='now'?function(){return t.now()+O;}:Reflect.get(t,k,t);},
+    apply:function(t){return new t(t.now()+O).toString();}
+  });
+  window._clockBanner=function(sk){
+    var el=document.getElementById('clock-skew-bar');
+    if(Math.abs(sk)<120){if(el)el.remove();return;}
+    if(!document.body)return;
+    if(!el){el=document.createElement('div');el.id='clock-skew-bar';el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#c0392b;color:#fff;font-size:12px;padding:6px 12px;text-align:center;font-weight:600';document.body.appendChild(el);}
+    el.textContent='⚠ Your computer clock is off by '+Math.round(Math.abs(sk)/60)+' min — the system uses server time. Please fix your clock. / Đồng hồ máy lệch '+Math.round(Math.abs(sk)/60)+' phút, hệ thống đang dùng giờ server.';
+  };
+  window._clockSync=async function(){
+    try{
+      var t0=RD.now(),r=await sb.rpc('server_now'),t1=RD.now();
+      if(r.error||r.data==null||!isFinite(Number(r.data)))return;
+      O=Number(r.data)-Math.round((t0+t1)/2);
+      var sk=Math.round(O/1000);window._clockSkew=sk;window._clockBanner(sk);
+      if(Math.abs(sk)>=120&&window.currentUser)sb.rpc('clock_skew_report',{p_skew_sec:sk}).then(function(){},function(){});
+    }catch(e){}
+  };
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)window._clockSync();});
+  setInterval(function(){window._clockSync();},300000);
+  window._clockSync();
+})();
 // CRM client để sync avatar_url
 const CRM_URL='https://ajsakaddylbpppxlidfe.supabase.co';
 // Không còn khóa service trong HTML: gọi edge function sync-profile-to-crm (chỉ manager/admin).
@@ -2348,12 +2376,13 @@ function avColor(i){return (document.documentElement.getAttribute('data-skin')==
 
 // CLOCK
 function updateClock(){
-  const n=new Date();
-  document.getElementById('live-clock').textContent=`${pad2(n.getHours())}:${pad2(n.getMinutes())}:${pad2(n.getSeconds())}`;
+  // Luôn hiển thị giờ Việt Nam (UTC+7) theo giờ server, không theo múi giờ/đồng hồ máy
+  const n=new Date(new Date().getTime()+7*3600000);
+  document.getElementById('live-clock').textContent=`${pad2(n.getUTCHours())}:${pad2(n.getUTCMinutes())}:${pad2(n.getUTCSeconds())}`;
   const days=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-  document.getElementById('live-date').textContent=`${days[n.getDay()]}, ${pad2(n.getDate())}/${pad2(n.getMonth()+1)}/${n.getFullYear()}`;
+  document.getElementById('live-date').textContent=`${days[n.getUTCDay()]}, ${pad2(n.getUTCDate())}/${pad2(n.getUTCMonth()+1)}/${n.getUTCFullYear()}`;
   const cc=document.getElementById('ci-clock');
-  if(cc)cc.innerHTML=`${pad2(n.getHours())}:${pad2(n.getMinutes())}<span>:${pad2(n.getSeconds())}</span>`;
+  if(cc)cc.innerHTML=`${pad2(n.getUTCHours())}:${pad2(n.getUTCMinutes())}<span>:${pad2(n.getUTCSeconds())}</span>`;
 }
 setInterval(updateClock,1000);updateClock();
 
@@ -2391,7 +2420,8 @@ function qc(key,fn,ttl){var now=Date.now(),e=_qcStore[key];if(e&&now-e.t<(ttl||3
   _qcInflight[key]=p;return p;}
 function qcClear(pre){Object.keys(_qcStore).forEach(function(k){if(!pre||k.indexOf(pre)===0)delete _qcStore[k];});}
 async function initApp(user){
-  curUser=user;
+  curUser=user;window.currentUser=user;
+  if(window._clockSync)window._clockSync();
   const [profRes, prodsRes, profilesRes] = await Promise.all([
     sb.from('profiles').select('*').eq('id',user.id).single(),
     sb.from('products').select('*').eq('active',true),
@@ -2712,9 +2742,11 @@ function _renderAllLogHTML(logs){
   }).join('');
 }
 
+function _vnHM(d){const x=new Date(d.getTime()+7*3600000);return `${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}:00`;}
 async function doCheckIn(){
+  // new Date() = giờ server (đã hiệu chỉnh); DB trigger vẫn ép lại giờ lưu = now() của server
   const now=new Date(),ds=getCaDate(now);
-  const t=`${pad2(now.getHours())}:${pad2(now.getMinutes())}:00`;
+  const t=_vnHM(now);
   const tsz=now.toISOString();
   const {error}=await sb.from('attendance').upsert({user_id:curProfile.id,date:ds,checkin_time:tsz,status:'WD'},{onConflict:'user_id,date'});
   if(error){toast('Lỗi: '+error.message,'error');return;}
@@ -2731,7 +2763,7 @@ async function doCheckIn(){
 
 async function doCheckOut(){
   const now=new Date(),ds=getCaDate(now);
-  const t=`${pad2(now.getHours())}:${pad2(now.getMinutes())}:00`;
+  const t=_vnHM(now);
   const tsz=now.toISOString();
   // Verify checkin record exists for this date
   // Invalidate micro-cache so next render re-fetches fresh data
