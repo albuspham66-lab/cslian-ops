@@ -463,6 +463,44 @@ th.num{text-align:right;}
 .ov-step span{font-size:13px;color:var(--text3);line-height:20px;}
 .ov-step.done span{color:var(--text2);}.ov-step.now span{color:var(--text);font-weight:700;}
 @media(max-width:900px){.ov-hero{grid-template-columns:1fr 1fr;}.ov-grid{grid-template-columns:1fr;}.ov-side{position:static;}.ov-body{padding:16px;}}
+
+/* ===== Vendor Update timeline ===== */
+.vu-count{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.08);color:var(--text2);letter-spacing:0;}
+.vu-count:empty{display:none;}
+.vu-compose{display:flex;flex-direction:column;gap:8px;align-items:flex-end;margin-bottom:14px;}
+.vu-compose textarea{width:100%;resize:none;font-size:13px;min-height:54px;}
+.vu-list{max-height:340px;overflow-y:auto;padding-right:4px;position:relative;}
+.vu-it{display:flex;gap:10px;padding-bottom:14px;position:relative;}
+.vu-it:not(:last-child)::before{content:'';position:absolute;left:14px;top:30px;bottom:0;width:2px;background:var(--border2);}
+.vu-av{width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(245,200,110,.18);color:var(--gold);}
+.vu-av.adm{background:rgba(110,179,247,.18);color:var(--blue);}
+.vu-av.old{background:rgba(255,255,255,.08);color:var(--text3);}
+.vu-bd{flex:1;min-width:0;background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:12px;padding:9px 12px;}
+.vu-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;}
+.vu-hd b{color:var(--text);font-weight:600;}
+.vu-role{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 6px;border-radius:10px;background:rgba(110,179,247,.15);color:var(--blue);}
+.vu-tm{margin-left:auto;font-size:11px;color:var(--text3);white-space:nowrap;}
+.vu-tx{font-size:13px;color:var(--text2);margin-top:5px;white-space:pre-wrap;word-break:break-word;line-height:1.5;}
+.vu-x{border:none;background:none;color:var(--text3);cursor:pointer;font-size:12px;padding:0 2px;}
+.vu-x:hover{color:var(--red);}
+.vu-empty{font-size:12px;color:var(--text3);text-align:center;padding:14px 0;}
+
+/* ===== Edit order modal (redesign — không cần cuộn) ===== */
+.cm-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 26px;border-bottom:1px solid var(--border2);flex-shrink:0;}
+.cm-total{text-align:right;background:rgba(245,200,110,.08);border:1px solid rgba(245,200,110,.25);border-radius:12px;padding:8px 16px;}
+.cm-total small{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);}
+.cm-total b{font-family:'JetBrains Mono';font-size:20px;color:var(--gold);}
+.cm-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 26px;overflow-y:auto;flex:1;}
+.cm-card{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:16px 18px;}
+.cm-card .section-title{margin-bottom:12px;}
+.cm .fg{margin-bottom:12px;}
+.cm .fl{margin-bottom:5px;}
+.cm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cm-sub{color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0;}
+.cm-hint{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.4;}
+.cm-formula{font-size:11px;color:var(--text3);border-top:1px dashed var(--border2);padding-top:10px;line-height:1.5;}
+.cm-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 26px;border-top:1px solid var(--border2);flex-shrink:0;background:rgba(255,255,255,.02);}
+@media(max-width:900px){.cm-body{grid-template-columns:1fr;padding:14px;}.cm-head,.cm-foot{padding:14px;}}
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
 .tag-bolsa{background:rgba(245,166,35,.12);color:var(--amber);}
@@ -786,8 +824,8 @@ html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
           <option value="delivered">Đã nhận</option>
           <option value="completed">Hoàn thành</option>
           <option value="cancelled">Đã huỷ</option>
-          <option value="shipped_delivered" style="display:none;">Đã ship (dashboard)</option>
-          <option value="not_cancelled" style="display:none;">Không tính đã huỷ (dashboard)</option>
+          <option value="shipped_delivered" style="display:none;">Đã ship + Đã nhận</option>
+          <option value="not_cancelled" style="display:none;">Tất cả trừ Đã huỷ</option>
         </select>
         <select class="filter-select" id="ord-month" onchange="renderOrders()">
           <option value="">Tất cả tháng</option>
@@ -1289,10 +1327,13 @@ html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
             <button class="btn btn-ghost btn-sm" onclick="openTrackingModal(_ovId)" id="ov-trk-btn"></button>
           </section>
           <section class="ov-card">
-            <div class="section-title">💬 Vendor Update</div>
-            <textarea id="ov-notes" rows="4" placeholder="Vendor ghi nhận tiến độ, cập nhật thông tin..."
-              style="width:100%;resize:vertical;font-size:12px;" oninput="markDirty()"></textarea>
-            <button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="saveVendorNotesOV()">💾 Lưu ghi chú</button>
+            <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;">💬 Vendor Update <span id="ov-upd-count" class="vu-count"></span></div>
+            <div class="vu-compose">
+              <textarea id="ov-notes" rows="2" placeholder="Viết cập nhật tiến độ… (Ctrl+Enter để đăng)"
+                oninput="markDirty();this.style.height='auto';this.style.height=Math.min(140,this.scrollHeight)+'px'" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();saveVendorNotesOV();}"></textarea>
+              <button class="btn btn-gold btn-sm" id="ov-upd-btn" onclick="saveVendorNotesOV()">Đăng cập nhật</button>
+            </div>
+            <div class="vu-list" id="ov-upd-list"></div>
           </section>
           <section class="ov-card">
             <div class="section-title">💰 Chi tiết tài chính</div>
@@ -1529,77 +1570,91 @@ html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
 
 <!-- Order Detail Edit Modal -->
 <div class="mbg" id="m-cost">
-  <div class="modal">
-    <div class="modal-title">✏️ Chỉnh sửa đơn hàng</div>
+  <div class="modal cm" style="max-width:1060px;width:96vw;padding:0;display:flex;flex-direction:column;overflow:hidden;">
     <input type="hidden" id="cost-order-id">
-    <div id="cost-name" style="font-size:13px;color:var(--gold);margin-bottom:16px;font-weight:600;"></div>
-    <div class="fgrid2">
-      <div class="fg">
-        <label class="fl">Vendor</label>
-        <select id="cost-vendor" onchange="onVendorChange()">
-          <option value="BOLSA">BOLSA</option><option value="ONS">ONS</option><option value="TSPA">TSPA</option><option value="NEOBA">NEOBA (mua đứt)</option>
-        </select>
+    <div class="cm-head">
+      <div>
+        <div class="modal-title" style="margin:0;font-size:20px;">✏️ Chỉnh sửa đơn hàng</div>
+        <div id="cost-name" style="font-size:12px;color:var(--text3);margin-top:3px;font-weight:500;"></div>
       </div>
-      <div class="fg" id="cost-shipping-wrap" style="display:none;">
-        <label class="fl">Shipping ($) <span style="color:var(--text3);font-weight:400;">— chỉ TSPA</span></label>
-        <input type="number" id="cost-shipping" step="0.01" min="0" oninput="recalcCostGap()">
-      </div>
-      <div class="fg"><label class="fl">Cost Price ($)</label><input type="number" id="cost-price" step="0.01" min="0" oninput="recalcCostGap()"></div>
-      <div class="fg"><label class="fl">Price Gap ($) <span style="color:var(--text3);font-weight:400;">— tự tính</span></label><input type="number" id="cost-gap" step="0.01" min="0" readonly style="opacity:.75;cursor:not-allowed;"></div>
-      <div class="fg"><label class="fl">Charge Fee ($)</label><input type="number" id="cost-selling" step="0.01" min="0" oninput="recalcCostGap()"></div>
-      <div class="fg">
-        <label class="fl">Commission % <span style="color:var(--text3);font-weight:400;">(trên Total − Gap − Shipping − Headspa − Referral − Charge Fee)</span></label>
-        <select id="cost-comm-pct" onchange="onCommPctChange()">
-          <option value="3">3%</option><option value="5">5%</option><option value="7">7%</option>
-          <option value="__custom__">Tuỳ chỉnh %</option>
-          <option value="__manual__">Nhập tay số tiền</option>
-        </select>
-        <input type="number" id="cost-comm-pct-custom" step="0.01" min="0" placeholder="Nhập % tuỳ chỉnh" style="margin-top:6px;display:none;" oninput="recalcCommission()">
-      </div>
-      <div class="fg"><label class="fl">Commission ($) <span id="cost-comm-auto-tag" style="color:var(--text3);font-weight:400;">— tự tính</span></label><input type="number" id="cost-comm" step="0.01" min="0" oninput="recalcTotalComm()"></div>
-      <div class="fg">
-        <label class="fl">% Price Gap → Tổng Commission</label>
-        <select id="cost-gap-pct" onchange="onGapPctChange()">
-          <option value="100">100%</option><option value="70">70%</option><option value="60">60%</option>
-          <option value="__custom__">Tuỳ chỉnh %</option>
-        </select>
-        <input type="number" id="cost-gap-pct-custom" step="0.01" min="0" placeholder="Nhập % tuỳ chỉnh" style="margin-top:6px;display:none;" oninput="recalcTotalComm()">
-      </div>
-      <div class="fg">
-        <label class="fl">Headspa Amount ($) <span style="color:var(--text3);font-weight:400;">— phần Total Amount thuộc headspa bed</span></label>
-        <input type="number" id="cost-headspa" step="0.01" min="0" oninput="recalcCommission()">
-        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Headspa Bonus = số tiền này × 7%, cộng thêm vào Tổng Commission bên dưới</div>
-      </div>
-      <div class="fg">
-        <label class="fl">Referral Amount ($) <span style="color:var(--text3);font-weight:400;">— trích cho người giới thiệu</span></label>
-        <input type="number" id="cost-referral" step="0.01" min="0" oninput="recalcCostGap()">
-        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Trừ vào Price Gap, không đụng Base Commission (áp dụng mọi vendor)</div>
-      </div>
-      <div class="fg span2" style="background:var(--card2);border-radius:var(--rsm);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
-        <span style="font-size:12px;color:var(--text3);">Tổng Commission = Commission + (%Gap × Price Gap) + Headspa Bonus (7%)</span>
-        <span id="cost-total-comm-preview" style="font-family:'JetBrains Mono';font-weight:700;color:var(--gold);font-size:15px;"></span>
-      </div>
-      <div class="fg"><label class="fl">Payment Method</label>
-        <select id="cost-payment">
-          <option value="">-- Chọn --</option>
-          <option>Zelle Kashant</option><option>Zelle Bolsa</option>
-          <option>Check Kashant</option><option>Check Bolsa</option>
-          <option>Wire Transfer</option><option>Credit Card</option>
-          <option value="__other__">Khác...</option>
-        </select>
-        <input type="text" id="cost-payment-other" placeholder="Nhập phương thức khác..." style="margin-top:6px;display:none;">
-      </div>
-      <div class="fg"><label class="fl">Order Type</label>
-        <select id="cost-order-type">
-          <option value="">-- Chọn --</option>
-          <option>Custom</option><option>In Stock</option>
-        </select>
-      </div>
-      <div class="fg span2"><label class="fl">Note (Admin)</label><textarea id="cost-note" rows="2"></textarea></div>
+      <div class="cm-total"><small>Tổng Commission</small><b id="cost-total-comm-preview"></b></div>
     </div>
-    <div class="mfoot">
+    <div class="cm-body">
+      <section class="cm-card">
+        <div class="section-title">📦 Đơn hàng</div>
+        <div class="fg">
+          <label class="fl">Vendor</label>
+          <select id="cost-vendor" onchange="onVendorChange()">
+            <option value="BOLSA">BOLSA</option><option value="ONS">ONS</option><option value="TSPA">TSPA</option><option value="NEOBA">NEOBA (mua đứt)</option>
+          </select>
+        </div>
+        <div class="fg" id="cost-shipping-wrap" style="display:none;">
+          <label class="fl">Shipping ($) <span class="cm-sub">chỉ TSPA</span></label>
+          <input type="number" id="cost-shipping" step="0.01" min="0" oninput="recalcCostGap()">
+        </div>
+        <div class="fg"><label class="fl">Payment Method</label>
+          <select id="cost-payment">
+            <option value="">-- Chọn --</option>
+            <option>Zelle Kashant</option><option>Zelle Bolsa</option>
+            <option>Check Kashant</option><option>Check Bolsa</option>
+            <option>Wire Transfer</option><option>Credit Card</option>
+            <option value="__other__">Khác...</option>
+          </select>
+          <input type="text" id="cost-payment-other" placeholder="Nhập phương thức khác..." style="margin-top:6px;display:none;">
+        </div>
+        <div class="fg"><label class="fl">Order Type</label>
+          <select id="cost-order-type">
+            <option value="">-- Chọn --</option>
+            <option>Custom</option><option>In Stock</option>
+          </select>
+        </div>
+        <div class="fg" style="margin-bottom:0;"><label class="fl">Note (Admin)</label><textarea id="cost-note" rows="3"></textarea></div>
+      </section>
+      <section class="cm-card">
+        <div class="section-title">💲 Giá vốn &amp; phí</div>
+        <div class="cm-two">
+          <div class="fg"><label class="fl">Cost Price ($)</label><input type="number" id="cost-price" step="0.01" min="0" oninput="recalcCostGap()"></div>
+          <div class="fg"><label class="fl">Price Gap ($) <span class="cm-sub">tự tính</span></label><input type="number" id="cost-gap" step="0.01" min="0" readonly style="opacity:.75;cursor:not-allowed;"></div>
+        </div>
+        <div class="fg"><label class="fl">Charge Fee ($)</label><input type="number" id="cost-selling" step="0.01" min="0" oninput="recalcCostGap()"></div>
+        <div class="fg">
+          <label class="fl">Headspa Amount ($)</label>
+          <input type="number" id="cost-headspa" step="0.01" min="0" oninput="recalcCommission()">
+          <div class="cm-hint">Phần Total thuộc headspa bed · Bonus = số tiền × 7%, cộng vào Tổng Commission</div>
+        </div>
+        <div class="fg" style="margin-bottom:0;">
+          <label class="fl">Referral Amount ($)</label>
+          <input type="number" id="cost-referral" step="0.01" min="0" oninput="recalcCostGap()">
+          <div class="cm-hint">Trích cho người giới thiệu · trừ vào Price Gap, mọi vendor</div>
+        </div>
+      </section>
+      <section class="cm-card">
+        <div class="section-title">🏆 Hoa hồng</div>
+        <div class="fg">
+          <label class="fl">Commission %</label>
+          <select id="cost-comm-pct" onchange="onCommPctChange()">
+            <option value="3">3%</option><option value="5">5%</option><option value="7">7%</option>
+            <option value="__custom__">Tuỳ chỉnh %</option>
+            <option value="__manual__">Nhập tay số tiền</option>
+          </select>
+          <input type="number" id="cost-comm-pct-custom" step="0.01" min="0" placeholder="Nhập % tuỳ chỉnh" style="margin-top:6px;display:none;" oninput="recalcCommission()">
+          <div class="cm-hint">Tính trên Total − Gap − Shipping − Headspa − Referral − Charge Fee</div>
+        </div>
+        <div class="fg"><label class="fl">Commission ($) <span id="cost-comm-auto-tag" class="cm-sub">— tự tính</span></label><input type="number" id="cost-comm" step="0.01" min="0" oninput="recalcTotalComm()"></div>
+        <div class="fg">
+          <label class="fl">% Price Gap → Tổng Commission</label>
+          <select id="cost-gap-pct" onchange="onGapPctChange()">
+            <option value="100">100%</option><option value="70">70%</option><option value="60">60%</option>
+            <option value="__custom__">Tuỳ chỉnh %</option>
+          </select>
+          <input type="number" id="cost-gap-pct-custom" step="0.01" min="0" placeholder="Nhập % tuỳ chỉnh" style="margin-top:6px;display:none;" oninput="recalcTotalComm()">
+        </div>
+        <div class="cm-formula">Tổng Commission = Commission + (%Gap × Price Gap) + Headspa Bonus (7%)</div>
+      </section>
+    </div>
+    <div class="cm-foot">
       <button class="btn btn-ghost" onclick="closeModal('m-cost')">Huỷ</button>
-      <button class="btn btn-gold" onclick="saveCost()">Lưu</button>
+      <button class="btn btn-gold" onclick="saveCost()">💾 Lưu thay đổi</button>
     </div>
   </div>
 </div>
@@ -1751,9 +1806,11 @@ const CRM_KEY='sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
 async function crmFetch(path,opts){
   opts=opts||{};const method=opts.method||'GET';
   try{
+    if(window._crmProxyMissing)throw 0;
     const{data:{session}}=await sb.auth.getSession();
     const r=await fetch(`${CRM_URL}/functions/v1/vendor-crm-proxy`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':CRM_KEY},body:JSON.stringify({method,path,body:opts.body?JSON.parse(opts.body):undefined})});
     if(r.status!==404)return r;
+    window._crmProxyMissing=true;
   }catch(e){}
   return fetch(`${CRM_URL}/rest/v1/${path}`,{method,headers:{'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Content-Type':'application/json','Accept':'application/json',...(method==='PATCH'?{'Prefer':'return=minimal'}:{})},body:opts.body});
 }
@@ -2127,7 +2184,8 @@ function _renderOrderView(o){
     trkBtn.textContent='✏️ Cập nhật';
   }else{trkEl.innerHTML='<span style="color:var(--text3);font-size:12px;">Chưa có tracking</span>';trkBtn.textContent='+ Nhập tracking';}
   // Notes
-  document.getElementById('ov-notes').value=o.vendor_notes||'';
+  document.getElementById('ov-notes').value='';document.getElementById('ov-notes').style.height='auto';
+  loadOvUpdates(o);prefetchInvoice(o);
   // Design Files — upload thật (Storage) hoặc link ngoài, hiển thị chung 1 danh sách
   const files=allFiles.filter(f=>String(f.order_id)===String(o.id));
   const isAdmin=currentProfile?.role==='admin';
@@ -2285,22 +2343,71 @@ function closeOrderView(){
   }
 }
 
+// ── Vendor Update: lịch sử cập nhật (bảng vendor_order_updates) ──
+let _ovUpd={};
+const _vuEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function _vuTime(ts){
+  const d=new Date(ts),diff=(Date.now()-d.getTime())/1000;
+  const abs=d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  let rel=diff<60?'vừa xong':diff<3600?Math.floor(diff/60)+' phút trước':diff<86400?Math.floor(diff/3600)+' giờ trước':diff<604800?Math.floor(diff/86400)+' ngày trước':'';
+  return rel?rel+' · '+abs:abs;
+}
+async function loadOvUpdates(o){
+  const id=String(o.id);
+  renderOvUpdates(o,_ovUpd[id]||null);
+  const{data,error}=await sb.from('vendor_order_updates').select('*').eq('order_id',o.id).order('created_at',{ascending:false}).limit(200);
+  if(error){ // bảng chưa tạo: vẫn hiển thị ghi chú cũ
+    _ovUpd[id]=[];
+  }else _ovUpd[id]=data||[];
+  if(String(_ovId)===id)renderOvUpdates(o,_ovUpd[id]);
+}
+function renderOvUpdates(o,list){
+  const el=document.getElementById('ov-upd-list');if(!el)return;
+  const cnt=document.getElementById('ov-upd-count');
+  if(list===null){el.innerHTML='<div class="vu-empty">Đang tải…</div>';if(cnt)cnt.textContent='';return;}
+  const isAdmin=currentProfile?.role==='admin';
+  const ini=n=>String(n||'?').trim().split(/\s+/).slice(-1)[0].slice(0,2).toUpperCase();
+  let h=list.map(u=>`<div class="vu-it"><div class="vu-av${u.author_role==='admin'?' adm':''}">${_vuEsc(ini(u.author_name))}</div>
+    <div class="vu-bd"><div class="vu-hd"><b>${_vuEsc(u.author_name||'—')}</b>${u.author_role==='admin'?'<span class="vu-role">Admin</span>':''}<span class="vu-tm">${_vuTime(u.created_at)}</span>${(isAdmin||u.author_id===currentUser?.id)?`<button class="vu-x" title="Xoá" onclick="deleteOvUpdate('${u.id}')">✕</button>`:''}</div>
+    <div class="vu-tx">${_vuEsc(u.body)}</div></div></div>`).join('');
+  const legacy=(o.vendor_notes||'').trim();
+  if(legacy&&!list.some(u=>u.body===legacy))h+=`<div class="vu-it"><div class="vu-av old">📝</div><div class="vu-bd"><div class="vu-hd"><b>Ghi chú trước đây</b></div><div class="vu-tx">${_vuEsc(legacy)}</div></div></div>`;
+  el.innerHTML=h||'<div class="vu-empty">Chưa có cập nhật nào</div>';
+  if(cnt)cnt.textContent=list.length?list.length+' cập nhật':'';
+}
 async function saveVendorNotesOV(){
-  const notes=document.getElementById('ov-notes')?.value||'';
-  const{error}=await sb.from('vendor_orders').update({vendor_notes:notes}).eq('id',_ovId);
-  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
+  const ta=document.getElementById('ov-notes');
+  const notes=(ta?.value||'').trim();
+  if(!notes){toast('Hãy nhập nội dung cập nhật','var(--amber)');return;}
+  const btn=document.getElementById('ov-upd-btn');if(btn)btn.disabled=true;
   const o=allOrders.find(x=>x.id==_ovId);
+  const row={order_id:parseInt(_ovId),body:notes,author_id:currentUser.id,author_name:currentProfile?.full_name||currentProfile?.email||'—',author_role:currentProfile?.role||'vendor'};
+  const{data,error}=await sb.from('vendor_order_updates').insert(row).select().single();
+  if(btn)btn.disabled=false;
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
+  // giữ cột vendor_notes = cập nhật mới nhất (tương thích các màn hình cũ)
+  await sb.from('vendor_orders').update({vendor_notes:notes}).eq('id',_ovId);
   if(o)o.vendor_notes=notes;
+  const id=String(_ovId);_ovUpd[id]=[data,...(_ovUpd[id]||[])];
+  if(ta){ta.value='';ta.style.height='auto';}
   _ovDirty=false;
   document.getElementById('ov-dirty-warn').style.display='none';
-  // Vendor sửa ghi chú tiến độ → báo admin
-  if(currentProfile?.role!=='admin'&&notes.trim()){
+  renderOvUpdates(o,_ovUpd[id]);
+  toast('✅ Đã đăng cập nhật','var(--green)');
+  // Vendor đăng cập nhật → báo admin
+  if(currentProfile?.role!=='admin'){
     await sb.from('notifications').insert({
       type:'vendor_note',order_id:parseInt(_ovId),is_read:false,audience:'admin',
       message:`${currentProfile.full_name} vừa cập nhật ghi chú tiến độ cho đơn ${o?.invoice_no||_ovId}`
     });
   }
-  toast('✅ Đã lưu ghi chú','var(--green)');
+}
+async function deleteOvUpdate(uid){
+  if(!confirm('Xoá cập nhật này?'))return;
+  const{error}=await sb.from('vendor_order_updates').delete().eq('id',uid);
+  if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
+  const id=String(_ovId);_ovUpd[id]=(_ovUpd[id]||[]).filter(u=>String(u.id)!==String(uid));
+  renderOvUpdates(allOrders.find(x=>x.id==_ovId),_ovUpd[id]);
 }
 
 function dl(label,val,cls='',color=''){
@@ -2906,6 +3013,28 @@ async function syncFromCRM(){
 
 
 // ══ INVOICE VIEW ══
+// ── Invoice: tải trước + cache (mở đơn là bắt đầu tải → bấm Invoice hiện ngay) ──
+const _invCache={};
+function getInvData(o){
+  const k=String(o.crm_order_id||'');
+  if(!k)return Promise.resolve({items:[],inv:{},company:{name:'Maison De KCT',address:'',phone:'',logo_url:''}});
+  if(_invCache[k])return _invCache[k];
+  const p=(async()=>{
+    const[ir,vr]=await Promise.all([crmFetch(`invoice_items?invoice_id=eq.${k}&select=*`),crmFetch(`invoices?id=eq.${k}&select=*`)]);
+    const items=ir.ok?await ir.json():[];
+    const invArr=vr.ok?await vr.json():[];const inv=invArr[0]||{};
+    let company={name:'Maison De KCT',address:'',phone:'',logo_url:''};
+    if(inv.company_id){
+      const cr=await crmFetch(`companies?id=eq.${inv.company_id}&select=*`);
+      const ca=cr.ok?await cr.json():[];if(ca[0])company=ca[0];
+    }
+    return{items:Array.isArray(items)?items:[],inv,company};
+  })();
+  _invCache[k]=p;p.catch(()=>{delete _invCache[k];});
+  return p;
+}
+function prefetchInvoice(o){try{if(o&&o.crm_order_id)getInvData(o).catch(()=>{});}catch(e){}}
+
 async function viewInvoice(orderId){
   const o=allOrders.find(x=>x.id==orderId);
   if(!o){toast('Không tìm thấy đơn','var(--red)');return;}
@@ -2928,25 +3057,22 @@ async function viewInvoice(orderId){
       <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;">Tracking</span><div style="font-size:13px;color:var(--blue);font-family:'JetBrains Mono';">${o.tracking_number||'Chưa có'}</div></div>
       ${o.note?`<div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;">Note</span><div style="font-size:12px;color:var(--text2);">${o.note}</div></div>`:''}
     </div>`;
-  // Load invoice items từ CRM (có ảnh sản phẩm)
-  const hdrs={'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'};
-  let _invItemsCache=[];
-  try{
-    const r=await crmFetch(`invoice_items?invoice_id=eq.${o.crm_order_id}&select=*`);
-    const items=r.ok?await r.json():[];
-    _invItemsCache=Array.isArray(items)?items:[];
-    document.getElementById('inv-items').innerHTML=_invItemsCache.length
-      ?_invItemsCache.filter(i=>!i.is_gift).map(i=>`<tr>
-        <td style="padding:8px;">${i.image_url?`<img src="${i.image_url}" onerror="this.style.display='none'" style="width:36px;height:36px;object-fit:cover;border-radius:6px;background:var(--card2);display:block;">`:''}</td>
+  // Items từ CRM (có ảnh sản phẩm) — dùng cache/tải trước; mở modal NGAY, điền sản phẩm khi có dữ liệu
+  document.getElementById('inv-items').innerHTML='<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text3);">Đang tải sản phẩm…</td></tr>';
+  window._invPdfData={o,items:[]};
+  const _renderInvItems=(items)=>{
+    document.getElementById('inv-items').innerHTML=items.length
+      ?items.filter(i=>!i.is_gift).map(i=>`<tr>
+        <td style="padding:8px;">${i.image_url?`<img src="${i.image_url}" loading="lazy" onerror="this.style.display='none'" style="width:36px;height:36px;object-fit:cover;border-radius:6px;background:var(--card2);">`:''}</td>
         <td style="padding:8px;font-size:12px;color:var(--text);">${i.product_name||'—'}${i.is_shipping?'<span style="font-size:10px;color:var(--text3);margin-left:6px;">[Ship]</span>':''}</td>
         <td style="padding:8px;text-align:center;font-size:12px;color:var(--text2);">${i.qty||1}</td>
         <td style="padding:8px;text-align:right;font-size:12px;font-family:'JetBrains Mono';color:var(--text2);">${fmtUSD(i.unit_price)}</td>
         <td style="padding:8px;text-align:right;font-size:12px;font-family:'JetBrains Mono';color:var(--gold);">${fmtUSD(i.amount)}</td>
       </tr>`).join('')
       :'<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text3);">Không có sản phẩm</td></tr>';
-  }catch{document.getElementById('inv-items').innerHTML='<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text3);">Không thể tải sản phẩm</td></tr>';}
-  // Cache cho nút "Xem/In PDF" — tránh fetch lại
-  window._invPdfData={o,items:_invItemsCache};
+  };
+  getInvData(o).then(d=>{if(window._invPdfData&&window._invPdfData.o===o){window._invPdfData.items=d.items;_renderInvItems(d.items);}})
+    .catch(()=>{document.getElementById('inv-items').innerHTML='<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text3);">Không thể tải sản phẩm</td></tr>';});
   document.getElementById('inv-totals').innerHTML=`
     <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
       <div style="display:flex;justify-content:space-between;"><span style="color:var(--text3);">Tổng</span><span style="font-family:'JetBrains Mono';color:var(--text);">${fmtUSD(o.total_amount)}</span></div>
@@ -2963,18 +3089,9 @@ async function printInvoicePDF(){
   const o=cache.o;
   toast('Đang tạo bản in…','var(--text2)');
   try{
-    const hdrs={'apikey':CRM_KEY,'Authorization':`Bearer ${CRM_KEY}`,'Accept':'application/json'};
-    const [invRes]=await Promise.all([
-      crmFetch(`invoices?id=eq.${o.crm_order_id}&select=*`)
-    ]);
-    const invArr=invRes.ok?await invRes.json():[];
-    const inv=invArr[0]||{};
-    let company={name:'Maison De KCT',address:'',phone:'',logo_url:''};
-    if(inv.company_id){
-      const cRes=await crmFetch(`companies?id=eq.${inv.company_id}&select=*`);
-      const cArr=cRes.ok?await cRes.json():[];
-      if(cArr[0])company=cArr[0];
-    }
+    const _d=await getInvData(o);
+    const inv=_d.inv||{};
+    const company=_d.company;
     const items=(cache.items||[]).filter(i=>!i.is_gift);
     const subtotal=items.reduce((s,i)=>s+(parseFloat(i.amount)||0),0);
     const tax=parseFloat(inv.tax_pct)||0;
@@ -6672,7 +6789,7 @@ input[type=date],input[type=month],input[type=time]{color-scheme:dark}
   function slPick(i){var s=sel;if(!s)return;var o=s.options[i];if(!o||o.disabled)return;var ch=s.selectedIndex!==i;s.selectedIndex=i;slClose();
     if(ch){s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));}}
   function slOpen(s){slMount();sel=s;var h='',last=null;
-    Array.prototype.forEach.call(s.options,function(o,i){var g=o.parentNode&&o.parentNode.tagName==='OPTGROUP'?o.parentNode:null;
+    Array.prototype.forEach.call(s.options,function(o,i){if(o.style&&o.style.display==='none'&&i!==s.selectedIndex)return;var g=o.parentNode&&o.parentNode.tagName==='OPTGROUP'?o.parentNode:null;
       if(g!==last){last=g;if(g)h+='<div class="sl-g">'+g.label.replace(/</g,'&lt;')+'</div>';}
       h+='<button type="button" class="sl-o'+(i===s.selectedIndex?' s':'')+'" data-i="'+i+'"'+(o.disabled?' disabled':'')+' role="option">'+((o.textContent||'').replace(/</g,'&lt;')||'&nbsp;')+'</button>';});
     sl.innerHTML=h;var r=s.getBoundingClientRect();sl.style.minWidth=Math.max(160,r.width)+'px';sl.classList.add('on');
