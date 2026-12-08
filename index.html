@@ -718,6 +718,43 @@ html[data-skin=glass] .seg-chip.on{background:var(--mv-accent,#f5a65b);color:#2a
 .at-c.we{background:transparent;cursor:default}.at-c.we:hover{transform:none;outline:none}.at-c.fut{background:var(--bg3);opacity:.35;cursor:default}
 .at-c.today{box-shadow:0 0 0 2px var(--accent)}
 html[data-skin=glass] .at-heat td.n{background:transparent;backdrop-filter:blur(8px)}
+
+/* ===== Payroll board (Lương & KPI) ===== */
+.sx-sum{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:12px;margin-bottom:16px}
+.sx-hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.sx-hero small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.sx-hero b{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.sx-hero span{font-size:12px;opacity:.85;margin-top:2px}
+.sx-kpi{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+.sx-kpi small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.sx-kpi b{display:block;font-size:18px;font-weight:700;margin-top:4px;color:var(--text);font-variant-numeric:tabular-nums}
+.sx-kpi i{display:block;font-style:normal;font-size:11px;color:var(--text3);margin-top:2px}
+.sx-bar{height:5px;border-radius:5px;background:var(--bg4);margin-top:8px;overflow:hidden}.sx-bar u{display:block;height:100%;background:var(--success);border-radius:5px}
+.sx-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:16px;background:var(--bg2)}
+.sx-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+.sx-tbl th{position:sticky;top:0;background:var(--bg3);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);text-align:right;padding:11px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.sx-tbl th:first-child,.sx-tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--bg2);z-index:1}
+.sx-tbl th:first-child{background:var(--bg3);z-index:2}
+.sx-tbl td{padding:12px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sx-tbl tbody tr:hover td{background:var(--bg3)}
+.sx-tbl tfoot td{font-weight:700;background:var(--bg3);border-bottom:none}
+.sx-who{display:flex;align-items:center;gap:10px}
+.sx-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--bg4);color:var(--text);flex:0 0 auto}
+.sx-who b{display:block;font-weight:600;color:var(--text)}.sx-who i{display:block;font-style:normal;font-size:11px;color:var(--text3)}
+.sx-chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;margin-left:6px;background:rgba(245,158,11,.15);color:var(--warn);vertical-align:middle}
+.sx-cong{display:inline-block;min-width:74px;text-align:right}.sx-cong .sx-bar{margin-top:5px}
+.sx-sub{display:block;font-size:10px;color:var(--text3);margin-top:1px}
+.sx-ded{color:var(--danger)}.sx-net{font-weight:700;color:var(--success);font-size:14px}
+.sx-act{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.sx-det{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:16px}
+.sx-card{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+.sx-card h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:0 0 8px;font-weight:700}
+.sx-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.sx-line:last-child{border-bottom:none}.sx-line span:first-child{color:var(--text2)}.sx-line b{font-variant-numeric:tabular-nums;font-weight:600}
+.sx-line.t{font-weight:700;border-top:1px solid var(--border);border-bottom:none;margin-top:4px;padding-top:10px}.sx-line.t span:first-child{color:var(--text)}
+.sx-net-card{background:linear-gradient(135deg,rgba(34,197,94,.18),rgba(34,197,94,.04));border:1px solid rgba(34,197,94,.35);border-radius:16px;padding:18px;margin-bottom:14px}
+.sx-net-card small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}.sx-net-card>b{display:block;font-size:28px;color:var(--success);margin-top:4px;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.sx-sum{grid-template-columns:1fr 1fr}.sx-hero{grid-column:1/-1}.sx-det{grid-template-columns:1fr}}
 </style>
 <style id="ops-glass-css">
 /* ══════ SKIN GLASS (tối ấm, kính mờ) — đồng bộ với Maison ══════ */
@@ -1235,6 +1272,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
             <span class="mlabel" id="sal-month-label"></span>
             <button class="mnbtn" onclick="changeMonthSal(1)">›</button>
           </div>
+          <button class="btn-sm" id="sal-recalc-btn" onclick="renderSalary(true)" title="Bỏ qua cache, tính lại toàn bộ từ dữ liệu mới nhất">↻ Tính lại</button>
           <button class="btn-sm" id="sal-thuong-le-btn" onclick="openThuongLeModal()" style="display:none">🎁 Thưởng lễ</button>
           <button class="btn-sm" id="sal-export-excel-btn" onclick="exportSalaryTableExcel()" style="display:none">📊 Xuất Excel</button>
           <button class="btn-sm btn-primary" id="sal-export-all-btn" onclick="exportAllPhieuLuong()">🖨️ Xuất tất cả PDF</button>
@@ -1268,7 +1306,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
           </div>
           <div class="pb-seg pb-view" title="Layout">
             <span class="pb-cap">View</span>
-            <button class="active" id="dv-day" onclick="setDailyView('day')">Day</button><button id="dv-heat" onclick="setDailyView('heat')">Heatmap</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-table" onclick="setDailyView('table')">Table</button>
+            <button id="dv-day" onclick="setDailyView('day')">Day</button><button class="active" id="dv-heat" onclick="setDailyView('heat')">Heatmap</button><button id="dv-week" onclick="setDailyView('week')">Week</button><button id="dv-table" onclick="setDailyView('table')">Table</button>
           </div>
           <button class="btn-sm" id="daily-sync-btn" onclick="syncCrmDaily()" title="Pull calls, Pot.New and quotes from CRM" style="display:none">🔄 Sync from CRM</button>
           <button class="btn-sm btn-primary" id="daily-input-btn" onclick="openDailyInputModal()">✏️ Nhập</button>
@@ -2846,7 +2884,9 @@ function calcDayLogic(rec,empType,luongNgay,luongGio){
 
 var _attCache={};
 async function renderAttTable(){
-  if(_attView==='team'&&isManagerRole(curProfile.role)){return renderAttTeam();}
+  var _pgA=document.getElementById('page-attendance');if(_pgA)_pgA.setAttribute('data-attv',_attView);
+  document.querySelectorAll('#att-view-seg button').forEach(function(b){b.classList.toggle('active',b.dataset.v===_attView);});
+  if(_attView==='team'){return renderAttTeam();}
   await loadHolidays(); // đảm bảo isHL() thấy đủ ngày nghỉ bù tùy chỉnh (không chỉ ngày lễ cố định)
   const isMgr=isManagerRole(curProfile.role);
   const empId=isMgr?(document.getElementById('att-emp-sel').value||curProfile.id):curProfile.id;
@@ -5078,7 +5118,7 @@ async function calcBackupLostUsd(empId,bm,thangBu){
   }catch(e){console.warn('[calcBackupLostUsd]',e.message);return 0;}
 }
 
-async function calcSalaryForEmp(empId,thang,salYear,salMonth){
+async function calcSalaryForEmp(empId,thang,salYear,salMonth,preExisting){
   const emp0=allProfilesMap[empId]||allProfiles.find(p=>p.id===empId);
   if(!emp0)return null;
   // Chặn TẬN GỐC: nhân viên chưa set "Ngày bắt đầu tính lương" (hoặc tháng
@@ -5098,18 +5138,16 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
       bhxh_vnd:0,so_nguoi_phu_thuoc_snapshot:0,mien_thue_vnd:0,
       thue_tncn_vnd:0,luong_thuc_nhan_vnd:0};
   }
-  await loadHolidays(); // đảm bảo isHL() thấy đủ ngày nghỉ bù tùy chỉnh khi tính công/lương
+  const _hlP=loadHolidays(); // đảm bảo isHL() thấy đủ ngày nghỉ bù tùy chỉnh khi tính công/lương (chạy song song với các query bên dưới)
   const emp=allProfilesMap[empId]||allProfiles.find(p=>p.id===empId);
   if(!emp)return null;
   // Thưởng lễ + Phép dư (khi nghỉ việc): giá trị Manager nhập tay/hệ thống
   // tính 1 lần lúc đánh dấu nghỉ việc — KHÔNG tính bằng công thức mỗi lần,
   // phải đọc lại từ bản ghi cũ để giữ nguyên qua các lần tính lại tự động.
-  const {data:existingSal}=await sb.from('salary_monthly').select('thuong_le_vnd,phep_du_payout_vnd').eq('user_id',empId).eq('thang',thang).maybeSingle();
-  const thuongLeVnd=existingSal?.thuong_le_vnd||0;
-  const phepDuPayoutVnd=existingSal?.phep_du_payout_vnd||0;
+  const _exP=preExisting!==undefined?Promise.resolve({data:preExisting}):sb.from('salary_monthly').select('thuong_le_vnd,phep_du_payout_vnd').eq('user_id',empId).eq('thang',thang).maybeSingle();
   const from=`${salYear}-${pad2(salMonth+1)}-01`,last=new Date(salYear,salMonth+1,0).getDate(),to=`${salYear}-${pad2(salMonth+1)}-${pad2(last)}`;
 
-  const [attRes, kpiRes, billingOrdsRes, settledOrdsRes] = await Promise.all([
+  const [attRes, kpiRes, billingOrdsRes, settledOrdsRes, _exRes] = await Promise.all([
     sb.from('attendance').select('*').eq('user_id',empId).gte('date',from).lte('date',to),
     sb.from('kpi_monthly').select('*').eq('user_id',empId).eq('thang',thang).maybeSingle(),
     // TẤT CẢ đơn có billing_month = tháng này (kể cả đang deposit) — dùng cho
@@ -5121,18 +5159,21 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
     // dùng để trả Bonus giường + Bonus chênh lệch giá (khoản "hoãn lại" đến
     // khi khách trả hết tiền). Cũng loại trừ Cancelled.
     sb.from('orders').select('*').eq('user_id',empId).eq('thang_tat_toan',thang).eq('is_settled',true)
-      .or('order_status.is.null,order_status.neq.Cancelled')
+      .or('order_status.is.null,order_status.neq.Cancelled'),
+    _exP,
+    _hlP
   ]);
+  const existingSal=_exRes&&_exRes.data;
+  const thuongLeVnd=existingSal?.thuong_le_vnd||0;
+  const phepDuPayoutVnd=existingSal?.phep_du_payout_vnd||0;
   const billingOrds=billingOrdsRes.data||[];
   const settledThisMonth=settledOrdsRes.data||[];
   const billingOrderIds=billingOrds.map(o=>o.id);
   const settledOrderIds=settledThisMonth.map(o=>o.id);
-  const itemsRes=billingOrderIds.length
-    ? await sb.from('order_items').select('*').in('order_id',billingOrderIds).eq('vendor','BOLSA')
-    : {data:[]};
-  const settledItemsRes=settledOrderIds.length
-    ? await sb.from('order_items').select('*').in('order_id',settledOrderIds).eq('vendor','BOLSA')
-    : {data:[]};
+  const [itemsRes,settledItemsRes]=await Promise.all([
+    billingOrderIds.length?sb.from('order_items').select('*').in('order_id',billingOrderIds).eq('vendor','BOLSA'):{data:[]},
+    settledOrderIds.length?sb.from('order_items').select('*').in('order_id',settledOrderIds).eq('vendor','BOLSA'):{data:[]}
+  ]);
 
   const recMap={};(attRes.data||[]).forEach(r=>recMap[r.date]=r);
   const ctM=effContractType(emp,thang); // loại HĐ hiệu lực của ĐÚNG tháng đang tính
@@ -5243,14 +5284,23 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
 
   const billingMonthsNeeded=[...new Set(settledThisMonth.map(o=>o.billing_month).filter(Boolean))];
   const bracketCache={};
+  // Mỗi billing_month chỉ query 1 lần (đơn + item BOLSA giường) — dùng chung cho cả 2 vòng bracket/extra bên dưới
+  const _bmMemo={};
+  const getBmData=bm=>_bmMemo[bm]||(_bmMemo[bm]=(async()=>{
+    const {data:ords}=await sb.from('orders').select('id,total_amount,is_settled,thang_tat_toan').eq('user_id',empId).eq('billing_month',bm).or('order_status.is.null,order_status.neq.Cancelled');
+    const ids=(ords||[]).map(o=>o.id);
+    let items=[];
+    if(ids.length){const r=await sb.from('order_items').select('order_id,so_luong').in('order_id',ids).eq('vendor','BOLSA').eq('la_bolsa',true);items=r.data||[];}
+    return {ords:ords||[],items};
+  })());
   await Promise.all(billingMonthsNeeded.map(async bm=>{
     if(bm===thang){bracketCache[bm]={rate:rateGiuong,tyLeDat};return;}
-    const {data:bmOrds}=await sb.from('orders').select('id,total_amount').eq('user_id',empId).eq('billing_month',bm).or('order_status.is.null,order_status.neq.Cancelled');
+    const _bd=await getBmData(bm);const bmOrds=_bd.ords;
     const bmOrdIds=(bmOrds||[]).map(o=>o.id);
     const bmTotal=(bmOrds||[]).reduce((s,o)=>s+(o.total_amount||0),0);
     let bmGiuong=0;
     if(bmOrdIds.length){
-      const {data:bmItems}=await sb.from('order_items').select('so_luong').in('order_id',bmOrdIds).eq('vendor','BOLSA').eq('la_bolsa',true);
+      const bmItems=_bd.items;
       bmGiuong=(bmItems||[]).reduce((s,i)=>s+(i.so_luong||0),0);
     }
     const bmTarget=isProbLikeType(effContractType(emp,bm))?TARGET_USD*0.85:TARGET_USD; // theo loại HĐ của ĐÚNG tháng gốc bm
@@ -5278,12 +5328,10 @@ async function calcSalaryForEmp(empId,thang,salYear,salMonth){
   // (kể cả lúc còn deposit) — chỉ THỜI ĐIỂM TRẢ bị hoãn, không đổi mốc.
   const extraBracketCache={};
   await Promise.all(billingMonthsNeeded.map(async bm=>{
-    const {data:bmOrds2}=await sb.from('orders').select('id,total_amount,is_settled,thang_tat_toan')
-      .eq('user_id',empId).eq('billing_month',bm).or('order_status.is.null,order_status.neq.Cancelled');
+    const _bd2=await getBmData(bm);const bmOrds2=_bd2.ords;
     const ordIds2=(bmOrds2||[]).map(o=>o.id);
     if(!ordIds2.length){extraBracketCache[bm]={extra:0,payable:false};return;}
-    const {data:bmItems2}=await sb.from('order_items').select('order_id,so_luong')
-      .in('order_id',ordIds2).eq('vendor','BOLSA').eq('la_bolsa',true);
+    const bmItems2=_bd2.items;
     const giuongOrderIds=new Set((bmItems2||[]).map(i=>i.order_id));
     const bmGiuongTotal=(bmItems2||[]).reduce((s,i)=>s+(i.so_luong||0),0);
     const {extra}=rateExtraForGiuong(bmGiuongTotal);
@@ -5458,7 +5506,8 @@ async function calcAndSaveSalaryFor(empId,thang,salYear,salMonth){
 // Bảng lương — tự động tính cho TẤT CẢ nhân viên khi vào trang.
 // Nhân viên đã chốt (is_locked) → đọc thẳng DB, không tính lại.
 // ============================================================
-async function renderSalary(){
+async function renderSalary(forceCalc){
+  forceCalc=forceCalc===true;
   const isMgr=curProfile&&isManagerRole(curProfile.role);
   _salCache={};
   document.getElementById('sal-month-label').textContent=`Tháng ${salMonth+1}/${salYear}`;
@@ -5479,33 +5528,43 @@ async function renderSalary(){
   if(!emps.length){tbody.innerHTML='<div class="card"><div class="empty">Không có nhân viên</div></div>';return;}
 
   // Render skeleton ngay — mỗi dòng có spinner, fill dần khi tính xong
+  window._salEmps=emps;window._salThang=thang;
   let rowsHtml=emps.map(e=>`
     <tr id="sal-row-${e.id}" class="sal-loading">
-      <td><span class="sal-name">${e.full_name}</span><span class="sal-code">${e.employee_code||''}</span></td>
-      <td colspan="2"><span class="sal-spinner-inline"></span>Đang tính...</td>
+      <td><div class="sx-who"><div class="sx-av">${(e.full_name||'?').trim().split(/\s+/).slice(-1)[0].slice(0,2).toUpperCase()}</div><div><b>${e.full_name}</b><i>${e.employee_code||''}</i></div></div></td>
+      <td colspan="8" style="text-align:left;color:var(--text3)"><span class="sal-spinner-inline"></span>Đang tính...</td>
     </tr>`).join('');
 
   tbody.innerHTML=`
-    <div class="card">
-      <table class="sal-tbl">
-        <thead><tr><th>Nhân viên</th><th>Tổng lương</th><th style="text-align:right">Hành động</th></tr></thead>
+    <div class="sx-sum" id="sx-sum"></div>
+    <div class="sx-wrap">
+      <table class="sx-tbl">
+        <thead><tr><th>Nhân viên</th><th>Ngày công</th><th>Lương cứng &amp; phụ cấp</th><th>Năng lực · KPI</th><th>Bonus &amp; thưởng</th><th>Gross</th><th>Khấu trừ</th><th>Thực nhận</th><th>Hành động</th></tr></thead>
         <tbody id="sal-tbl-body">${rowsHtml}</tbody>
+        <tfoot id="sx-foot"></tfoot>
       </table>
     </div>`;
 
   // Tính song song cho tất cả nhân viên — mỗi người fill kết quả ngay khi xong,
   // không chờ người khác (UI mượt, không delay tổng thể).
+  // 1 query lấy bảng lương của TẤT CẢ nhân viên (thay vì mỗi người 1 query)
+  const _allEx=await sb.from('salary_monthly').select('*').in('user_id',emps.map(e=>e.id)).eq('thang',thang);
+  const _exBy={};(_allEx.data||[]).forEach(r=>{_exBy[r.user_id]=r;});
+  window._salCalcAt=window._salCalcAt||{};
   emps.forEach(async(emp)=>{
     try{
-      const {data:existing}=await sb.from('salary_monthly').select('*').eq('user_id',emp.id).eq('thang',thang).maybeSingle();
+      const existing=_exBy[emp.id]||null;
       let sal=existing;
-      if(needRecalc(existing,thang)){
+      const _k=emp.id+'|'+thang,_recent=existing&&!forceCalc&&(Date.now()-(window._salCalcAt[_k]||0)<180000);
+      if(needRecalc(existing,thang)&&!_recent){
         // Chưa có, hoặc chưa chốt VÀ là tháng hiện tại/tháng trước → tính mới + ghi đè
-        const fresh=await calcSalaryForEmp(emp.id,thang,salYear,salMonth);
+        // (trong vòng 3 phút kể từ lần tính trước thì dùng lại kết quả đã lưu; nút "Tính lại" để ép tính)
+        const fresh=await calcSalaryForEmp(emp.id,thang,salYear,salMonth,existing?{thuong_le_vnd:existing.thuong_le_vnd,phep_du_payout_vnd:existing.phep_du_payout_vnd}:null);
         if(fresh){
           const mergedData={...fresh,is_locked:existing?.is_locked||false};
           const {data:saved}=await sb.from('salary_monthly').upsert(mergedData,{onConflict:'user_id,thang'}).select().maybeSingle();
           sal=saved||mergedData;
+          window._salCalcAt[_k]=Date.now();
         }
       }
       renderSalaryRow(emp,sal,thang,isMgr);
@@ -5520,26 +5579,59 @@ function renderSalaryRow(emp,sal,thang,isMgr){
   const row=document.getElementById('sal-row-'+emp.id);
   if(!row)return;
   row.classList.remove('sal-loading');
+  const who=`<td><div class="sx-who"><div class="sx-av">${(emp.full_name||'?').trim().split(/\s+/).slice(-1)[0].slice(0,2).toUpperCase()}</div><div><b>${emp.full_name}${(sal&&sal.p1_he_so===0.85)?'<span class="sx-chip">Thử việc</span>':''}</b><i>${emp.employee_code||''}</i></div></div></td>`;
   if(!sal){
-    row.innerHTML=`<td><span class="sal-name">${emp.full_name}</span><span class="sal-code">${emp.employee_code||''}</span></td><td style="color:var(--text3)">—</td><td></td>`;
+    row.innerHTML=who+`<td colspan="8" style="text-align:left;color:var(--text3)">—</td>`;
     return;
   }
   // Cache kết quả vừa tính/đọc — viewSalaryDetail và exportPhieuLuong dùng lại
   // ngay từ đây, tránh query lại DB (tránh race condition / RLS delay).
   _salCache[emp.id+'|'+thang]=sal;
   const locked=!!sal.is_locked;
-  const lockBtn=isMgr?`<button class="sal-lock-badge ${locked?'locked':'unlocked'}" onclick="toggleLockSalary('${emp.id}','${thang}')">${locked?'🔒 Đã chốt':(monthIsRecent(thang)?'🔓 Đang tính':'⚠️ Chưa chốt')}</button>`:
-    `<span class="sal-lock-badge ${locked?'locked':'unlocked'}">${locked?'🔒 Đã chốt':(monthIsRecent(thang)?'🔓 Đang tính':'⚠️ Chưa chốt')}</span>`;
-  row.innerHTML=`
-    <td><span class="sal-name">${emp.full_name}</span><span class="sal-code">${emp.employee_code||''}</span></td>
-    <td><span class="sal-total">${vndFmt(sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd)}</span></td>
-    <td>
-      <div class="sal-row-actions" style="justify-content:flex-end">
-        ${lockBtn}
-        <button class="icon-btn" title="Xem chi tiết" onclick="viewSalaryDetail('${emp.id}','${thang}')">👁️</button>
-        <button class="icon-btn" title="Xuất PDF" onclick="exportPhieuLuong('${emp.id}','${thang}')">🖨️</button>
-      </div>
-    </td>`;
+  const stTxt=locked?'🔒 Đã chốt':(monthIsRecent(thang)?'🔓 Đang tính':'⚠️ Chưa chốt');
+  const lockBtn=isMgr?`<button class="sal-lock-badge ${locked?'locked':'unlocked'}" title="Chốt / mở chốt" onclick="toggleLockSalary('${emp.id}','${thang}')">${stTxt}</button>`:
+    `<span class="sal-lock-badge ${locked?'locked':'unlocked'}">${stTxt}</span>`;
+  const m=salMetrics(sal);
+  const std=sal.cong_chuan_thang||22,pc=Math.min(100,Math.round((sal.ngay_cong_thuc_te||0)/std*100));
+  row.innerHTML=who+`
+    <td><span class="sx-cong"><b>${sal.ngay_cong_thuc_te}</b><span class="sx-sub">/ ${std} · ${sal.so_lan_tre||0} trễ</span><div class="sx-bar"><u style="width:${pc}%"></u></div></span></td>
+    <td>${vndFmt(m.fixed)}<span class="sx-sub">P1 ${vndFmt(sal.p1_thuc_te)}</span></td>
+    <td>${vndFmt(m.perf)}<span class="sx-sub">P2C ${vndFmt(sal.p2c)}</span></td>
+    <td>${vndFmt(m.bonus)}<span class="sx-sub">P3A $${Number(sal.p3a_total_usd||0).toFixed(0)}</span></td>
+    <td>${vndFmt(sal.tong_luong_vnd)}</td>
+    <td class="sx-ded">${m.ded?'−'+vndFmt(m.ded):'—'}</td>
+    <td><span class="sx-net">${vndFmt(m.net)}</span></td>
+    <td><div class="sx-act">${lockBtn}
+      <button class="icon-btn" title="Xem chi tiết" onclick="viewSalaryDetail('${emp.id}','${thang}')">👁️</button>
+      <button class="icon-btn" title="Xuất PDF" onclick="exportPhieuLuong('${emp.id}','${thang}')">🖨️</button></div></td>`;
+  salSummary();
+}
+
+// Nhóm các khoản lương để hiển thị (không đổi công thức tính)
+function salMetrics(sal){
+  const fixed=(sal.p1_thuc_te||0)+(sal.p2a||0)+(sal.p2b||0)+(sal.p3d_di_lai||0);
+  const perf=(sal.p2c||0)+(sal.p3b_chuyen_can||0)+(sal.p3c_kpi||0);
+  const bonus=(sal.tong_luong_vnd||0)-fixed-perf; // phần còn lại của Gross (P3A, backup, thưởng lễ, phép dư) → 3 cột luôn cộng đúng bằng Gross
+  const net=sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd;
+  const ded=Math.max(0,(sal.tong_luong_vnd||0)-(net||0));
+  return {fixed,perf,bonus,net,ded};
+}
+function salSummary(){
+  const el=document.getElementById('sx-sum');if(!el||!window._salEmps)return;
+  const th=window._salThang;
+  const rows=window._salEmps.map(e=>_salCache[e.id+'|'+th]).filter(Boolean);
+  if(!rows.length)return;
+  let gross=0,net=0,ded=0,locked=0,cong=0,std=0;
+  rows.forEach(r=>{const m=salMetrics(r);gross+=r.tong_luong_vnd||0;net+=m.net||0;ded+=m.ded;if(r.is_locked)locked++;cong+=r.ngay_cong_thuc_te||0;std+=r.cong_chuan_thang||22;});
+  const n=window._salEmps.length,pct=Math.round(rows.length/n*100);
+  el.innerHTML=`
+    <div class="sx-hero"><small>Tổng thực nhận · ${th}</small><b>${vndFmt(net)}</b><span>${rows.length}/${n} nhân viên${rows.length<n?' · đang tính…':''}</span></div>
+    <div class="sx-kpi"><small>Tổng Gross</small><b>${vndFmt(gross)}</b><i>trước khấu trừ</i></div>
+    <div class="sx-kpi"><small>Khấu trừ</small><b style="color:var(--danger)">${vndFmt(ded)}</b><i>BHXH · thuế TNCN</i></div>
+    <div class="sx-kpi"><small>Ngày công</small><b>${cong}<span style="font-size:12px;color:var(--text3)"> / ${std}</span></b><i>${std?Math.round(cong/std*100):0}% công chuẩn</i></div>
+    <div class="sx-kpi"><small>Đã chốt</small><b>${locked}<span style="font-size:12px;color:var(--text3)"> / ${rows.length}</span></b><div class="sx-bar"><u style="width:${rows.length?Math.round(locked/rows.length*100):0}%"></u></div></div>`;
+  const ft=document.getElementById('sx-foot');
+  if(ft&&rows.length===n)ft.innerHTML=`<tr><td>Tổng (${n})</td><td>${cong}</td><td>${vndFmt(rows.reduce((a,r)=>a+salMetrics(r).fixed,0))}</td><td>${vndFmt(rows.reduce((a,r)=>a+salMetrics(r).perf,0))}</td><td>${vndFmt(rows.reduce((a,r)=>a+salMetrics(r).bonus,0))}</td><td>${vndFmt(gross)}</td><td class="sx-ded">−${vndFmt(ded)}</td><td><span class="sx-net">${vndFmt(net)}</span></td><td></td></tr>`;
 }
 
 async function toggleLockSalary(empId,thang){
@@ -5577,7 +5669,16 @@ async function viewSalaryDetail(empId,thang){
   }
   if(!sal){toast('Chưa có dữ liệu lương — thử bấm lại sau vài giây','error');return;}
   const p3aVnd=Math.round((sal.p3a_total_usd||0)*(sal.ty_gia||TY_GIA));
+  const _m=salMetrics(sal);
   const html=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button class="btn-sm btn-ghost" onclick="renderSalary()">← Danh sách</button><span style="color:var(--text3);font-size:12px">${emp.full_name} · ${emp.employee_code||''} · ${thang}</span></div>
+    <div class="sx-net-card"><small>Lương thực nhận</small><b>${vndFmt(_m.net)}</b>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text2)">
+        <span>Lương cứng &amp; phụ cấp <b style="color:var(--text)">${vndFmt(_m.fixed)}</b></span>
+        <span>Năng lực · KPI <b style="color:var(--text)">${vndFmt(_m.perf)}</b></span>
+        <span>Bonus &amp; thưởng <b style="color:var(--text)">${vndFmt(_m.bonus)}</b></span>
+        <span>Khấu trừ <b style="color:var(--danger)">−${vndFmt(_m.ded)}</b></span>
+      </div></div>
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-label">📅 Ngày công</div><div class="stat-val" style="color:var(--accent)">${sal.ngay_cong_thuc_te}<span style="font-size:14px;font-weight:400;color:var(--text3)">/${sal.cong_chuan_thang||congChuanThang(...thang.split('-').map(Number))}</span></div><div class="stat-sub">Trễ: ${sal.so_lan_tre} lần · NKP: ${sal.so_ngay_nkp}</div></div>
       <div class="stat-card"><div class="stat-label">💵 Lương thực nhận</div><div class="stat-val" style="color:var(--success);font-size:18px">${vnd(sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd)}</div><div class="stat-sub">Tháng ${thang}</div></div>
@@ -5607,7 +5708,7 @@ async function viewSalaryDetail(empId,thang){
       ${(sal.dieu_chinh_thu_viec_vnd>0)?`<div class="salary-row"><span class="salary-label" style="color:#c0392b">Điều chỉnh thử việc (85% của thu nhập sau thuế)</span><span class="salary-val" style="color:#c0392b">−${vnd(sal.dieu_chinh_thu_viec_vnd)}</span></div>`:''}
       <div class="salary-row" style="margin-top:8px"><span>TỔNG LƯƠNG THỰC NHẬN</span><span class="salary-val">${vnd(sal.luong_thuc_nhan_vnd!=null?sal.luong_thuc_nhan_vnd:sal.tong_luong_vnd)}</span></div>
     </div>
-    <div style="margin-top:12px"><button class="btn-sm btn-ghost" onclick="renderSalary()">← Quay lại danh sách</button></div>`;
+    `;
   document.getElementById('salary-display').innerHTML=html;
 }
 
@@ -6859,7 +6960,7 @@ function switchTab(name,el){
   const isMgr=curProfile&&isManagerRole(curProfile.role);
   if(name==='checkin'){renderCheckinPage();renderAllLog();}
   else if(name==='attendance'){
-    document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';var _avs=document.getElementById('att-view-seg');if(_avs)_avs.style.display=isMgr?'flex':'none';
+    document.getElementById('att-emp-sel-wrap').style.display=isMgr?'block':'none';var _avs=document.getElementById('att-view-seg');if(_avs)_avs.style.display='flex';
     document.getElementById('att-export-wrap').style.display=(curProfile&&(curProfile.role==='manager'||curProfile.role==='ceo'))?'flex':'none';
     renderAttTable();
     renderCheckinPage();
@@ -7047,7 +7148,7 @@ async function deleteHoliday(id){
 // ============================================================
 // DAILY VIEW STATE
 // ============================================================
-var _dailyView='day'; // 'day' | 'heat' | 'week' | 'table'
+var _dailyView='heat'; // 'day' | 'heat' | 'week' | 'table'
 
 function setDailyView(v){
   _dailyView=v;
@@ -7428,7 +7529,7 @@ function emptyState(icon,title,sub,btnLabel,btnFn){
 }
 
 // ---- Attendance: team calendar heatmap (manager / ceo) ----
-var _attView='me';
+var _attView='team';
 function attView(v){
   _attView=v;
   var pg=document.getElementById('page-attendance');if(pg)pg.setAttribute('data-attv',v);
@@ -7448,6 +7549,7 @@ async function renderAttTeam(){
   await loadHolidays();
   var last=new Date(y,m+1,0).getDate(),from=thang+'-01',to=dateStr(y,m,last);
   var emps=allProfiles.filter(function(p){return p.role==='sale'||p.role==='leader';}).sort(function(a,b){return (a.employee_code||'').localeCompare(b.employee_code||'');});
+  if(!isManagerRole(curProfile.role))emps=allProfiles.filter(function(p){return p.id===curProfile.id;});
   var ids=emps.map(function(e){return e.id;});
   var res=await sb.from('attendance').select('user_id,date,status,checkin_time,checkout_time,note').in('user_id',ids).gte('date',from).lte('date',to);
   var by={};(res.data||[]).forEach(function(r){(by[r.user_id]=by[r.user_id]||{})[r.date]=r;});
