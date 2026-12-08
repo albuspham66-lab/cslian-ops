@@ -427,6 +427,42 @@ th.num{text-align:right;}
 #main select,.mbg select{background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px 8px!important;padding-right:32px;}
 
 /* ── MISC ── */
+
+/* ===== Order view modal (redesign) ===== */
+.ov-body{flex:1;overflow-y:auto;padding:22px 28px;}
+.ov-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.ov-stat{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;}
+.ov-stat small{display:block;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);}
+.ov-stat b{display:block;font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;}
+.ov-stat i{display:block;font-style:normal;font-size:11px;color:var(--text3);margin-top:2px;}
+.ov-pbar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden;}
+.ov-pbar u{display:block;height:100%;border-radius:6px;background:var(--green);}
+.ov-alerts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.ov-alerts:empty{display:none;}
+.ov-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.3);color:var(--amber);}
+.ov-chip.red{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.3);color:var(--red);}
+.ov-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start;}
+.ov-main,.ov-side{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.ov-side{position:sticky;top:0;}
+.ov-main>div:empty{display:none;}
+.ov-card{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:16px 18px;}
+.ov-card .section-title{margin-bottom:12px;}
+.ov-trk{background:rgba(110,179,247,.06);border-color:rgba(110,179,247,.22);}
+.ov-info{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;}
+.ov-fin{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;}
+.ov-info .dl-val a{color:var(--blue);text-decoration:none;}
+.ov-cp{margin-left:6px;border:none;background:none;color:var(--text3);cursor:pointer;font-size:12px;padding:0 2px;}
+.ov-cp:hover{color:var(--gold);}
+.ov-step{display:flex;gap:12px;position:relative;padding-bottom:14px;}
+.ov-step:last-child{padding-bottom:0;}
+.ov-step:not(:last-child)::before{content:'';position:absolute;left:9px;top:20px;bottom:0;width:2px;background:var(--border2);}
+.ov-step.done:not(:last-child)::before{background:var(--green);}
+.ov-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--border2);background:var(--card);flex:0 0 auto;display:grid;place-items:center;font-size:10px;color:transparent;}
+.ov-step.done .ov-dot{background:var(--green);border-color:var(--green);color:#0b0b0b;}
+.ov-step.now .ov-dot{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,200,110,.18);background:var(--gold);}
+.ov-step span{font-size:13px;color:var(--text3);line-height:20px;}
+.ov-step.done span{color:var(--text2);}.ov-step.now span{color:var(--text);font-weight:700;}
+@media(max-width:900px){.ov-hero{grid-template-columns:1fr 1fr;}.ov-grid{grid-template-columns:1fr;}.ov-side{position:static;}.ov-body{padding:16px;}}
 .divider{height:1px;background:var(--border2);margin:16px 0;}
 .tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
 .tag-bolsa{background:rgba(245,166,35,.12);color:var(--amber);}
@@ -1219,42 +1255,51 @@ html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
       <span id="ov-comm-btn"></span>
     </div>
     <!-- Body -->
-    <div style="flex:1;overflow-y:auto;padding:24px 28px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px;">
-        <!-- Left: Order info -->
-        <div>
-          <div class="section-title" style="margin-bottom:12px;">📋 Thông tin đơn hàng</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;" id="ov-info"></div>
-          <div style="margin-top:16px;">
-            <div class="section-title" style="margin-bottom:8px;">💬 Vendor Update</div>
+    <div class="ov-body">
+      <div id="ov-hero" class="ov-hero"></div>
+      <div id="ov-alerts" class="ov-alerts"></div>
+      <div class="ov-grid">
+        <div class="ov-main">
+          <section class="ov-card">
+            <div class="section-title">👤 Khách hàng &amp; đơn hàng</div>
+            <div class="ov-info" id="ov-info"></div>
+          </section>
+          <div id="ov-neoba"></div>
+          <section class="ov-card">
+            <div class="section-title">📎 Tài liệu thiết kế</div>
+            <div id="ov-files" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </section>
+          <section class="ov-card">
+            <div class="section-title">📸 Hình ảnh tiến độ</div>
+            <div class="photo-grid" id="ov-photos-progress"></div>
+          </section>
+          <section class="ov-card">
+            <div class="section-title">💳 Hình ảnh thanh toán</div>
+            <div class="photo-grid" id="ov-photos-payment"></div>
+          </section>
+        </div>
+        <aside class="ov-side">
+          <section class="ov-card" id="ov-steps-card">
+            <div class="section-title">🧭 Tiến độ đơn</div>
+            <div id="ov-steps"></div>
+          </section>
+          <section class="ov-card ov-trk">
+            <div class="section-title" style="color:var(--blue);">🚚 Tracking Number</div>
+            <div id="ov-tracking-val" style="margin-bottom:10px;"></div>
+            <button class="btn btn-ghost btn-sm" onclick="openTrackingModal(_ovId)" id="ov-trk-btn"></button>
+          </section>
+          <section class="ov-card">
+            <div class="section-title">💬 Vendor Update</div>
             <textarea id="ov-notes" rows="4" placeholder="Vendor ghi nhận tiến độ, cập nhật thông tin..."
               style="width:100%;resize:vertical;font-size:12px;" oninput="markDirty()"></textarea>
             <button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="saveVendorNotesOV()">💾 Lưu ghi chú</button>
-          </div>
-        </div>
-        <!-- Right: Finance -->
-        <div>
-          <div class="section-title" style="margin-bottom:12px;">💰 Tài chính</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;" id="ov-finance"></div>
-          <div class="tracking-section" style="margin-top:14px;">
-            <h4>🚚 Tracking Number</h4>
-            <div id="ov-tracking-val" style="margin-bottom:8px;"></div>
-            <button class="btn btn-ghost btn-sm" onclick="openTrackingModal(_ovId)" id="ov-trk-btn"></button>
-          </div>
-        </div>
+          </section>
+          <section class="ov-card">
+            <div class="section-title">💰 Chi tiết tài chính</div>
+            <div class="ov-fin" id="ov-finance"></div>
+          </section>
+        </aside>
       </div>
-      <div id="ov-neoba"></div>
-      <!-- Design Files (chỉ lưu link, không lưu file để đỡ tốn dung lượng) -->
-      <div class="divider"></div>
-      <div class="section-title" style="margin-bottom:10px;">📎 Tài liệu thiết kế</div>
-      <div id="ov-files" style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;"></div>
-      <!-- Photos -->
-      <div class="divider"></div>
-      <div class="section-title" style="margin-bottom:10px;">📸 Hình ảnh tiến độ</div>
-      <div class="photo-grid" id="ov-photos-progress" style="margin-bottom:16px;"></div>
-      <div class="divider"></div>
-      <div class="section-title" style="margin-bottom:10px;">💳 Hình ảnh thanh toán</div>
-      <div class="photo-grid" id="ov-photos-payment"></div>
     </div>
     <!-- Footer nav -->
     <div style="padding:14px 28px;border-top:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:rgba(255,255,255,.02);">
@@ -1987,6 +2032,11 @@ function renderOrders(){
 // ══ ORDER VIEW MODAL ══
 let _ovId=null,_ovIndex=0,_ovDirty=false;
 
+function ovCopy(btn,txt){
+  try{navigator.clipboard.writeText(txt);}catch(e){}
+  var o=btn.textContent;btn.textContent='✓';setTimeout(function(){btn.textContent=o;},1200);
+}
+
 function markDirty(){
   _ovDirty=true;
   document.getElementById('ov-dirty-warn').style.display='block';
@@ -2019,30 +2069,61 @@ function _renderOrderView(o){
     <button class="btn btn-sm" style="${o.commission_received?'background:rgba(82,212,154,.15);color:var(--green);border:1px solid rgba(82,212,154,.3);':'background:rgba(255,255,255,.05);color:var(--text2);border:1px solid var(--border2);'}"
       onclick="toggleCommReceived('${o.id}',${o.commission_received?'false':'true'})">
       ${o.commission_received?'✅ HH Đã thu':'⏳ HH Chưa thu'}</button>`;
-  // Info
+  // Hero (số liệu chính) + cảnh báo + tiến độ
+  const _hm=hideMargin(o);
+  const _paid=_hm?paidOf(o):deposit;
+  const _bal=_hm?Math.max(0,num(o.neoba_payable)-paidOf(o)):(o.balance_due||0);
+  const _tot=shownTotal(o)||0;
+  const _pct=_tot>0?Math.max(0,Math.min(100,Math.round(_paid/_tot*100))):0;
+  const _days=o.order_date?Math.max(0,Math.floor((Date.now()-new Date(o.order_date).getTime())/86400000)):null;
+  document.getElementById('ov-hero').innerHTML=
+    `<div class="ov-stat"><small>Tổng đơn</small><b style="color:var(--gold)">${fmtUSD(_tot)}</b><i>${_days!=null?_days+' ngày kể từ ngày đặt':'—'}</i></div>`+
+    `<div class="ov-stat"><small>Đã thanh toán</small><b style="color:var(--green)">${fmtUSD(_paid)}</b><div class="ov-pbar"><u style="width:${_pct}%"></u></div><i>${_pct}% tổng đơn</i></div>`+
+    `<div class="ov-stat"><small>Còn lại</small><b style="color:${_bal>0?'var(--red)':'var(--text3)'}">${fmtUSD(_bal)}</b><i>${_bal>0?'chưa thanh toán':'đã thanh toán đủ'}</i></div>`+
+    (_hm?`<div class="ov-stat"><small>Trạng thái</small><b style="font-size:16px;margin-top:8px">${statusBadge(o.status)}</b></div>`
+        :`<div class="ov-stat"><small>Tổng commission</small><b style="color:var(--blue)">${fmtUSD(totalCommOf(o))}</b><i>${isResale(o)?'đơn resale':(o.commission_received?'✅ đã thu':'⏳ chưa thu')}</i></div>`);
+  const _files0=allFiles.filter(f=>String(f.order_id)===String(o.id));
+  const _al=[];
+  if(!o.tracking_number&&['production','shipped'].includes(o.status))_al.push(['','🚚 Chưa có tracking number']);
+  if(_bal>0&&['delivered','completed'].includes(o.status))_al.push(['red','💸 Đã giao nhưng còn nợ '+fmtUSD(_bal)]);
+  if(!_hm&&!isResale(o)&&o.status==='completed'&&!o.commission_received)_al.push(['','⏳ Hoa hồng chưa thu']);
+  if(!_hm&&!_files0.length&&o.status==='production')_al.push(['','📎 Chưa có tài liệu thiết kế']);
+  document.getElementById('ov-alerts').innerHTML=_al.map(x=>`<span class="ov-chip ${x[0]}">${x[1]}</span>`).join('');
+  // Stepper tiến độ
+  const _flow=[['pending','Pending'],['production','Đang làm hàng'],['shipped','Đã ship'],['delivered','Đã nhận hàng'],['completed','Hoàn thành']];
+  const _cur=_flow.findIndex(x=>x[0]===o.status);
+  const _stepsCard=document.getElementById('ov-steps-card');
+  if(_hm){_stepsCard.style.display='none';}
+  else{
+    _stepsCard.style.display='';
+    document.getElementById('ov-steps').innerHTML=o.status==='cancelled'
+      ?'<div class="ov-chip red">❌ Đơn đã huỷ</div>'
+      :_flow.map((x,i)=>`<div class="ov-step ${i<_cur?'done':(i===_cur?'now':'')}"><div class="ov-dot">${i<_cur?'✓':''}</div><span>${x[1]}</span></div>`).join('');
+  }
+  // Info (khách hàng + đơn)
+  const _cp=(t)=>t?`<button class="ov-cp" title="Copy" onclick="ovCopy(this,'${String(t).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">⧉</button>`:'';
+  const _tel=(t)=>t?`<a href="tel:${String(t).replace(/[^\d+]/g,'')}">${t}</a>${_cp(t)}`:'';
   document.getElementById('ov-info').innerHTML=
     dl('Business Name',o.business_name)+dl('Customer',o.customer_name)+
-    dl('Address',o.address)+dl('State',o.state)+
-    dl('Bus Phone',o.phone_bus)+dl('Cell Phone',o.phone_cell)+
-    dl('Order Type',o.order_type||'—')+(hideMargin(o)?'':dl('Payment',o.payment_method||'—'))+
-    dl('Tháng HT',o.billing_month)+(hideMargin(o)?'':dl('Note',o.note||'—'));
-  // Finance
-  document.getElementById('ov-finance').innerHTML=hideMargin(o)?neobaFinanceBrief(o):
-    dl('Total',fmtUSD(o.total_amount),'','var(--gold)')+
+    dl('Address',(o.address?o.address+_cp(o.address):''))+dl('State',o.state)+
+    dl('Bus Phone',_tel(o.phone_bus))+dl('Cell Phone',_tel(o.phone_cell))+
+    dl('Order Type',o.order_type||'—')+(_hm?'':dl('Payment',o.payment_method||'—'))+
+    dl('Tháng HT',o.billing_month)+(_hm?'':dl('Note',o.note||'—'));
+  // Finance (chi tiết — số chính đã ở hero)
+  document.getElementById('ov-finance').innerHTML=_hm?neobaFinanceBrief(o):
     dl('Cost Price',fmtUSD(o.cost_price),'','var(--red)')+
-    dl('Deposit',fmtUSD(deposit),'','var(--green)')+
-    dl('Balance Due',fmtUSD(o.balance_due),'',o.balance_due>0?'var(--red)':'var(--text3)')+
-    dl('Commission',fmtUSD(o.commission),'','var(--blue)')+
     dl('Price Gap',fmtUSD(priceGapOf(o)))+
-    (parseFloat(o.headspa_amount)>0?dl('Headspa Amount',fmtUSD(o.headspa_amount)+' (Bonus 7%: '+fmtUSD(headspaBonusOf(o))+')','','var(--gold)'):'')+
-    (parseFloat(o.referral_amount)>0?dl('Referral Amount',fmtUSD(o.referral_amount)+' (đã trừ vào Price Gap)','','var(--red)'):'')+
+    dl('Commission',fmtUSD(o.commission),'','var(--blue)')+
     dl('Tổng Commission',fmtUSD(totalCommOf(o)),'','var(--gold)')+
-    dl('Charge Fee',fmtUSD(o.selling_expenses),'','var(--red)');
+    dl('Charge Fee',fmtUSD(o.selling_expenses),'','var(--red)')+
+    dl('Deposit',fmtUSD(deposit),'','var(--green)')+
+    (parseFloat(o.headspa_amount)>0?dl('Headspa Amount',fmtUSD(o.headspa_amount)+' (Bonus 7%: '+fmtUSD(headspaBonusOf(o))+')','','var(--gold)'):'')+
+    (parseFloat(o.referral_amount)>0?dl('Referral Amount',fmtUSD(o.referral_amount)+' (đã trừ vào Price Gap)','','var(--red)'):'');
   // Tracking
   const trkEl=document.getElementById('ov-tracking-val');
   const trkBtn=document.getElementById('ov-trk-btn');
   if(o.tracking_number){
-    trkEl.innerHTML=`<a href="https://t.17track.net/en#nums=${o.tracking_number}" target="_blank" style="color:var(--blue);font-family:'JetBrains Mono';font-size:13px;font-weight:600;">${o.tracking_number}</a>`;
+    trkEl.innerHTML=`<a href="https://t.17track.net/en#nums=${o.tracking_number}" target="_blank" style="color:var(--blue);font-family:'JetBrains Mono';font-size:14px;font-weight:600;">${o.tracking_number}</a><button class="ov-cp" title="Copy" onclick="ovCopy(this,'${String(o.tracking_number).replace(/'/g,"")}')">⧉</button><div style="font-size:11px;color:var(--text3);margin-top:4px;">Bấm số để theo dõi trên 17track</div>`;
     trkBtn.textContent='✏️ Cập nhật';
   }else{trkEl.innerHTML='<span style="color:var(--text3);font-size:12px;">Chưa có tracking</span>';trkBtn.textContent='+ Nhập tracking';}
   // Notes
