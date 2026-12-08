@@ -755,6 +755,28 @@ html[data-skin=glass] .at-heat td.n{background:transparent;backdrop-filter:blur(
 .sx-net-card{background:linear-gradient(135deg,rgba(34,197,94,.18),rgba(34,197,94,.04));border:1px solid rgba(34,197,94,.35);border-radius:16px;padding:18px;margin-bottom:14px}
 .sx-net-card small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}.sx-net-card>b{display:block;font-size:28px;color:var(--success);margin-top:4px;font-variant-numeric:tabular-nums}
 @media(max-width:900px){.sx-sum{grid-template-columns:1fr 1fr}.sx-hero{grid-column:1/-1}.sx-det{grid-template-columns:1fr}}
+
+html #login-screen.lg{--lg-c:#3fb8a3;--lg-c2:#7fd8c7;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:#12191a !important;background-image:linear-gradient(135deg,rgba(255,255,255,.018) 25%,transparent 25%),linear-gradient(225deg,rgba(255,255,255,.018) 25%,transparent 25%),radial-gradient(900px 500px at 15% 10%,rgba(63,184,163,.18),transparent 60%),radial-gradient(700px 500px at 90% 95%,rgba(63,184,163,.10),transparent 60%) !important;background-size:46px 46px,46px 46px,auto,auto !important;z-index:1}
+html #login-screen.lg::before{display:none !important}
+.lg-card{display:flex;width:min(860px,100%);min-height:420px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5);color:#ece8e4;font-family:inherit}
+.lg-form{flex:0 0 48%;padding:44px 42px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+.lg-brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--lg-c2);margin-bottom:18px;font-weight:600}
+.lg-h{margin:0 0 4px;font-size:30px;font-weight:700;color:#fff;line-height:1.1}
+.lg-sub{font-size:13px;color:rgba(255,255,255,.55);margin-bottom:26px}
+.lg-f{display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.28);padding:6px 2px;margin-bottom:16px;transition:border-color .15s}
+.lg-f:focus-within{border-color:var(--lg-c)}
+.lg-f input{flex:1;background:none !important;border:0 !important;outline:0;box-shadow:none !important;color:#fff !important;font-size:14px;padding:8px 0;min-width:0;width:auto}
+.lg-f input::placeholder{color:rgba(255,255,255,.4)}
+.lg-ic{color:rgba(255,255,255,.55);font-size:15px;width:18px;text-align:center}
+.lg-eye{background:none;border:0;cursor:pointer;padding:2px 4px;color:rgba(255,255,255,.55);font-size:12px}.lg-eye:hover{color:#fff}
+.lg-caps{font-size:12px;color:#fbbf24;margin:-6px 0 10px}
+.lg-btn{margin-top:8px;height:44px;border:0;border-radius:22px;background:var(--lg-c);color:#0b1a18;font-weight:700;font-size:14px;cursor:pointer;transition:transform .12s,background .15s;width:100%}
+.lg-btn:hover{background:var(--lg-c2)}.lg-btn:active{transform:scale(.98)}
+.lg-side{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:44px 40px;background:linear-gradient(112deg,transparent 14%,rgba(255,255,255,.07) 14%),linear-gradient(160deg,rgba(63,184,163,.20),rgba(255,255,255,.02))}
+.lg-clock{position:absolute;top:22px;right:26px;font-size:12px;color:rgba(255,255,255,.65)}
+.lg-side h2{margin:0 0 8px;font-size:32px;font-weight:700;color:#fff;line-height:1.1}
+.lg-side p{margin:0 0 4px;color:rgba(255,255,255,.65);font-size:14px}
+@media(max-width:720px){.lg-side{display:none}.lg-form{flex-basis:100%;padding:34px 26px}.lg-card{min-height:0}}
 </style>
 <style id="ops-glass-css">
 /* ══════ SKIN GLASS (tối ấm, kính mờ) — đồng bộ với Maison ══════ */
@@ -984,23 +1006,29 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
 <body>
 
 <!-- LOGIN -->
-<div id="login-screen">
-  <div class="login-card">
-    <div class="login-logo">
-      <div class="login-logo-icon">🌙</div>
-      <div>
-        <div style="font-size:16px;font-weight:700">C-Slian</div>
-        <div style="font-size:11px;color:var(--text2)">Operations System</div>
-      </div>
+<div id="login-screen" class="lg">
+  <div class="lg-card">
+    <div class="lg-form">
+      <div class="lg-brand">C-Slian · Operations</div>
+      <h1 class="lg-h">Đăng nhập</h1>
+      <div class="lg-sub">Đăng nhập để vào hệ thống vận hành</div>
+      <div class="login-err" id="login-err"></div>
+      <label class="lg-f"><span class="lg-ic">@</span><input type="email" id="inp-email" placeholder="Email" autocomplete="username"/></label>
+      <label class="lg-f"><span class="lg-ic">&#9679;</span><input type="password" id="inp-pass" placeholder="Mật khẩu" autocomplete="current-password" onkeyup="var c=document.getElementById('lg-caps');if(c)c.style.display=(event.getModifierState&&event.getModifierState('CapsLock'))?'block':'none'"/><button type="button" class="lg-eye" aria-label="Hiện mật khẩu" onclick="var i=document.getElementById('inp-pass');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Hiện':'Ẩn'">Hiện</button></label>
+      <div class="lg-caps" id="lg-caps" style="display:none">Caps Lock đang bật</div>
+      <button class="lg-btn" onclick="doLogin()">Đăng nhập</button>
     </div>
-    <h2 class="login-title">Đăng nhập</h2>
-    <p class="login-sub">Ca làm việc: 22:00 – 06:00</p>
-    <div class="login-err" id="login-err"></div>
-    <div class="fg"><label>Email</label><input type="email" id="inp-email" placeholder="email@example.com"/></div>
-    <div class="fg"><label>Mật khẩu</label><input type="password" id="inp-pass" placeholder="••••••••"/></div>
-    <button class="btn-login" onclick="doLogin()">Đăng nhập</button>
+    <div class="lg-side">
+      <div class="lg-clock" id="lg-clock"></div>
+      <h2 id="lg-greet">Chào ca tối</h2>
+      <p>C-Slian Operations System</p>
+      <p>Ca làm việc: 22:00 – 06:00</p>
+    </div>
   </div>
 </div>
+<script>
+(function(){function t(){try{var d=new Date(),h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',hour12:false}).format(d)%24;var tm=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);var g=(h>=5&&h<11)?'Chào buổi sáng':(h>=11&&h<18)?'Chào buổi chiều':'Chào ca tối';var a=document.getElementById('lg-greet'),c=document.getElementById('lg-clock');if(a)a.textContent=g;if(c)c.textContent=tm+' · giờ Việt Nam';}catch(e){}}t();setInterval(t,30000);})();
+</script>
 
 <!-- APP -->
 <div id="app" style="display:none;flex-direction:column;min-height:100vh"><button id="ops-burger" aria-label="Menu" onclick="document.documentElement.classList.toggle('mv-sb-open')">☰</button><div id="ops-ov" onclick="document.documentElement.classList.remove('mv-sb-open')"></div>

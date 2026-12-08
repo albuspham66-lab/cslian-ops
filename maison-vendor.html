@@ -718,22 +718,55 @@ html[data-skin=glass] #mv-hot-l{display:block;top:0;left:0;bottom:0;width:16px;}
 /* mượt: bỏ blur nặng + dùng easing nhanh trong lúc co giãn */
 html.mv-anim .card,html.mv-anim .kpi,html.mv-anim .gl,html.mv-anim .dv-kpi,html.mv-anim .dv-card,html.mv-anim .stat-card,html.mv-anim .dx-kpi,html.mv-anim .dx-card,html.mv-anim .modal,html.mv-anim .topbar,html.mv-anim #mv-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;}
 html.mv-anim .dx-bar,html.mv-anim .dv-bar{animation:none!important;}
+
+html #login-screen.lg{--lg-c:#d8b977;--lg-c2:#ead9a8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden;background:#161411 !important;background-image:linear-gradient(135deg,rgba(255,255,255,.018) 25%,transparent 25%),linear-gradient(225deg,rgba(255,255,255,.018) 25%,transparent 25%),radial-gradient(900px 500px at 15% 10%,rgba(216,185,119,.16),transparent 60%),radial-gradient(700px 500px at 90% 95%,rgba(216,185,119,.08),transparent 60%) !important;background-size:46px 46px,46px 46px,auto,auto !important;z-index:1}
+html #login-screen.lg::before{display:none !important}
+.lg-card{display:flex;width:min(860px,100%);min-height:420px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5);color:#ece8e4;font-family:inherit}
+.lg-form{flex:0 0 48%;padding:44px 42px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+.lg-brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--lg-c2);margin-bottom:18px;font-weight:600}
+.lg-h{margin:0 0 4px;font-size:30px;font-weight:700;color:#fff;line-height:1.1}
+.lg-sub{font-size:13px;color:rgba(255,255,255,.55);margin-bottom:26px}
+.lg-f{display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.28);padding:6px 2px;margin-bottom:16px;transition:border-color .15s}
+.lg-f:focus-within{border-color:var(--lg-c)}
+.lg-f input{flex:1;background:none !important;border:0 !important;outline:0;box-shadow:none !important;color:#fff !important;font-size:14px;padding:8px 0;min-width:0;width:auto}
+.lg-f input::placeholder{color:rgba(255,255,255,.4)}
+.lg-ic{color:rgba(255,255,255,.55);font-size:15px;width:18px;text-align:center}
+.lg-eye{background:none;border:0;cursor:pointer;padding:2px 4px;color:rgba(255,255,255,.55);font-size:12px}.lg-eye:hover{color:#fff}
+.lg-caps{font-size:12px;color:#fbbf24;margin:-6px 0 10px}
+.lg-btn{margin-top:8px;height:44px;border:0;border-radius:22px;background:var(--lg-c);color:#1d1608;font-weight:700;font-size:14px;cursor:pointer;transition:transform .12s,background .15s;width:100%}
+.lg-btn:hover{background:var(--lg-c2)}.lg-btn:active{transform:scale(.98)}
+.lg-side{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:44px 40px;background:linear-gradient(112deg,transparent 14%,rgba(255,255,255,.07) 14%),linear-gradient(160deg,rgba(216,185,119,.20),rgba(255,255,255,.02))}
+.lg-clock{position:absolute;top:22px;right:26px;font-size:12px;color:rgba(255,255,255,.65)}
+.lg-side h2{margin:0 0 8px;font-size:32px;font-weight:700;color:#fff;line-height:1.1}
+.lg-side p{margin:0 0 4px;color:rgba(255,255,255,.65);font-size:14px}
+@media(max-width:720px){.lg-side{display:none}.lg-form{flex-basis:100%;padding:34px 26px}.lg-card{min-height:0}}
+.lg-mono{width:54px;height:54px;border-radius:50%;border:1px solid var(--lg-c);display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--lg-c);margin-bottom:18px;font-family:Georgia,serif}
+.lg-pts{margin:18px 0 0;padding:0;list-style:none;color:rgba(255,255,255,.7);font-size:13px;display:grid;gap:8px}.lg-pts li:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--lg-c);margin-right:10px;vertical-align:middle}
+#login-err{color:#f07070;font-size:12px;margin:6px 0 4px;display:none}
+@media(max-width:720px){.lg-side{display:none}}
 </style>
 </head>
 <body>
 
 <!-- ══════════════════════ LOGIN ══════════════════════ -->
-<div id="login-screen">
-  <div class="login-box">
-    <div class="login-brand">
-      <div class="brand-monogram">M</div>
-      <div class="brand-name">Maison De KCT</div>
-      <div class="brand-sub">Vendor Portal</div>
+<div id="login-screen" class="lg">
+  <div class="lg-card">
+    <div class="lg-side" style="flex:0 0 46%;order:0;background:linear-gradient(68deg,rgba(255,255,255,.07) 86%,transparent 86%),linear-gradient(160deg,rgba(216,185,119,.20),rgba(255,255,255,.02))">
+      <div class="lg-mono">M</div>
+      <h2>Vendor Portal</h2>
+      <p>Maison De KCT</p>
+      <ul class="lg-pts"><li>Theo dõi đơn hàng</li><li>Cập nhật tiến độ sản xuất</li><li>Đối soát thanh toán</li></ul>
     </div>
-    <div class="fg"><label class="fl">Email</label><input type="email" id="l-email" placeholder="vendor@example.com" autocomplete="email"></div>
-    <div class="fg"><label class="fl">Mật khẩu</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
-    <div id="login-err"></div>
-    <button class="btn btn-gold btn-full" style="margin-top:8px;" onclick="doLogin()">Đăng nhập</button>
+    <div class="lg-form" style="flex:1">
+      <div class="lg-brand">Đối tác Maison</div>
+      <h1 class="lg-h">Đăng nhập</h1>
+      <div class="lg-sub">Dùng email đối tác đã được cấp</div>
+      <label class="lg-f"><span class="lg-ic">@</span><input type="email" id="l-email" placeholder="Email đối tác" autocomplete="email"></label>
+      <label class="lg-f"><span class="lg-ic">&#9679;</span><input type="password" id="l-pass" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" onkeyup="var c=document.getElementById('lg-caps');if(c)c.style.display=(event.getModifierState&&event.getModifierState('CapsLock'))?'block':'none'"><button type="button" class="lg-eye" aria-label="Hiện mật khẩu" onclick="var i=document.getElementById('l-pass');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Hiện':'Ẩn'">Hiện</button></label>
+      <div class="lg-caps" id="lg-caps" style="display:none">Caps Lock đang bật</div>
+      <div id="login-err"></div>
+      <button class="lg-btn" onclick="doLogin()">Đăng nhập</button>
+    </div>
   </div>
 </div>
 
