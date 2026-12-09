@@ -775,6 +775,7 @@ html #login-screen.lg::before{display:none !important}
   <!-- Mobile: nút mở menu + overlay tối khi sidebar mở -->
   <button id="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Mở menu">☰</button>
   <div id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+<div id="boot-splash" style="display:none;position:fixed;inset:0;z-index:9998;background:#0b0c14;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#b9b6c9;font-family:inherit"><div style="width:34px;height:34px;border:3px solid rgba(255,255,255,.15);border-top-color:#d8b977;border-radius:50%;animation:bsp .8s linear infinite"></div><div style="font-size:13px">Đang tải dữ liệu…</div></div><style>@keyframes bsp{to{transform:rotate(360deg)}}</style>
 <!-- WORKSPACE WHEEL -->
 <div id="wheel-screen">
   <button class="wheel-close" id="wheel-close" onclick="closeWheel()" style="display:none;">✕</button>
@@ -1869,6 +1870,10 @@ async function doLogin(){
 }
 
 async function afterLogin(){
+  const _sp=document.getElementById('boot-splash');if(_sp)_sp.style.display='flex';
+  try{await _afterLogin();}finally{if(_sp)_sp.style.display='none';}
+}
+async function _afterLogin(){
   const{data:prof}=await sb.from('vendor_profiles').select('*').eq('id',currentUser.id).single();
   currentProfile=prof;
   if(!prof){toast('Tài khoản chưa được cấu hình. Liên hệ admin.','#F07070');await sb.auth.signOut();return;}
@@ -1880,7 +1885,7 @@ async function afterLogin(){
   try{await loadWorkspaces();}catch(e){console.error('loadWorkspaces',e);}
   try{await loadAll();}catch(e){console.error('loadAll',e);toast('Một số dữ liệu tải lỗi — xem console','var(--amber)');}
   try{subscribeRealtime();}catch(e){console.error('realtime',e);}
-  startWorkspace();   // luôn chạy để áp menu theo quyền, kể cả khi loadAll lỗi
+  await startWorkspace();   // luôn chạy để áp menu theo quyền, kể cả khi loadAll lỗi
 }
 
 async function doLogout(){
@@ -5450,7 +5455,7 @@ function openWheel(){
     <text class="wheel-center-sub" x="0" y="43" text-anchor="middle">Choose a workspace</text>`;
   svg.innerHTML=h;
   document.getElementById('wheel-close').style.display=currentWs?'block':'none';
-  document.getElementById('wheel-screen').style.display='flex';
+  const _ws=document.getElementById('wheel-screen');_ws.style.background=currentWs?'':'#0b0c14';_ws.style.display='flex';
 }
 function closeWheel(){document.getElementById('wheel-screen').style.display='none';}
 document.addEventListener('keydown',e=>{
