@@ -786,7 +786,7 @@ html #login-screen.lg::before{display:none !important}
   <div id="sidebar">
     <div class="sidebar-gold-bar"></div>
     <div class="sidebar-header">
-      <div class="sb-brand" id="sb-brand" onclick="openWheel()" title="Đổi workspace" style="cursor:pointer;">Maison De KCT</div>
+      <div class="sb-brand" id="sb-brand" onclick="brandWheel()" title="Đổi workspace / trang" style="cursor:pointer;">Maison De KCT</div>
       <div class="sb-sub">Vendor Portal</div>
     </div>
     <div class="sb-user" style="margin:10px 12px 4px;">
@@ -5427,10 +5427,13 @@ function startWorkspace(){
   // Đăng nhập xong luôn mở wheel (chỉ hiện workspace được cấp quyền). F5 trong cùng phiên thì quay lại workspace đang dùng.
   let saved=null;try{saved=sessionStorage.getItem('maison_ws');}catch(e){}
   if(saved&&list.some(w=>w.id===saved))return enterWorkspace(saved);
-  openWheel();
+  if(!isAdm()&&list.length===1)return enterWorkspace(list[0].id,true);   // vendor 1 workspace: wheel = các tab của workspace đó
+  _wheelTabsNext=true;openWheel();
 }
-async function enterWorkspace(id){
+let _wheelTabsNext=false,_wheelList=[];
+async function enterWorkspace(id,tabWheel){
   const w=myWorkspaces().find(x=>x.id===id);if(!w)return;
+  const _tw=!!tabWheel||(_wheelTabsNext&&!isAdm());_wheelTabsNext=false;
   currentWs=id;try{sessionStorage.setItem('maison_ws',id);}catch(e){}
   closeWheel();
   document.querySelector('.sb-brand').textContent=w.name;
@@ -5442,8 +5445,16 @@ async function enterWorkspace(id){
   if(currentTemplate()==='resale')nbAssignPos();
   renderDashboard();renderOrders();populateMonthFilter();
   nav('dashboard');
+  if(_tw)openTabWheel();
 }
-// ── Vòng tròn ──
+function brandWheel(){if(!isAdm()&&myWorkspaces().length===1&&currentWs)openTabWheel();else openWheel();}
+// Wheel các tab (Dashboard / Orders / Products…) của workspace hiện tại — dùng cho tài khoản vendor
+function openTabWheel(){
+  const items=[...document.querySelectorAll('#sidebar-nav .nav-item[data-view]')].filter(el=>el.style.display!=='none').map(el=>({
+    name:(el.querySelector('.nl')?.textContent||el.dataset.view).trim(),icon:el.querySelector('.nav-icon')?.textContent||'•',view:el.dataset.view}));
+  if(!items.length)return;
+  openWheel(items,'Choose a page',true);
+}
 function wheelPath(r1,r2,a0,a1){
   const p=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(2),(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
   const[x1,y1]=p(r2,a0),[x2,y2]=p(r2,a1),[x3,y3]=p(r1,a1),[x4,y4]=p(r1,a0),lg=(a1-a0)>180?1:0;
@@ -5454,27 +5465,29 @@ function wheelLines(name){
   words.forEach(w=>{if((cur+' '+w).trim().length>11&&cur){lines.push(cur);cur=w;}else cur=(cur+' '+w).trim();});
   if(cur)lines.push(cur);return lines;
 }
-function openWheel(){
-  const list=myWorkspaces(),n=list.length,svg=document.getElementById('wheel-svg');
+function wheelPick(i){const it=_wheelList[i];if(!it)return;if(it.view){closeWheel();nav(it.view);}else enterWorkspace(it.id);}
+function openWheel(items,sub,isTabs){
+  const list=items||myWorkspaces(),n=list.length,svg=document.getElementById('wheel-svg');_wheelList=list;
   const R1=120,R2=235,gap=n>1?3.2:0,pad=4.5; // pad: thu nhỏ để stroke bo góc
   let h='';
   list.forEach((w,i)=>{
+    const isCur=isTabs?(document.querySelector('.view.active')?.id==='view-'+w.view):w.id===currentWs;
     const sw=360/n,a0=i*sw+gap/2,a1=(i+1)*sw-gap/2,mid=(a0+a1)/2,rm=(R1+R2)/2;
     const aPad=n>1?pad/ rm*180/Math.PI:0;
     const d=n===1?`M0 ${-(R2-pad)}A${R2-pad} ${R2-pad} 0 1 1 -0.01 ${-(R2-pad)}Z`:wheelPath(R1+pad,R2-pad,a0+aPad,a1-aPad);
     const cx=rm*Math.sin(mid*Math.PI/180),cy=-rm*Math.cos(mid*Math.PI/180),lines=wheelLines(w.name.toUpperCase());
     const y0=cy-8-(lines.length-1)*8;
-    h+=`<g class="wslice${w.id===currentWs?' cur':''}" onclick="enterWorkspace('${w.id}')">
+    h+=`<g class="wslice${isCur&&!isTabs?' cur':''}" onclick="wheelPick(${i})">
       <path d="${d}"/>
       <text class="wi" x="${cx.toFixed(1)}" y="${(y0-14).toFixed(1)}" text-anchor="middle">${w.icon||'🏢'}</text>
       ${lines.map((l,k)=>`<text class="wl" x="${cx.toFixed(1)}" y="${(y0+k*15+8).toFixed(1)}" text-anchor="middle">${escH(l)}</text>`).join('')}
-      ${w.id===currentWs?`<text class="wh" x="${cx.toFixed(1)}" y="${(y0+lines.length*15+10).toFixed(1)}" text-anchor="middle">you are here</text>`:''}</g>`;
+      ${isCur&&!isTabs?`<text class="wh" x="${cx.toFixed(1)}" y="${(y0+lines.length*15+10).toFixed(1)}" text-anchor="middle">you are here</text>`:''}</g>`;
   });
   const nm=escH(currentProfile?.full_name||'');
   h+=`<circle r="${R1-12}" fill="#2a2b38"/><circle r="${R1-12}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
     <circle cy="-30" r="30" fill="#C9A84C"/><text x="0" y="-20" text-anchor="middle" style="font-family:'Cormorant Garant',serif;font-size:30px;fill:#1B1D2E;font-weight:600;">${escH((currentProfile?.full_name||'M').trim().charAt(0).toUpperCase())}</text>
     <text class="wheel-center-name" x="0" y="25" text-anchor="middle">${nm.length>16?nm.slice(0,15)+'…':nm}</text>
-    <text class="wheel-center-sub" x="0" y="43" text-anchor="middle">Choose a workspace</text>`;
+    <text class="wheel-center-sub" x="0" y="43" text-anchor="middle">${escH(sub||'Choose a workspace')}</text>`;
   svg.innerHTML=h;
   document.getElementById('wheel-close').style.display=currentWs?'block':'none';
   const _ws=document.getElementById('wheel-screen');_ws.style.background=currentWs?'':'#0b0c14';_ws.style.display='flex';
@@ -5483,7 +5496,7 @@ function closeWheel(){document.getElementById('wheel-screen').style.display='non
 document.addEventListener('keydown',e=>{
   const ws=document.getElementById('wheel-screen');if(!ws||ws.style.display!=='flex')return;
   if(e.key==='Escape'&&currentWs)closeWheel();
-  const k=parseInt(e.key);if(k>=1&&k<=9){const l=myWorkspaces();if(l[k-1])enterWorkspace(l[k-1].id);}
+  const k=parseInt(e.key);if(k>=1&&k<=9)wheelPick(k-1);
 });
 // ── KCT: báo cáo tổng ──
 function renderKctSummary(){
