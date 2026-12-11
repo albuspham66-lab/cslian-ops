@@ -786,7 +786,7 @@ html #login-screen.lg::before{display:none !important}
   <div id="sidebar">
     <div class="sidebar-gold-bar"></div>
     <div class="sidebar-header">
-      <div class="sb-brand" id="sb-brand" onclick="if(myWorkspaces().length>1)openWheel()" title="Đổi workspace" style="cursor:pointer;">Maison De KCT</div>
+      <div class="sb-brand" id="sb-brand" onclick="openWheel()" title="Đổi workspace" style="cursor:pointer;">Maison De KCT</div>
       <div class="sb-sub">Vendor Portal</div>
     </div>
     <div class="sb-user" style="margin:10px 12px 4px;">
@@ -1461,7 +1461,7 @@ html #login-screen.lg::before{display:none !important}
       <div class="fg"><label class="fl">Tên hiển thị</label><input type="text" id="ws-name" placeholder="VD: ABC Vendor"></div>
       <div class="fg"><label class="fl">ID (slug)</label><input type="text" id="ws-id" placeholder="abc"></div>
       <div class="fg"><label class="fl">Mô hình</label>
-        <select id="ws-template"><option value="commission">Hoa hồng (giao diện như Bolsa)</option><option value="resale" disabled>Mua đứt (như NeoBa) — hỗ trợ nhiều vendor ở Giai đoạn 2</option></select></div>
+        <select id="ws-template"><option value="commission">Hoa hồng (giao diện như Bolsa)</option><option value="resale">Mua đứt (như NeoBa / C&amp;T)</option></select></div>
       <div class="fg"><label class="fl">Mã vendor (cách nhau dấu phẩy)</label><input type="text" id="ws-codes" placeholder="ABC"></div>
       <div class="fg"><label class="fl">Màu</label><input type="color" id="ws-color" value="#6EB3F7" style="padding:2px;height:40px;"></div>
       <div class="fg"><label class="fl">Icon (emoji)</label><input type="text" id="ws-icon" value="📦" maxlength="4"></div>
@@ -1960,11 +1960,11 @@ async function loadBatches(){
 async function loadNotifs(){
   let q=sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(50);
   if(currentProfile?.role!=='admin'){
-    const va=currentProfile?.vendor_access||[],aud=[];
-    if(!va.length||va.some(v=>v!=='NEOBA'))aud.push('vendor');
-    if(va.includes('NEOBA'))aud.push('neoba');
+    const va=myCodesUp(),rc=resaleUp(),aud=[];
+    if(!va.length||va.some(v=>!rc.includes(v)))aud.push('vendor');
+    va.filter(v=>rc.includes(v)).forEach(v=>aud.push(nbAud(v)));
     q=q.in('audience',aud);
-  }else q=q.neq('audience','neoba');
+  }else q=q.neq('audience','neoba').not('audience','like','rs:%');
   const{data:_nd}=await q;
   let data=_nd||[];
   try{const{data:dm}=await sb.from('notification_dismissals').select('notif_id').eq('user_id',currentUser.id);const hid=new Set((dm||[]).map(x=>x.notif_id));data=data.filter(n=>!hid.has(n.id));}catch(e){}
@@ -2176,7 +2176,7 @@ function _renderOrderView(o){
     `<div class="ov-stat"><small>Đã thanh toán</small><b style="color:var(--green)">${fmtUSD(_paid)}</b><div class="ov-pbar"><u style="width:${_pct}%"></u></div><i>${_pct}% tổng đơn</i></div>`+
     `<div class="ov-stat"><small>Còn lại</small><b style="color:${_bal>0?'var(--red)':'var(--text3)'}">${fmtUSD(_bal)}</b><i>${_bal>0?'chưa thanh toán':'đã thanh toán đủ'}</i></div>`+
     (_hm?`<div class="ov-stat"><small>Trạng thái</small><b style="font-size:16px;margin-top:8px">${statusBadge(o.status)}</b></div>`
-        :`<div class="ov-stat"><small>Tổng commission</small><b style="color:var(--blue)">${fmtUSD(totalCommOf(o))}</b><i>${isResale(o)?'đơn resale':(o.commission_received?'✅ đã thu':'⏳ chưa thu')}</i></div>`);
+        :`<div class="ov-stat"><small>Tổng commission</small><b style="color:var(--blue)">${fmtUSD(totalCommOf(o))}</b><i>${isResale(o)?(shipMissing(o)?'⚠️ chưa có ship (tạm tính)':'đơn resale'):(o.commission_received?'✅ đã thu':'⏳ chưa thu')}</i></div>`);
   const _files0=allFiles.filter(f=>String(f.order_id)===String(o.id));
   const _al=[];
   if(!o.tracking_number&&['production','shipped'].includes(o.status))_al.push(['','🚚 Chưa có tracking number']);
@@ -2598,7 +2598,7 @@ async function saveStatus(){
   if(currentProfile?.role==='admin'&&oldStatus!==status){
     const lbl={pending:'Pending',production:'Đang làm hàng',shipped:'Đã ship',delivered:'Đã nhận hàng',completed:'Hoàn thành'}[status]||status;
     await sb.from('notifications').insert({
-      type:'status',order_id:parseInt(id),is_read:false,audience:isResale(o)?'neoba':'vendor',
+      type:'status',order_id:parseInt(id),is_read:false,audience:isResale(o)?nbAud(o.vendor):'vendor',
       message:`Đơn ${o?.invoice_no||id} vừa chuyển trạng thái sang "${lbl}"`
     });
   }
@@ -4531,25 +4531,42 @@ let neobaProducts=[],neobaAddons=[],neobaPayments=[];
 let portalSettings={neoba_price_basis:'excl',neoba_vat_rate:0.08,neoba_vat_deductible:true};
 const isAdm=()=>currentProfile?.role==='admin';
 const isResale=o=>resaleCodes().includes((o?.vendor||'').toUpperCase());
-const hasNeobaAccess=()=>isAdm()||!!currentProfile?.vendor_access?.includes('NEOBA');
-const isNeobaOnlyUser=()=>!isAdm()&&!!currentProfile?.vendor_access?.length&&currentProfile.vendor_access.every(v=>v==='NEOBA');
+// ── Resale (mua đứt) đa vendor: mỗi vendor resale = 1 workspace, dữ liệu tách theo cột vendor ──
+const myCodesUp=()=>(currentProfile?.vendor_access||[]).map(x=>String(x).toUpperCase());
+const resaleUp=()=>resaleCodes().map(x=>String(x).toUpperCase());
+const hasNeobaAccess=()=>isAdm()||myCodesUp().some(c=>resaleUp().includes(c));
+const isNeobaOnlyUser=()=>!isAdm()&&myCodesUp().length>0&&myCodesUp().every(v=>resaleUp().includes(v));
+let _nbV=null;                                                   // vendor resale đang nạp catalog/sao kê
+const nbVendor=()=>_nbV||'NEOBA';
+const nbWsVendor=()=>{const w=workspaces.find(x=>x.id===currentWs);return(w&&w.template==='resale'&&(w.vendor_codes||[]).length)?String(w.vendor_codes[0]).toUpperCase():null;};
+const nbFirstResale=()=>(resaleUp().find(c=>isAdm()||myCodesUp().includes(c))||resaleUp()[0]||'NEOBA');
+const nbKey=k=>nbVendor()==='NEOBA'?k:k+':'+nbVendor();          // portal_settings theo vendor
+const nbAud=v=>{v=String(v||nbVendor()).toUpperCase();return v==='NEOBA'?'neoba':'rs:'+v;};   // audience thông báo theo vendor
+const nbName=()=>{const w=workspaces.find(x=>x.template==='resale'&&(x.vendor_codes||[]).map(c=>String(c).toUpperCase()).includes(nbVendor()));return w?String(w.name).replace(/\s*Vendor$/i,''):nbVendor();};
+const shipMissing=o=>isResale(o)&&(o.neoba_lines||[]).length>0&&o.neoba_freight_est==null&&o.neoba_freight_actual==null;
 const hideMargin=o=>isResale(o)&&!isAdm();           // NeoBa KHÔNG được thấy giá bán / Gap
 const shownTotal=o=>hideMargin(o)?(parseFloat(o.neoba_payable)||0):(o?.total_amount||0);
 const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n;};
 
-async function loadNeoba(){
+async function loadNeoba(v){
   if(!hasNeobaAccess()&&!allOrders.some(isResale))return;
+  _nbV=String(v||nbWsVendor()||nbFirstResale()).toUpperCase();
+  // mặc định theo vendor: NeoBa có VAT 8% khấu trừ; vendor mới chưa có thuế (cập nhật sau ở tab Settings)
+  Object.assign(portalSettings,{neoba_price_basis:'excl',neoba_vat_rate:_nbV==='NEOBA'?0.08:0,neoba_vat_deductible:_nbV==='NEOBA',neoba_show_phone:false});
   const[p,a,pay,s]=await Promise.all([
-    sb.from('neoba_products').select('*').order('sku'),
-    sb.from('neoba_addons').select('*').order('code'),
+    sb.from('neoba_products').select('*').eq('vendor',_nbV).order('sku'),
+    sb.from('neoba_addons').select('*').eq('vendor',_nbV).order('code'),
     sb.from('neoba_payments').select('*').order('paid_at',{ascending:true}).order('id',{ascending:true}),
     sb.from('portal_settings').select('*')]);
   [p,a,pay,s].forEach(r=>{if(r.error)console.error('loadNeoba:',r.error);});
   neobaProducts=p.data||[];neobaAddons=a.data||[];
   const ids=new Set(allOrders.map(o=>String(o.id)));
   neobaPayments=(pay.data||[]).filter(x=>ids.has(String(x.order_id)));
-  (s.data||[]).forEach(r=>{portalSettings[r.key]=r.value;});
+  (s.data||[]).forEach(r=>{
+    if(!r.key.startsWith('neoba_'))return;
+    if(r.key.includes(':')){if(r.key.endsWith(':'+_nbV))portalSettings[r.key.slice(0,-(_nbV.length+1))]=r.value;}
+    else if(_nbV==='NEOBA')portalSettings[r.key]=r.value;});
   await loadNeobaDocs();
 }
 const paidOf=o=>neobaPayments.filter(p=>String(p.order_id)===String(o.id)).reduce((s,p)=>s+num(p.amount),0);
@@ -4585,12 +4602,12 @@ async function renderNeoba(){await loadNeobaDocs();renderNbCatalog();renderNbDeb
 
 async function saveNeobaSettings(){
   const rows=[
-    {key:'neoba_price_basis',value:document.getElementById('nbs-basis').value},
-    {key:'neoba_vat_rate',value:parseFloat(document.getElementById('nbs-rate').value)},
-    {key:'neoba_vat_deductible',value:document.getElementById('nbs-ded').value==='true'}];
+    {key:nbKey('neoba_price_basis'),value:document.getElementById('nbs-basis').value},
+    {key:nbKey('neoba_vat_rate'),value:parseFloat(document.getElementById('nbs-rate').value)||0},
+    {key:nbKey('neoba_vat_deductible'),value:document.getElementById('nbs-ded').value==='true'}];
   const{error}=await sb.from('portal_settings').upsert(rows.map(r=>({...r,updated_at:new Date().toISOString()})),{onConflict:'key'});
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
-  rows.forEach(r=>portalSettings[r.key]=r.value);
+  rows.forEach(r=>portalSettings[r.key.split(':')[0]]=r.value);
   toast('✅ Đã lưu cài đặt VAT','var(--green)');
 }
 
@@ -4669,7 +4686,7 @@ async function importNeobaExcel(input){
     if((r.basis!==portalSettings.neoba_price_basis||Math.abs(r.rate-num(portalSettings.neoba_vat_rate))>1e-9)&&
        confirm(`File dùng: giá ${r.basis==='incl'?'ĐÃ':'CHƯA'} gồm VAT, VAT ${(r.rate*100).toFixed(0)}%.\nPortal đang: ${portalSettings.neoba_price_basis==='incl'?'ĐÃ':'CHƯA'} VAT, ${(num(portalSettings.neoba_vat_rate)*100).toFixed(0)}%.\n\nOK = cập nhật Portal theo file. Huỷ = giữ cài đặt Portal.`)){
       portalSettings.neoba_price_basis=r.basis;portalSettings.neoba_vat_rate=r.rate;
-      await sb.from('portal_settings').upsert([{key:'neoba_price_basis',value:r.basis},{key:'neoba_vat_rate',value:r.rate}],{onConflict:'key'});
+      await sb.from('portal_settings').upsert([{key:nbKey('neoba_price_basis'),value:r.basis},{key:nbKey('neoba_vat_rate'),value:r.rate}],{onConflict:'key'});
     }
     if(!confirm(`Import ${r.prods.length} sản phẩm + ${r.adds.length} add-on?\nSKU trùng sẽ được CẬP NHẬT (PO cũ giữ giá đã chốt).`))return;
     await applyCatalog(r.prods,r.adds);
@@ -4678,10 +4695,10 @@ async function importNeobaExcel(input){
 }
 async function applyCatalog(prods,adds){
   const now=new Date().toISOString();
-  let e1=await sb.from('neoba_products').upsert(prods.map(p=>({...p,updated_at:now})),{onConflict:'sku'});
-  if(e1.error&&/ship_est/.test(e1.error.message||'')){toast('⚠️ Chưa chạy neoba-schema-v3.sql — import không kèm Ship Est','var(--amber)');e1=await sb.from('neoba_products').upsert(prods.map(({ship_est,...p})=>({...p,updated_at:now})),{onConflict:'sku'});}
+  let e1=await sb.from('neoba_products').upsert(prods.map(p=>({...p,vendor:nbVendor(),updated_at:now})),{onConflict:'vendor,sku'});
+  if(e1.error&&/ship_est/.test(e1.error.message||'')){toast('⚠️ Chưa chạy neoba-schema-v3.sql — import không kèm Ship Est','var(--amber)');e1=await sb.from('neoba_products').upsert(prods.map(({ship_est,...p})=>({...p,vendor:nbVendor(),updated_at:now})),{onConflict:'vendor,sku'});}
   if(e1.error)throw e1.error;
-  if(adds.length){const e2=await sb.from('neoba_addons').upsert(adds.map(a=>({...a,updated_at:now})),{onConflict:'code'});if(e2.error)throw e2.error;}
+  if(adds.length){const e2=await sb.from('neoba_addons').upsert(adds.map(a=>({...a,vendor:nbVendor(),updated_at:now})),{onConflict:'vendor,code'});if(e2.error)throw e2.error;}
   await loadNeoba();renderNbCatalog();
   if(document.getElementById('nbp-grid'))renderNbProducts();
 }
@@ -4690,8 +4707,8 @@ async function applyCatalog(prods,adds){
 let neobaSubs=[],neobaStatements=[];
 async function loadNeobaDocs(){
   if(!hasNeobaAccess())return;
-  const[a,b]=await Promise.all([sb.from('neoba_catalog_submissions').select('*').order('created_at',{ascending:false}).limit(30),
-    sb.from('neoba_statements').select('*').order('month',{ascending:false})]);
+  const[a,b]=await Promise.all([sb.from('neoba_catalog_submissions').select('*').eq('vendor',nbVendor()).order('created_at',{ascending:false}).limit(30),
+    sb.from('neoba_statements').select('*').eq('vendor',nbVendor()).order('month',{ascending:false})]);
   if(a.error)console.error('subs:',a.error);if(b.error)console.error('statements:',b.error);
   neobaSubs=a.data||[];neobaStatements=b.data||[];
 }
@@ -4720,7 +4737,7 @@ async function submitNeobaCatalog(input){
     if(!confirm(`Gửi ${r.prods.length} sản phẩm + ${r.adds.length} add-on cho Maison duyệt?\nGiá mới chỉ có hiệu lực sau khi Maison duyệt.`))return;
     const who=currentProfile.full_name||currentUser.email;
     await sb.from('neoba_catalog_submissions').update({status:'superseded'}).eq('status','pending').eq('submitted_by',currentUser.id);
-    const{error}=await sb.from('neoba_catalog_submissions').insert({submitted_by:currentUser.id,submitted_by_name:who,file_name:f.name,products:r.prods,addons:r.adds,vat_basis:r.basis,vat_rate:r.rate,status:'pending'});
+    const{error}=await sb.from('neoba_catalog_submissions').insert({vendor:nbVendor(),submitted_by:currentUser.id,submitted_by_name:who,file_name:f.name,products:r.prods,addons:r.adds,vat_basis:r.basis,vat_rate:r.rate,status:'pending'});
     if(error)throw error;
     await sb.from('notifications').insert({type:'catalog',is_read:false,audience:'admin',message:`📥 ${who} vừa gửi bảng giá mới (${r.prods.length} SP) — chờ Maison duyệt`});
     await loadNeobaDocs();renderNbSubs();
@@ -4765,11 +4782,11 @@ async function approveNeobaSub(id){
     if((s.vat_basis!==portalSettings.neoba_price_basis||Math.abs(num(s.vat_rate)-num(portalSettings.neoba_vat_rate))>1e-9)&&
        confirm(`Cập nhật cài đặt VAT của Portal theo file NeoBa (${s.vat_basis==='incl'?'ĐÃ':'CHƯA'} VAT, ${(num(s.vat_rate)*100).toFixed(0)}%)?\nOK = cập nhật · Huỷ = giữ cài đặt hiện tại.`)){
       portalSettings.neoba_price_basis=s.vat_basis;portalSettings.neoba_vat_rate=num(s.vat_rate);
-      await sb.from('portal_settings').upsert([{key:'neoba_price_basis',value:s.vat_basis},{key:'neoba_vat_rate',value:num(s.vat_rate)}],{onConflict:'key'});
+      await sb.from('portal_settings').upsert([{key:nbKey('neoba_price_basis'),value:s.vat_basis},{key:nbKey('neoba_vat_rate'),value:num(s.vat_rate)}],{onConflict:'key'});
     }
     await applyCatalog(s.products||[],s.addons||[]);
     await sb.from('neoba_catalog_submissions').update({status:'approved',reviewed_by:currentProfile.full_name,reviewed_at:new Date().toISOString()}).eq('id',id);
-    await sb.from('notifications').insert({type:'catalog',is_read:false,audience:'neoba',message:'✅ Maison đã duyệt bảng giá mới của bạn — áp dụng cho PO tạo từ bây giờ'});
+    await sb.from('notifications').insert({type:'catalog',is_read:false,audience:nbAud(),message:'✅ Maison đã duyệt bảng giá mới của bạn — áp dụng cho PO tạo từ bây giờ'});
     await loadNeobaDocs();renderNbSubs();closeModal('m-neoba-sub');
     toast('✅ Đã duyệt & cập nhật catalog','var(--green)');
   }catch(e){console.error(e);toast('Lỗi: '+(e.message||e),'var(--red)');}
@@ -4778,7 +4795,7 @@ async function rejectNeobaSub(id){
   const reason=prompt('Lý do từ chối (NeoBa sẽ thấy):');if(reason===null)return;
   const{error}=await sb.from('neoba_catalog_submissions').update({status:'rejected',reject_reason:reason.trim()||null,reviewed_by:currentProfile.full_name,reviewed_at:new Date().toISOString()}).eq('id',id);
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
-  await sb.from('notifications').insert({type:'catalog',is_read:false,audience:'neoba',message:`❌ Maison từ chối bảng giá vừa gửi${reason.trim()?': '+reason.trim():''}`});
+  await sb.from('notifications').insert({type:'catalog',is_read:false,audience:nbAud(),message:`❌ Maison từ chối bảng giá vừa gửi${reason.trim()?': '+reason.trim():''}`});
   await loadNeobaDocs();renderNbSubs();closeModal('m-neoba-sub');toast('Đã từ chối','var(--amber)');
 }
 
@@ -4876,11 +4893,11 @@ function renderStatement(){
 function previewStatementFor(m){document.getElementById('nb-st-month').value=m;previewStatement();}
 function stFlag(i,on){_st.lines[i].flag=on;if(!on)_st.lines[i].flag_note='';renderStatement();}
 async function sendStatement(){
-  const s=_st,row={month:s.month,status:'sent',opening_balance:s.opening,closing_balance:s.closing,lines:s.lines,note:null,
+  const s=_st,row={vendor:nbVendor(),month:s.month,status:'sent',opening_balance:s.opening,closing_balance:s.closing,lines:s.lines,note:null,
     created_by:currentProfile.full_name,sent_at:new Date().toISOString(),responded_by:null,responded_at:null,closed_at:null};
-  const{error}=await sb.from('neoba_statements').upsert(row,{onConflict:'month'});
+  const{error}=await sb.from('neoba_statements').upsert(row,{onConflict:'vendor,month'});
   if(error){toast('Lỗi: '+error.message+' (đã chạy neoba-schema-v2.sql chưa?)','var(--red)');return;}
-  await sb.from('notifications').insert({type:'statement',is_read:false,audience:'neoba',message:`📑 Sao kê công nợ tháng ${s.month} đã gửi — Maison còn phải trả ${fmtUSD(s.closing)}. Vui lòng xác nhận.`});
+  await sb.from('notifications').insert({type:'statement',is_read:false,audience:nbAud(),message:`📑 Sao kê công nợ tháng ${s.month} đã gửi — Maison còn phải trả ${fmtUSD(s.closing)}. Vui lòng xác nhận.`});
   await loadNeobaDocs();renderNbStatements();closeModal('m-neoba-st');toast('✅ Đã gửi sao kê cho NeoBa','var(--green)');
 }
 async function respondStatement(status){
@@ -4897,12 +4914,12 @@ async function closeStatement(){
   if(!confirm('Chốt sao kê tháng '+_st.month+'? Sau khi chốt không tính lại được.'))return;
   const{error}=await sb.from('neoba_statements').update({status:'closed',closed_at:new Date().toISOString()}).eq('id',_st.id);
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
-  await sb.from('notifications').insert({type:'statement',is_read:false,audience:'neoba',message:`🔒 Sao kê tháng ${_st.month} đã được chốt`});
+  await sb.from('notifications').insert({type:'statement',is_read:false,audience:nbAud(),message:`🔒 Sao kê tháng ${_st.month} đã được chốt`});
   await loadNeobaDocs();renderNbStatements();closeModal('m-neoba-st');toast('🔒 Đã chốt','var(--green)');
 }
 async function exportStatement(){
   const s=_st,wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sao kê '+s.month);
-  ws.addRow([`SAO KÊ CÔNG NỢ MAISON DE KCT ↔ NEOBA — ${s.month}`]);ws.getRow(1).font={name:'Arial',bold:true,size:13};
+  ws.addRow([`SAO KÊ CÔNG NỢ MAISON DE KCT ↔ ${nbName().toUpperCase()} — ${s.month}`]);ws.getRow(1).font={name:'Arial',bold:true,size:13};
   ws.addRow(['Số dư đầu kỳ (USD)','','','','',s.opening]);ws.addRow([]);
   ws.addRow(['Ngày','Invoice','Nội dung','Hoá đơn VAT','Phát sinh (+)','Thanh toán (−)','Báo lệch']);
   const h=ws.lastRow.number;
@@ -4911,18 +4928,19 @@ async function exportStatement(){
   const a=h+1,b=h+s.lines.length;
   ws.addRow(['TỔNG PHÁT SINH','','','',s.lines.length?{formula:`SUM(E${a}:E${b})`}:0,s.lines.length?{formula:`SUM(F${a}:F${b})`}:0]);
   const tr=ws.lastRow.number;
-  ws.addRow(['SỐ DƯ CUỐI KỲ (Maison còn phải trả NeoBa)','','','','','',''].slice(0,5).concat([{formula:`F2+E${tr}-F${tr}`}]));
+  ws.addRow(['SỐ DƯ CUỐI KỲ (Maison còn phải trả '+nbName()+')','','','','','',''].slice(0,5).concat([{formula:`F2+E${tr}-F${tr}`}]));
   ws.getRow(tr).font={name:'Arial',bold:true};ws.lastRow.font={name:'Arial',bold:true};
   [12,18,44,18,16,16,34].forEach((w,i)=>ws.getColumn(i+1).width=w);
   for(const c of [5,6])ws.getColumn(c).numFmt='$#,##0.00';ws.getCell('F2').numFmt='$#,##0.00';
   const buf=await wb.xlsx.writeBuffer(),el=document.createElement('a');
-  el.href=URL.createObjectURL(new Blob([buf]));el.download=`sao-ke-neoba-${s.month}.xlsx`;el.click();
+  el.href=URL.createObjectURL(new Blob([buf]));el.download=`sao-ke-${nbVendor().toLowerCase()}-${s.month}.xlsx`;el.click();
 }
 
 // ── PO builder ──
 let _npo={orderId:null,lines:[],vat:0.08,ded:true};
-function openNeobaPO(orderId){
+async function openNeobaPO(orderId){
   const o=allOrders.find(x=>String(x.id)===String(orderId));if(!o)return;
+  if(isResale(o)&&String(o.vendor).toUpperCase()!==nbVendor())await loadNeoba(o.vendor);   // nạp catalog đúng vendor của đơn
   if(!neobaProducts.length){toast('Chưa có catalog NeoBa — import file Excel trước (tab NeoBa)','var(--amber)');return;}
   _npo={orderId:o.id,
     lines:(o.neoba_lines||[]).map(l=>({...l,addons:[...(l.addons||[])]})),
@@ -4973,9 +4991,9 @@ function npoTotals(){
   const dep=num(document.getElementById('npo-dep').value);
   document.getElementById('npo-totals').innerHTML=`
     <div>Hàng (chưa VAT)</div><div class="t">${fmtUSD(t.sub)}</div>
-    <div>Cước vận chuyển (${document.getElementById('npo-fr-act').value!==''?'thực tế':'ước tính'})</div><div class="t">${fmtUSD(t.fr)}</div>
+    <div>Cước vận chuyển / đơn (${document.getElementById('npo-fr-act').value!==''?'thực tế':document.getElementById('npo-fr-est').value!==''?'ước tính':'⚠ CHƯA CÓ SHIP'})</div><div class="t">${fmtUSD(t.fr)}</div>
     <div>VAT ${(_npo.vat*100).toFixed(0)}%</div><div class="t">${fmtUSD(t.vat)}</div>
-    <div style="color:var(--gold);font-weight:600;">Tổng phải trả NeoBa (đã VAT)</div><div class="t" style="color:var(--gold);">${fmtUSD(t.incl)}</div>
+    <div style="color:var(--gold);font-weight:600;">Tổng phải trả ${escH(nbName())} (đã VAT)</div><div class="t" style="color:var(--gold);">${fmtUSD(t.incl)}</div>
     <div>Cọc ${dep}%</div><div class="t">${fmtUSD(t.incl*dep/100)}</div>
     <div style="color:var(--text3);">Cost dùng tính Price Gap (${_npo.ded?'chưa VAT':'đã VAT'})</div><div class="t" style="color:var(--text3);">${fmtUSD(_npo.ded?t.excl:t.incl)}</div>`;
 }
@@ -4985,7 +5003,8 @@ async function npoSave(){
   if(lines.some(l=>!(num(l.qty)>0))){toast('Số lượng phải > 0','var(--amber)');return;}
   const frEst=document.getElementById('npo-fr-est').value,frAct=document.getElementById('npo-fr-act').value;
   const t=neobaTotals(lines,frEst,frAct,_npo.vat);
-  const data={vendor:'NEOBA',vendor_manual:true,
+  const o0=allOrders.find(x=>String(x.id)===String(_npo.orderId));
+  const data={vendor:isResale(o0)?o0.vendor:nbVendor(),vendor_manual:true,
     neoba_po_date:document.getElementById('npo-po-date').value||new Date().toISOString().slice(0,10),
     neoba_vat_invoice:document.getElementById('npo-vat-inv').value.trim()||null,
     neoba_lines:lines.map(l=>({sku:l.sku,name:l.name,color:l.color||'',qty:num(l.qty),unit_cost:num(l.unit_cost),addons:l.addons||[],addons_unit:l.addons_unit})),
@@ -4999,7 +5018,7 @@ async function npoSave(){
   const{error}=await sb.from('vendor_orders').update(data).eq('id',_npo.orderId);
   if(error){toast('Lỗi lưu PO: '+error.message+' (đã chạy neoba-schema.sql chưa?)','var(--red)');return;}
   Object.assign(o,data);
-  await sb.from('notifications').insert({type:'po',order_id:parseInt(o.id),is_read:false,audience:'neoba',
+  await sb.from('notifications').insert({type:'po',order_id:parseInt(o.id),is_read:false,audience:nbAud(o.vendor),
     message:`📑 PO ${o.invoice_no} đã được cập nhật — tổng ${fmtUSD(data.neoba_payable)} (đã VAT), cọc ${data.neoba_deposit_pct}%`});
   closeModal('m-neoba-po');renderOrders();renderDashboard();renderNbDebt();
   if(_ovId==o.id)_renderOrderView(o);
@@ -5035,7 +5054,7 @@ async function npaySave(){
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
   neobaPayments.push(data);
   const o=allOrders.find(x=>String(x.id)===oid);
-  await sb.from('notifications').insert({type:'payment',order_id:parseInt(oid),is_read:false,audience:'neoba',
+  await sb.from('notifications').insert({type:'payment',order_id:parseInt(oid),is_read:false,audience:nbAud(),
     message:`💳 Maison đã thanh toán ${fmtUSD(amt)} (${{deposit:'cọc',balance:'phần còn lại',adjustment:'điều chỉnh'}[kind]}) cho đơn ${o?.invoice_no||oid}`});
   closeModal('m-neoba-pay');renderOrders();renderDashboard();renderNbDebt();
   if(_ovId==oid)_renderOrderView(o);
@@ -5403,9 +5422,9 @@ function fillVendorSelects(){
 function startWorkspace(){
   const list=myWorkspaces();
   if(!list.length){toast('Tài khoản chưa được gán vendor nào (vendor_access = ['+((currentProfile?.vendor_access||[]).join(',')||'trống')+']). Nhờ admin gán quyền NEOBA.','var(--amber)');return;}
+  // Đăng nhập xong luôn mở wheel (chỉ hiện workspace được cấp quyền). F5 trong cùng phiên thì quay lại workspace đang dùng.
   let saved=null;try{saved=sessionStorage.getItem('maison_ws');}catch(e){}
   if(saved&&list.some(w=>w.id===saved))return enterWorkspace(saved);
-  if(list.length===1)return enterWorkspace(list[0].id);
   openWheel();
 }
 async function enterWorkspace(id){
@@ -5640,10 +5659,10 @@ function renderNbOrders(){
     <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escH(o.tracking_number||'—')}</td></tr>`).join('')
     ||'<tr><td colspan="9" class="empty-state">No orders match</td></tr>';
   document.getElementById('nbo-admin-tools').innerHTML=isAdm()
-    ?`<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${portalSettings.neoba_show_phone===true?'checked':''} onchange="nbTogglePhone(this.checked)"> Show customer phone to NeoBa</label>`:'';
+    ?`<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${portalSettings.neoba_show_phone===true?'checked':''} onchange="nbTogglePhone(this.checked)"> Show customer phone to ${escH(nbName())}</label>`:'';
 }
 async function nbTogglePhone(on){
-  const{error}=await sb.from('portal_settings').upsert([{key:'neoba_show_phone',value:on,updated_at:new Date().toISOString()}],{onConflict:'key'});
+  const{error}=await sb.from('portal_settings').upsert([{key:nbKey('neoba_show_phone'),value:on,updated_at:new Date().toISOString()}],{onConflict:'key'});
   if(error){toast('Error: '+error.message,'var(--red)');return;}
   portalSettings.neoba_show_phone=on;toast(on?'Customer phone is now visible to NeoBa':'Customer phone hidden from NeoBa','var(--green)');
 }
@@ -5713,19 +5732,19 @@ async function nbpUpload(input){
   toast('Uploading…','var(--text2)');
   try{
     for(const f of files){
-      const blob=await nbCompress(f),path=`${p.sku.replace(/[^\w.-]/g,'_')}/${Date.now()}_${Math.random().toString(36).slice(2,6)}.jpg`;
+      const blob=await nbCompress(f),path=`${nbVendor()==='NEOBA'?'':nbVendor()+'/'}${p.sku.replace(/[^\w.-]/g,'_')}/${Date.now()}_${Math.random().toString(36).slice(2,6)}.jpg`;
       const{error}=await sb.storage.from('neoba-products').upload(path,blob,{contentType:'image/jpeg',upsert:true});
       if(error)throw error;
       cur.push(sb.storage.from('neoba-products').getPublicUrl(path).data.publicUrl);
     }
-    const{error}=await sb.from('neoba_products').update({images:cur}).eq('sku',p.sku);if(error)throw error;
+    const{error}=await sb.from('neoba_products').update({images:cur}).eq('vendor',nbVendor()).eq('sku',p.sku);if(error)throw error;
     p.images=cur;_nbpIdx=cur.length-1;renderNbProduct();renderNbProducts();toast('✅ Photos uploaded','var(--green)');
   }catch(e){console.error(e);toast('Upload error: '+(e.message||e)+' (did you run neoba-schema-v3.sql?)','var(--red)');}
 }
 async function nbpDelImg(i){
   const p=neobaProducts.find(x=>x.sku===_nbpSku);if(!p||!confirm('Remove this photo?'))return;
   const cur=(p.images||[]).slice(),[url]=cur.splice(i,1);
-  const{error}=await sb.from('neoba_products').update({images:cur}).eq('sku',p.sku);
+  const{error}=await sb.from('neoba_products').update({images:cur}).eq('vendor',nbVendor()).eq('sku',p.sku);
   if(error){toast('Error: '+error.message,'var(--red)');return;}
   const m='/neoba-products/',k=(url||'').indexOf(m);if(k>=0)sb.storage.from('neoba-products').remove([decodeURIComponent(url.slice(k+m.length))]);
   p.images=cur;_nbpIdx=0;renderNbProduct();renderNbProducts();
@@ -5813,7 +5832,7 @@ async function nboSaveFields(patch,quiet){
   return true;
 }
 async function nbNotify(o,msg){
-  await sb.from('notifications').insert({type:'status',order_id:parseInt(o.id),message:msg,created_by:currentUser.id,is_read:false,audience:isAdm()?'neoba':'admin'}).then(r=>{if(r.error)console.warn('notify:',r.error.message);});
+  await sb.from('notifications').insert({type:'status',order_id:parseInt(o.id),message:msg,created_by:currentUser.id,is_read:false,audience:isAdm()?nbAud(o.vendor):'admin'}).then(r=>{if(r.error)console.warn('notify:',r.error.message);});
 }
 async function nboSetStatus(val){
   const o=allOrders.find(x=>x.id===_nboId);if(!o||val===nbStatusOf(o))return;
@@ -5991,21 +6010,21 @@ async function nbpeSave(){
   const nv=k=>{const x=g(k);return x===''||x==null?null:num(x);},sv=k=>{const x=(g(k)||'').trim();return x||null;};
   const cost=nv('cost_excl');if(cost===null||cost<0){toast('Enter a valid Price Cost','var(--amber)');return;}
   const rate=num(portalSettings.neoba_vat_rate),incl=portalSettings.neoba_price_basis==='incl';
-  const row={sku,category:sv('category'),name:sv('name'),status:g('status')||'Active',cost_excl:cost,cost_input:incl?Math.round(cost*(1+rate)*100)/100:cost,
+  const row={vendor:nbVendor(),sku,category:sv('category'),name:sv('name'),status:g('status')||'Active',cost_excl:cost,cost_input:incl?Math.round(cost*(1+rate)*100)/100:cost,
     effective_date:sv('effective_date'),base_colors:sv('base_colors'),leather_colors:sv('leather_colors'),features:sv('features'),
     ship_est:nv('ship_est'),weight_lbs:nv('weight_lbs'),lead_days:nv('lead_days'),warranty:sv('warranty'),moq:nv('moq'),per_pallet:nv('per_pallet'),
     box_l:nv('box_l'),box_w:nv('box_w'),box_h:nv('box_h'),certs:sv('certs'),voltage:sv('voltage'),origin:sv('origin'),spec_url:sv('spec_url'),price_terms:sv('price_terms'),
     updated_at:new Date().toISOString()};
-  const adds=_nbpeAdds.filter(a=>(a.name||'').trim()||(a.code||'').trim()).map((a,i)=>({code:(a.code||'').trim()||`${sku}-AD${Date.now()%100000}${i}`,sku,name:(a.name||'').trim(),
+  const adds=_nbpeAdds.filter(a=>(a.name||'').trim()||(a.code||'').trim()).map((a,i)=>({vendor:nbVendor(),code:(a.code||'').trim()||`${sku}-AD${Date.now()%100000}${i}`,sku,name:(a.name||'').trim(),
     cost_input:num(a.cost_excl)*(incl?1+rate:1),cost_excl:num(a.cost_excl),status:a.status||'Active',updated_at:row.updated_at}));
   if(new Set(adds.map(a=>a.code)).size!==adds.length){toast('Duplicate add-on codes','var(--amber)');return;}
   try{
-    let r=await sb.from('neoba_products').upsert(row,{onConflict:'sku'});
-    if(r.error&&/ship_est/.test(r.error.message||'')){const{ship_est,...rest}=row;r=await sb.from('neoba_products').upsert(rest,{onConflict:'sku'});toast('⚠️ Run neoba-schema-v3.sql to store Ship Est','var(--amber)');}
+    let r=await sb.from('neoba_products').upsert(row,{onConflict:'vendor,sku'});
+    if(r.error&&/ship_est/.test(r.error.message||'')){const{ship_est,...rest}=row;r=await sb.from('neoba_products').upsert(rest,{onConflict:'vendor,sku'});toast('⚠️ Run neoba-schema-v3.sql to store Ship Est','var(--amber)');}
     if(r.error)throw r.error;
-    if(adds.length){const e=await sb.from('neoba_addons').upsert(adds,{onConflict:'code'});if(e.error)throw e.error;}
+    if(adds.length){const e=await sb.from('neoba_addons').upsert(adds,{onConflict:'vendor,code'});if(e.error)throw e.error;}
     const gone=_nbpeAdds.length||_nbpeSku?neobaAddons.filter(a=>a.sku===sku&&!adds.some(x=>x.code===a.code)).map(a=>a.code):[];
-    if(gone.length){const e=await sb.from('neoba_addons').delete().in('code',gone);if(e.error)throw e.error;}
+    if(gone.length){const e=await sb.from('neoba_addons').delete().eq('vendor',nbVendor()).in('code',gone);if(e.error)throw e.error;}
     await loadNeoba();closeModal('m-nbpe');renderNbProducts();renderNbCatalog();
     if(document.getElementById('m-nbp').classList.contains('open')){_nbpSku=sku;renderNbProduct();}
     toast('✅ Product saved','var(--green)');
@@ -6015,8 +6034,8 @@ async function nbpeDelete(){
   const sku=_nbpeSku;if(!sku)return;
   const used=allOrdersRaw.filter(o=>(o.neoba_lines||[]).some(l=>l.sku===sku)).length;
   if(!confirm(used?`${sku} is used in ${used} PO(s). POs keep their locked data, but the product leaves the catalog.\nDelete it anyway? (Tip: set Status = Discontinued to hide it instead.)`:`Delete ${sku}?`))return;
-  const a=await sb.from('neoba_addons').delete().eq('sku',sku);if(a.error){toast('Error: '+a.error.message,'var(--red)');return;}
-  const r=await sb.from('neoba_products').delete().eq('sku',sku);if(r.error){toast('Error: '+r.error.message,'var(--red)');return;}
+  const a=await sb.from('neoba_addons').delete().eq('vendor',nbVendor()).eq('sku',sku);if(a.error){toast('Error: '+a.error.message,'var(--red)');return;}
+  const r=await sb.from('neoba_products').delete().eq('vendor',nbVendor()).eq('sku',sku);if(r.error){toast('Error: '+r.error.message,'var(--red)');return;}
   await loadNeoba();closeModal('m-nbpe');closeModal('m-nbp');renderNbProducts();renderNbCatalog();toast('Product deleted','var(--green)');
 }
 
