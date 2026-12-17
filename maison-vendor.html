@@ -5606,6 +5606,12 @@ const nbCatList=()=>[...new Set([...NB_CATS,...neobaProducts.map(p=>p.category).
 // ── PO number (Portal-only, không ảnh hưởng đồng bộ CRM): PO-YYYY-NNN ──
 async function nbEnsurePo(o){
   if(o.neoba_po_no)return;
+  // Đơn mã mới từ CRM (INVC…-<VENDOR><seq>, vd INVC02261217-NEO01): CRM cấp mã nên dùng luôn làm PO (không đánh PO-YYYY-NNN nữa)
+  if(/^INVC[A-Z0-9]+-[A-Z]{3}\d{2,}$/.test(o.invoice_no||'')){
+    const{error}=await nbUpdateOrder(o.id,{neoba_po_no:o.invoice_no});
+    if(!error){o.neoba_po_no=o.invoice_no;const r=allOrdersRaw.find(x=>x.id===o.id);if(r)r.neoba_po_no=o.invoice_no;}
+    return;
+  }
   const yr=String(o.order_date||new Date().toISOString()).slice(0,4);
   for(let attempt=0;attempt<3;attempt++){
     const re=new RegExp('^PO-'+yr+'-(\\d+)$');
