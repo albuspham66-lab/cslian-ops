@@ -198,33 +198,33 @@ th.num{text-align:right;}
 .chat-pin-item .snip{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
 .chat-list{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;}
 .chat-day{align-self:center;font-size:10px;color:var(--text3);background:var(--card2);padding:2px 10px;border-radius:10px;margin:6px 0;}
-.chat-msg{max-width:78%;align-self:flex-start;background:color-mix(in srgb,var(--cc,#888) 13%,var(--card2));border-left:3px solid var(--cc,transparent);border-radius:12px 12px 12px 3px;padding:8px 12px;position:relative;
+.chat-msg{max-width:78%;align-self:flex-start;background:color-mix(in srgb,var(--cc,#888) 24%,#17120d);border:1px solid color-mix(in srgb,var(--cc,#888) 40%,transparent);border-left:4px solid var(--cc,transparent);border-radius:12px 12px 12px 3px;padding:8px 12px;position:relative;
   transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .18s;transform-origin:left bottom;}
-.chat-msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--gold),#7c3aed);color:#fff;border-left:none;border-radius:12px 12px 3px 12px;transform-origin:right bottom;}
+.chat-msg.me{align-self:flex-end;border:0;background:linear-gradient(135deg,#a8741a,#5b2bb5);color:#fff;border-left:none;border-radius:12px 12px 3px 12px;transform-origin:right bottom;}
 .chat-msg.me .chat-body,.chat-msg.me .chat-meta,.chat-msg.me .chat-meta b{color:#fff;}
-.chat-msg.me .chat-meta span{color:rgba(255,255,255,.75);}
+.chat-msg.me .chat-meta span{color:rgba(255,255,255,.9);}
 .chat-msg.me .chat-link{background:rgba(255,255,255,.22);color:#fff;}
 @media (hover:hover){.chat-msg:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.32);z-index:2;}}
 @media (prefers-reduced-motion:reduce){.chat-msg{transition:none;}.chat-msg:hover{transform:none;}}
 .chat-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;}
-.chat-role{padding:0 6px;border-radius:8px;font-size:9px;font-weight:600;background:rgba(201,168,76,.18);color:var(--gold2,var(--gold));}
-.chat-role.v{background:rgba(82,212,154,.18);color:var(--green);}
+.chat-role{padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;background:rgba(255,213,110,.22);color:#ffe29a;}
+.chat-role.v{background:rgba(82,212,154,.25);color:#9af0c8;}
 .chat-msg.me .chat-role{background:rgba(255,255,255,.22);color:#fff;}
-.chat-mention{font-weight:600;color:var(--gold2,var(--gold));background:rgba(201,168,76,.14);border-radius:4px;padding:0 4px;}
+.chat-mention{font-weight:700;color:#ffe29a;background:rgba(255,213,110,.2);border-radius:4px;padding:0 4px;}
 .chat-msg.me .chat-mention{background:rgba(255,255,255,.25);color:#fff;}
 .chat-msg.pinned{border:1px solid rgba(201,168,76,.45);}
 .chat-msg.flash{animation:chatflash 1.4s ease;}
 @keyframes chatflash{0%,60%{box-shadow:0 0 0 2px var(--gold);}100%{box-shadow:none;}}
-.chat-meta{font-size:10px;color:var(--text3);margin-bottom:3px;display:flex;gap:8px;align-items:center;}
-.chat-meta b{color:var(--text2);font-weight:600;}
-.chat-body{font-size:13px;line-height:1.5;word-break:break-word;color:var(--text);}
+.chat-meta{font-size:11px;color:rgba(255,255,255,.72);margin-bottom:3px;display:flex;gap:8px;align-items:center;}
+.chat-meta b{color:#fff;font-weight:700;font-size:12px;}
+.chat-body{font-size:14px;line-height:1.5;word-break:break-word;color:#fff;}
 .chat-body mark{background:rgba(201,168,76,.45);color:var(--text);border-radius:2px;padding:0 1px;}
 .chat-act{display:none;gap:4px;position:absolute;top:-10px;right:8px;background:var(--card);border:1px solid var(--border2);border-radius:6px;padding:1px 4px;}
 .chat-msg:hover .chat-act{display:flex;}
 .chat-act button{background:none;border:none;cursor:pointer;font-size:12px;padding:2px 4px;color:var(--text2);}
 .chat-link{display:inline-block;padding:0 7px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;}
-.chat-link.ord{background:rgba(110,179,247,.15);color:var(--blue);}
-.chat-link.prd{background:rgba(82,212,154,.15);color:var(--green);}
+.chat-link.ord{background:rgba(110,179,247,.28);color:#bcdcff;}
+.chat-link.prd{background:rgba(82,212,154,.28);color:#a8f3d2;}
 .chat-compose{position:relative;display:flex;gap:8px;margin-top:10px;align-items:flex-end;}
 .chat-compose textarea{resize:none;max-height:120px;min-height:40px;}
 .chat-ac{position:absolute;bottom:100%;left:0;right:70px;margin-bottom:6px;background:var(--card);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:50;}
@@ -265,6 +265,10 @@ th.num{text-align:right;}
 /* ── NeoBa workspace (Phase 2) ── */
 #view-dashboard.nbmode>*:not(#nb-dash){display:none!important;}
 #view-dashboard:not(.nbmode) #nb-dash{display:none;}
+.nbp-view{display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden;}
+.nbp-view button{background:transparent;border:0;color:var(--text2);padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;}
+.nbp-view button.on{background:var(--gold);color:#1a1208;font-weight:700;}
+.nbp-thumb{width:44px;height:44px;border-radius:8px;background:#2a2118 center/cover no-repeat;display:inline-flex;align-items:center;justify-content:center;}
 .nbp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;}
 .nbp-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:var(--tr);}
 .nbp-card:hover{border-color:var(--gold);transform:translateY(-2px);}
@@ -1002,9 +1006,11 @@ html #login-screen.lg::before{display:none !important}
         <input type="text" class="search-input" id="nbp-q" placeholder="🔍 Search SKU or product name…" oninput="renderNbProducts()">
         <select id="nbp-cat" onchange="renderNbProducts()"></select>
         <span id="nbp-count" style="font-size:12px;color:var(--text3);"></span>
+        <span class="nbp-view"><button type="button" id="nbp-vg" onclick="nbpSetView('grid')" title="Grid view">▦ Grid</button><button type="button" id="nbp-vt" onclick="nbpSetView('table')" title="Table view">☰ Table</button></span>
         <span id="nbp-admin" style="margin-left:auto;display:flex;gap:8px;"></span>
       </div>
       <div class="nbp-grid" id="nbp-grid"></div>
+      <div class="card" id="nbp-table" style="display:none;"><div class="tw"><table><thead id="nbp-thead"></thead><tbody id="nbp-tbody"></tbody></table></div></div>
     </div>
 
     <!-- NEOBA -->
@@ -1021,6 +1027,7 @@ html #login-screen.lg::before{display:none !important}
         <div id="nb-subs"></div>
         <div class="filters">
           <input type="text" class="search-input" id="nb-search" placeholder="🔍 Tìm SKU, tên, nhóm…" oninput="renderNbCatalog()">
+          <select id="nb-cat" onchange="renderNbCatalog()"></select>
           <span id="nb-cat-actions" style="display:contents;"></span>
           <input type="file" id="nb-import-file" accept=".xlsx" style="display:none" onchange="importNeobaExcel(this)">
           <input type="file" id="nb-submit-file" accept=".xlsx" style="display:none" onchange="submitNeobaCatalog(this)">
@@ -4641,7 +4648,9 @@ async function saveNeobaSettings(){
 function renderNbCatalog(){
   renderNbCatActions();renderNbSubs();
   const q=(document.getElementById('nb-search')?.value||'').toLowerCase();
-  const list=neobaProducts.filter(p=>!q||[p.sku,p.name,p.category].some(x=>(x||'').toLowerCase().includes(q)));
+  nbSetOptions('nb-cat','Tất cả nhóm',nbCatList());
+  const fc=document.getElementById('nb-cat')?.value||'';
+  const list=neobaProducts.filter(p=>(!fc||p.category===fc)&&(!q||[p.sku,p.name,p.category].some(x=>(x||'').toLowerCase().includes(q))));
   document.getElementById('nb-count').textContent=`${list.length} sản phẩm · ${neobaAddons.length} add-on`;
   document.getElementById('nb-cat-body').innerHTML=list.length?list.map(p=>`
     <tr style="cursor:pointer;" data-sku="${escH(p.sku)}" onclick="openNeobaProduct(this.dataset.sku)">
@@ -5288,7 +5297,7 @@ function renderChat(forceBottom){
     const me=m.sender_id===currentUser?.id,col=chatAvColor(m.sender_name);
     html+=`<div class="chat-msg${me?' me':''}${m.pinned?' pinned':''}" id="cm-${m.id}" style="--cc:${col}">
       <div class="chat-act"><button title="${m.pinned?'Bỏ ghim':'Ghim'}" onclick="chatTogglePin(${m.id})">${m.pinned?'📍':'📌'}</button>${(me||isAdm())?`<button title="Xoá" onclick="chatDelete(${m.id})">🗑</button>`:''}</div>
-      <div class="chat-meta"><span class="chat-av" style="background:${col};color:#fff">${escH(chatInitials(m.sender_name))}</span><b style="${me?'':'color:'+col}">${escH(m.sender_name||'—')}</b><span class="chat-role${m.sender_role==='admin'?'':' v'}">${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
+      <div class="chat-meta"><span class="chat-av" style="background:${col};color:#fff">${escH(chatInitials(m.sender_name))}</span><b>${escH(m.sender_name||'—')}</b><span class="chat-role${m.sender_role==='admin'?'':' v'}">${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
       ${(m.body||'')?`<div class="chat-body">${chatBodyHtml(m.body||'',q)}</div>`:''}${chatAttHtml(m.attachments)}</div>`;
   });
   list.innerHTML=html;
@@ -5759,7 +5768,7 @@ function nbSetOptions(sel,first,list,cur){
   el.innerHTML=`<option value="">${first}</option>`+list.map(x=>`<option>${escH(x)}</option>`).join('');
   if(list.includes(v))el.value=v;
 }
-const nbCatList=()=>[...new Set([...NB_CATS,...neobaProducts.map(p=>p.category).filter(Boolean)])];
+const nbCatList=()=>{const own=[...new Set(neobaProducts.map(p=>p.category).filter(Boolean))];return own.length?own.sort((a,b)=>a.localeCompare(b)):NB_CATS.slice();};
 
 // ── PO number (Portal-only, không ảnh hưởng đồng bộ CRM): PO-YYYY-NNN ──
 async function nbEnsurePo(o){
@@ -5849,18 +5858,33 @@ async function nbTogglePhone(on){
 
 // ── Products ──
 const nbImgs=p=>{const a=Array.isArray(p.images)?p.images.filter(Boolean):[];return a.length?a:(p.image_url?[p.image_url]:[]);};
+let _nbpView=(()=>{try{return localStorage.getItem('nbp_view')||'grid'}catch(e){return'grid'}})();
+function nbpSetView(v){_nbpView=v;try{localStorage.setItem('nbp_view',v)}catch(e){}renderNbProducts();}
 function renderNbProducts(){
   nbAdminBar();
   nbSetOptions('nbp-cat','All categories',nbCatList());
   const q=(document.getElementById('nbp-q').value||'').toLowerCase(),fc=document.getElementById('nbp-cat').value;
   const list=neobaProducts.filter(p=>p.status!=='Discontinued'&&(!fc||p.category===fc)&&(!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q))));
+  const showPrice=isAdm(),tbl=_nbpView==='table';
   document.getElementById('nbp-count').textContent=`${list.length} products`;
+  document.getElementById('nbp-vg').classList.toggle('on',!tbl);document.getElementById('nbp-vt').classList.toggle('on',tbl);
+  document.getElementById('nbp-grid').style.display=tbl?'none':'';document.getElementById('nbp-table').style.display=tbl?'':'none';
+  const empty='No products yet — import the catalog under Billing &amp; Catalog';
+  if(tbl){
+    document.getElementById('nbp-thead').innerHTML=`<tr><th></th><th>SKU</th><th>Product</th><th>Category</th><th class="num">Lead time</th><th>Warranty</th>${showPrice?'<th class="num">Price</th>':''}</tr>`;
+    document.getElementById('nbp-tbody').innerHTML=list.map(p=>{const im=nbImgs(p)[0];
+      return`<tr style="cursor:pointer;" data-sku="${escH(p.sku)}" onclick="openNbProduct(this.dataset.sku)"><td><span class="nbp-thumb"${im?` style="background-image:url('${escH(im)}')"`:''}>${im?'':'🖼️'}</span></td>
+      <td class="bold" style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escH(p.sku)}</td><td>${escH(p.name)}</td><td>${escH(p.category||'—')}</td>
+      <td class="num">${p.lead_days?escH(p.lead_days)+' days':'—'}</td><td>${escH(p.warranty||'—')}</td>${showPrice?`<td class="num" style="color:var(--gold);">${fmtUSD(p.cost_excl)}</td>`:''}</tr>`;}).join('')
+      ||`<tr><td colspan="7" class="empty-state">${empty}</td></tr>`;
+    return;
+  }
   document.getElementById('nbp-grid').innerHTML=list.map(p=>{const im=nbImgs(p)[0];
     return`<div class="nbp-card" data-sku="${escH(p.sku)}" onclick="openNbProduct(this.dataset.sku)">
       <div class="nbp-img"${im?` style="background-image:url('${escH(im)}')"`:''}>${im?'':'🖼️'}</div>
       <div class="nbp-info"><div class="nbp-sku">${escH(p.sku)}</div><div class="nbp-name">${escH(p.name)}</div>
-      <div class="nbp-cat">${escH(p.category||'—')}</div><div class="nbp-cost">${fmtUSD(p.cost_excl)}</div></div></div>`;}).join('')
-    ||'<div class="empty-state" style="grid-column:1/-1;">No products yet — import the catalog under Billing &amp; Catalog</div>';
+      <div class="nbp-cat">${escH(p.category||'—')}</div>${showPrice?`<div class="nbp-cost">${fmtUSD(p.cost_excl)}</div>`:''}</div></div>`;}).join('')
+    ||`<div class="empty-state" style="grid-column:1/-1;">${empty}</div>`;
 }
 let _nbpSku=null,_nbpIdx=0;
 function openNbProduct(sku){
@@ -5887,10 +5911,10 @@ function renderNbProduct(){
       ${canUp?'<div class="nbm-hint">Photos are compressed automatically before upload.</div>':''}</div>
     <div class="nbm-rows">
       ${row('SKU',`<b>${escH(p.sku)}</b>`)}${row('Product Category',escH(p.category))}${row('Product Name',escH(p.name))}
-      ${row('Price Cost',`<b style="color:var(--gold);">${fmtUSD(p.cost_excl)}</b><div class="nbm-hint">excl. VAT${p.effective_date?' · effective '+nbDate(p.effective_date):''}</div>`)}
+      ${isAdm()?row('Price Cost',`<b style="color:var(--gold);">${fmtUSD(p.cost_excl)}</b><div class="nbm-hint">excl. VAT${p.effective_date?' · effective '+nbDate(p.effective_date):''}</div>`):''}
       ${row('Color',colors.map(escH).join('<br>'))}
-      ${row('Add-ons',ads.length?ads.map(a=>`<div style="display:flex;justify-content:space-between;gap:10px;"><span>${escH(a.name)} <small style="color:var(--text3);">${escH(a.code)}</small></span><span style="color:var(--gold);">+${fmtUSD(a.cost_excl)}</span></div>`).join(''):'')}
-      ${row('Ship Est',p.ship_est!=null?fmtUSD(p.ship_est)+'<div class="nbm-hint">estimated shipping cost</div>':'')}
+      ${row('Add-ons',ads.length?ads.map(a=>`<div style="display:flex;justify-content:space-between;gap:10px;"><span>${escH(a.name)} <small style="color:var(--text3);">${escH(a.code)}</small></span>${isAdm()?`<span style="color:var(--gold);">+${fmtUSD(a.cost_excl)}</span>`:''}</div>`).join(''):'')}
+      ${isAdm()?row('Ship Est',p.ship_est!=null?fmtUSD(p.ship_est)+'<div class="nbm-hint">estimated shipping cost</div>':''):''}
       ${row('Weight',p.weight_lbs?escH(p.weight_lbs)+' lbs':'')}
       ${row('Production lead time',p.lead_days?escH(p.lead_days)+' days':'')}
       ${row('Warranty Time',escH(p.warranty))}
