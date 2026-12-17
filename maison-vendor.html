@@ -206,6 +206,15 @@ th.num{text-align:right;}
 .chat-msg.me .chat-link{background:rgba(29,17,6,.16);color:#1d1106;}
 @media (hover:hover){.chat-msg:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.32);z-index:2;}}
 @media (prefers-reduced-motion:reduce){.chat-msg{transition:none;}.chat-msg:hover{transform:none;}}
+.chat-rxbar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+.chat-msg.me .chat-rxbar{justify-content:flex-end;}
+.chat-rx{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:12px;border:1px solid #5a5048;background:#17120d;color:#f4ece3;font-size:12px;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),border-color .15s;user-select:none;}
+.chat-rx:hover{transform:scale(1.12);border-color:#f5a65b;}
+.chat-rx.mine{border-color:#f5a65b;background:#3a2a17;}
+.chat-rx b{font-size:11px;font-weight:600;}
+.chat-rxpick{position:fixed;z-index:9999;display:flex;gap:2px;padding:5px 7px;background:#25211e;border:1px solid #4a423b;border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.5);}
+.chat-rxpick button{background:none;border:0;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:50%;transition:transform .15s cubic-bezier(.34,1.56,.64,1);}
+.chat-rxpick button:hover{transform:scale(1.35);}
 .chat-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;}
 .chat-role{padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;background:rgba(255,213,110,.22);color:#ffe29a;}
 .chat-role.v{background:rgba(82,212,154,.25);color:#9af0c8;}
@@ -5296,13 +5305,52 @@ function renderChat(forceBottom){
     if(dk!==day){day=dk;html+=`<div class="chat-day">${dk}</div>`;}
     const me=m.sender_id===currentUser?.id,col=chatAvColor(m.sender_name);
     html+=`<div class="chat-msg${me?' me':''}${m.pinned?' pinned':''}" id="cm-${m.id}" style="--cc:${col}">
-      <div class="chat-act"><button title="${m.pinned?'Bỏ ghim':'Ghim'}" onclick="chatTogglePin(${m.id})">${m.pinned?'📍':'📌'}</button>${(me||isAdm())?`<button title="Xoá" onclick="chatDelete(${m.id})">🗑</button>`:''}</div>
+      <div class="chat-act"><button title="Thả icon" onclick="chatRxPick(event,${m.id})">😊</button><button title="${m.pinned?'Bỏ ghim':'Ghim'}" onclick="chatTogglePin(${m.id})">${m.pinned?'📍':'📌'}</button>${(me||isAdm())?`<button title="Xoá" onclick="chatDelete(${m.id})">🗑</button>`:''}</div>
       <div class="chat-meta"><span class="chat-av" style="background:${col};color:#fff">${escH(chatInitials(m.sender_name))}</span><b>${escH(m.sender_name||'—')}</b><span class="chat-role${m.sender_role==='admin'?'':' v'}">${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
-      ${(m.body||'')?`<div class="chat-body">${chatBodyHtml(m.body||'',q)}</div>`:''}${chatAttHtml(m.attachments)}</div>`;
+      ${(m.body||'')?`<div class="chat-body">${chatBodyHtml(m.body||'',q)}</div>`:''}${chatAttHtml(m.attachments)}${chatRxHtml(m)}</div>`;
   });
   list.innerHTML=html;
   _mreOn=false;
   if(forceBottom===true||(near&&!q))list.scrollTop=list.scrollHeight;
+}
+const CHAT_RX=['👍','❤️','😂','😮','😢','🔥','✅','👏'];
+function chatRxName(id){
+  if(id===currentUser?.id)return'Bạn';
+  const sm=chatMsgs.find(m=>m.sender_id===id||m.crm_sender_id===id);if(sm)return String(sm.sender_name||'').replace(/\s*\(Maison\)\s*$/,'');
+  const mm=chatMembers.find(x=>x.id===id);if(mm)return mm.name;
+  return'Maison';
+}
+function chatRxHtml(m){
+  const r=m.reactions&&typeof m.reactions==='object'?m.reactions:{},ks=Object.keys(r).filter(k=>Array.isArray(r[k])&&r[k].length);
+  if(!ks.length)return'';
+  return'<div class="chat-rxbar">'+ks.map(k=>{const u=r[k],mine=u.includes(currentUser?.id);
+    return`<span class="chat-rx${mine?' mine':''}" title="${escH(u.map(chatRxName).join(', '))}" onclick="chatReact(${m.id},'${k}')">${k}<b>${u.length}</b></span>`;}).join('')+'</div>';
+}
+function chatRxPick(ev,id){
+  ev.stopPropagation();document.querySelectorAll('.chat-rxpick').forEach(e=>e.remove());
+  const p=document.createElement('div');p.className='chat-rxpick';
+  CHAT_RX.forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=x=>{x.stopPropagation();p.remove();chatReact(id,e);};p.appendChild(b);});
+  const r=ev.currentTarget.getBoundingClientRect();
+  document.body.appendChild(p);
+  p.style.top=Math.max(8,r.top-48)+'px';p.style.left=Math.max(8,Math.min(r.left-20,window.innerWidth-p.offsetWidth-12))+'px';
+  setTimeout(()=>document.addEventListener('click',()=>p.remove(),{once:true}),0);
+}
+async function chatReact(id,emoji){
+  const m=chatMsgs.find(x=>x.id===id);if(!m)return;
+  try{
+    const{data,error}=await sb.rpc('chat_react',{p_id:id,p_emoji:emoji});
+    if(error)throw error;
+    m.reactions=data||{};renderChat();
+  }catch(e){console.error(e);toast('Lỗi thả icon: '+(e.message||e)+' (đã chạy chat-reactions.sql chưa?)','var(--red)');}
+}
+async function chatPollReactions(){
+  try{
+    const ids=chatMsgs.slice(-60).map(m=>m.id);if(!ids.length)return;
+    const{data,error}=await sb.from('chat_messages').select('id,reactions').in('id',ids);
+    if(error||!data)return;let ch=false;
+    data.forEach(r=>{const m=chatMsgs.find(x=>x.id===r.id);if(m&&JSON.stringify(m.reactions||{})!==JSON.stringify(r.reactions||{})){m.reactions=r.reactions||{};ch=true;}});
+    if(ch)renderChat();
+  }catch(e){void e;}
 }
 function toggleChatPins(){_chatShowPins=!_chatShowPins;renderChat();}
 function chatJump(id){
@@ -5459,8 +5507,8 @@ function chatInitials(s){const w=String(s||'?').replace(/\s*\(.*?\)\s*$/,'').tri
 const chatNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
 const chatPlainName=n=>String(n||'').replace(/\s*\((Maison|[^)]*)\)\s*$/,'').trim();
 async function loadChatMembers(){
-  try{const{data}=await sb.from('vendor_chat_members').select('name,role').eq('channel',chCh());
-    chatMembers=(data||[]).map(x=>({name:x.name,label:x.role==='sale'?'Sale':'Maison'}));}catch(e){chatMembers=[];}
+  try{const{data}=await sb.from('vendor_chat_members').select('member_id,name,role').eq('channel',chCh());
+    chatMembers=(data||[]).map(x=>({id:x.member_id,name:x.name,label:x.role==='sale'?'Sale':'Maison'}));}catch(e){chatMembers=[];}
 }
 function chatMemberList(){
   const map=new Map(),add=(n,label)=>{n=chatPlainName(n);if(!n)return;const k=chatNorm(n);if(!map.has(k))map.set(k,{name:n,label});};
@@ -5506,6 +5554,7 @@ function chatStartPoll(){
 }
 async function chatPollOnce(){
   if(!currentUser||!hasNeobaAccess()||currentTemplate()!=='resale')return;
+  await chatPollReactions();
   const last=chatMsgs.reduce((a,m)=>m.created_at>a?m.created_at:a,'');
   let q=sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(100);
   if(last)q=q.gt('created_at',last);
