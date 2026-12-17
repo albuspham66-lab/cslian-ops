@@ -5260,16 +5260,18 @@ let _mreOn=false,_mreCache=null;
 function chatBodyHtml(body,q){
   const mm=[],mre=_mreOn?_mreCache:chatMentionRe();
   if(mre)body=body.replace(mre,x=>{mm.push(x);return'\u0001'+(mm.length-1)+'\u0002';});
-  let out='',last=0,m;TOKEN_RE.lastIndex=0;
+  let out='',last=0,m,cards=[];TOKEN_RE.lastIndex=0;
   while((m=TOKEN_RE.exec(body))){
     out+=hl(body.slice(last,m.index),q);
     const r=resolveToken(m[2]);
     if(r?.type==='order')out+=`<a class="chat-link ord" title="${escH(r.o.business_name||'')}" onclick="openOrderFromChat('${r.id}')">🧾 ${escH(m[1]+m[2])}</a>`;
     else if(r?.type==='product')out+=`<a class="chat-link prd" title="${escH(r.p.name||'')}" data-sku="${escH(r.sku)}" onclick="openNeobaProduct(this.dataset.sku)">📦 ${escH(m[1]+m[2])}</a>`;
+    if(r?.type==='product'&&cards.length<3&&!cards.some(c=>c.sku===r.sku))cards.push({sku:r.sku,p:r.p});
     else out+=hl(m[0],q);
     last=m.index+m[0].length;
   }
-  return(out+hl(body.slice(last),q)).replace(/\n/g,'<br>').replace(/\u0001(\d+)\u0002/g,(_,i)=>`<span class="chat-mention">${escH(mm[+i])}</span>`);
+  const cardHtml=cards.map(c=>{const im=nbImgs(c.p)[0];return`<div data-sku="${escH(c.sku)}" onclick="openNeobaProduct(this.dataset.sku)" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:10px;cursor:pointer;max-width:320px"><span style="width:56px;height:56px;border-radius:8px;flex-shrink:0;background:rgba(255,255,255,.08) center/cover no-repeat${im?`;background-image:url('${escH(im)}')`:''};display:flex;align-items:center;justify-content:center;font-size:22px">${im?'':'📦'}</span><span style="min-width:0"><span style="display:block;font-size:11px;opacity:.75">${escH(c.sku)}</span><span style="display:block;font-size:12.5px;font-weight:600;line-height:1.3">${escH(c.p.name||'')}</span></span></div>`;}).join('');
+  return(out+hl(body.slice(last),q)).replace(/\n/g,'<br>').replace(/\u0001(\d+)\u0002/g,(_,i)=>`<span class="chat-mention">${escH(mm[+i])}</span>`)+cardHtml;
 }
 function chatMatches(m,q){
   q=q.toLowerCase();
