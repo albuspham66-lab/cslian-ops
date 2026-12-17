@@ -219,6 +219,17 @@ th.num{text-align:right;}
 .chat-ac .it{padding:8px 12px;font-size:12px;cursor:pointer;display:flex;gap:8px;}
 .chat-ac .it.sel,.chat-ac .it:hover{background:rgba(201,168,76,.12);}
 .chat-ac .it small{color:var(--text3);margin-left:auto;}
+.chat-att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chat-att .ca{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:11px;max-width:220px;}
+.chat-att .ca img{width:28px;height:28px;object-fit:cover;border-radius:4px;}
+.chat-att .ca span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-att .ca button{background:none;border:0;color:var(--text3);cursor:pointer;font-size:13px;}
+.chat-atts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.chat-att-img{max-width:240px;max-height:200px;border-radius:8px;display:block;cursor:zoom-in;}
+.chat-att-vid{max-width:300px;max-height:220px;border-radius:8px;background:#000;}
+.chat-att-file{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);text-decoration:none;}
+.chat-att-file small{color:var(--text3);}
+.chat-wrap.drag{outline:2px dashed var(--gold);outline-offset:-4px;}
 @media(max-width:700px){.npo-line{grid-template-columns:1fr 1fr;}.chat-msg{max-width:92%;}.chat-tools input{width:150px;}}
 
 #wheel-screen{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(8,9,16,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
@@ -1048,9 +1059,12 @@ html #login-screen.lg::before{display:none !important}
         </div>
         <div id="chat-pins" class="chat-pins" style="display:none;"></div>
         <div id="chat-list" class="chat-list"></div>
+        <div id="chat-att" class="chat-att" style="display:none;"></div>
         <div class="chat-compose">
           <div id="chat-ac" class="chat-ac" style="display:none;"></div>
-          <textarea id="chat-input" rows="1" placeholder="Nhập tin nhắn… (Enter gửi · Shift+Enter xuống dòng)"></textarea>
+          <button class="btn btn-ghost" title="Đính kèm ảnh / video / file (hoặc dán / kéo thả)" onclick="document.getElementById('chat-file').click()">📎</button>
+          <input type="file" id="chat-file" multiple style="display:none" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv" onchange="chatPickFiles(this.files);this.value=''">
+          <textarea id="chat-input" rows="1" placeholder="Nhập tin nhắn… (Enter gửi · Shift+Enter xuống dòng · dán/kéo thả ảnh, file)"></textarea>
           <button class="btn btn-gold" onclick="sendChat()">Gửi</button>
         </div>
       </div>
@@ -5170,13 +5184,14 @@ async function loadChat(){
   if(!hasNeobaAccess())return;
   const{data,error}=await sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(1500);
   if(error)console.error('loadChat:',error);
-  chatMsgs=data||[];renderChat();updateChatBadge();
+  chatMsgs=data||[];renderChat();updateChatBadge();chatStartPoll();
 }
 function updateChatBadge(){
   const b=document.getElementById('chat-badge');if(!b)return;
   const lr=chatLastRead();
   const n=chatMsgs.filter(m=>m.id>lr&&m.sender_id!==currentUser?.id).length;
   b.textContent=n;b.style.display=n&&!chatActive()?'inline':'none';
+  chatTitleBadge(n&&!chatActive()||(n&&document.hidden)?n:0);
 }
 function markChatRead(){if(chatMsgs.length)chatSetRead(Math.max(...chatMsgs.map(m=>m.id)));updateChatBadge();}
 function enterChat(){
@@ -5199,7 +5214,7 @@ function openOrderFromChat(id){
 }
 function resolveToken(tok){
   const t=tok.toLowerCase();
-  const o=allOrders.find(x=>(x.invoice_no||'').toLowerCase()===t);
+  const o=allOrders.find(x=>(x.invoice_no||'').toLowerCase()===t||(x.neoba_po_no||'').toLowerCase()===t);
   if(o)return{type:'order',id:o.id,o};
   const p=neobaProducts.find(x=>(x.sku||'').toLowerCase()===t);
   if(p)return{type:'product',sku:p.sku,p};
@@ -5258,7 +5273,7 @@ function renderChat(forceBottom){
     html+=`<div class="chat-msg${me?' me':''}${m.pinned?' pinned':''}" id="cm-${m.id}">
       <div class="chat-act"><button title="${m.pinned?'Bỏ ghim':'Ghim'}" onclick="chatTogglePin(${m.id})">${m.pinned?'📍':'📌'}</button>${(me||isAdm())?`<button title="Xoá" onclick="chatDelete(${m.id})">🗑</button>`:''}</div>
       <div class="chat-meta"><b>${escH(m.sender_name||'—')}</b><span>${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
-      <div class="chat-body">${chatBodyHtml(m.body||'',q)}</div></div>`;
+      ${(m.body||'')?`<div class="chat-body">${chatBodyHtml(m.body||'',q)}</div>`:''}${chatAttHtml(m.attachments)}</div>`;
   });
   list.innerHTML=html;
   if(forceBottom===true||(near&&!q))list.scrollTop=list.scrollHeight;
@@ -5284,11 +5299,16 @@ async function chatDelete(id){
 }
 async function sendChat(){
   const ta=document.getElementById('chat-input'),body=ta.value.trim();
-  if(!body)return;
-  ta.value='';ta.style.height='';chatAcClose();
-  const{data,error}=await sb.from('chat_messages').insert({channel:chCh(),sender_id:currentUser.id,sender_name:currentProfile.full_name||currentUser.email,
-    sender_role:isAdm()?'admin':'neoba',body}).select().single();
-  if(error){ta.value=body;toast('Lỗi gửi: '+error.message+' (đã chạy neoba-schema.sql chưa?)','var(--red)');return;}
+  if(_chatUp){toast('Đang tải tệp lên, đợi một chút…','var(--amber)');return;}
+  if(!body&&!_chatAtt.length)return;
+  chatAskNotif();
+  const att=_chatAtt.slice();
+  ta.value='';ta.style.height='';chatAcClose();_chatAtt=[];renderChatAtt();
+  const row={channel:chCh(),sender_id:currentUser.id,sender_name:currentProfile.full_name||currentUser.email,
+    sender_role:isAdm()?'admin':'neoba',body};
+  if(att.length)row.attachments=att.map(({path,...a})=>a);
+  const{data,error}=await sb.from('chat_messages').insert(row).select().single();
+  if(error){ta.value=body;_chatAtt=att;renderChatAtt();toast('Lỗi gửi: '+error.message+(att.length?' (đã chạy chat-portal.sql chưa?)':''),'var(--red)');return;}
   if(!chatMsgs.some(m=>m.id===data.id))chatMsgs.push(data);
   renderChat(true);markChatRead();
 }
@@ -5299,8 +5319,8 @@ function chatRealtime(payload){
   if(ev==='INSERT'){
     if(n.channel!==chCh()||chatMsgs.some(m=>m.id===n.id))return;
     chatMsgs.push(n);renderChat();
-    if(chatActive())markChatRead();
-    else{updateChatBadge();if(n.sender_id!==currentUser.id)toast(`💬 ${n.sender_name}: ${(n.body||'').slice(0,60)}`,'var(--gold)');}
+    if(chatActive()&&!document.hidden)markChatRead();else updateChatBadge();
+    chatNotifyIncoming(n);
   }else if(ev==='UPDATE'){const m=chatMsgs.find(x=>x.id===n.id);if(m){Object.assign(m,n);renderChat();}}
   else if(ev==='DELETE'){chatMsgs=chatMsgs.filter(m=>m.id!==o.id);renderChat();}
 }
@@ -5312,8 +5332,9 @@ function chatAcUpdate(){
   if(!m){chatAcClose();return;}
   const sym=m[2],q=m[3].toLowerCase();
   _acRange={start:pos-q.length-1,end:pos,sym};
-  const ords=allOrders.filter(o=>!q||[o.invoice_no,o.business_name,o.customer_name].some(x=>(x||'').toLowerCase().includes(q)))
-    .slice(0,6).map(o=>({code:o.invoice_no,icon:'🧾',label:o.invoice_no,sub:o.business_name||''}));
+  const ords=allOrders.filter(o=>!q||[o.invoice_no,o.neoba_po_no,o.business_name,o.customer_name].some(x=>(x||'').toLowerCase().includes(q)))
+    .slice(0,6).flatMap(o=>{const r=[{code:o.invoice_no,icon:'🧾',label:o.invoice_no,sub:(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no?'PO '+o.neoba_po_no+' · ':'')+(o.business_name||'')}];
+      if(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no&&q&&o.neoba_po_no.toLowerCase().includes(q))r.push({code:o.neoba_po_no,icon:'📋',label:o.neoba_po_no,sub:o.invoice_no+' · '+(o.business_name||'')});return r;});
   const prods=neobaProducts.filter(p=>!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q)))
     .slice(0,6).map(p=>({code:p.sku,icon:'📦',label:p.sku,sub:p.name||''}));
   _acItems=sym==='#'?[...ords,...prods]:[...prods,...ords];_acSel=0;
@@ -5347,7 +5368,90 @@ function chatAcMove(d){
     }
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendChat();}
   });
+  ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();chatPickFiles(fs);}});
+  const wrap=document.querySelector('#view-chat .chat-wrap');
+  if(wrap){
+    ['dragenter','dragover'].forEach(ev=>wrap.addEventListener(ev,e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();wrap.classList.add('drag');}}));
+    ['dragleave','drop'].forEach(ev=>wrap.addEventListener(ev,e=>{if(ev==='drop'){e.preventDefault();chatPickFiles(e.dataTransfer.files);}wrap.classList.remove('drag');}));
+  }
 })();
+
+// ── Đính kèm ảnh / video / file (bucket chat-files — chạy chat-portal.sql) ──
+let _chatAtt=[],_chatUp=0;
+const CHAT_BUCKET='chat-files',CHAT_MAX=50*1024*1024;
+const chatFileKind=t=>/^image\//.test(t||'')?'image':/^video\//.test(t||'')?'video':'file';
+const fmtSize=b=>!b?'':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+async function chatPickFiles(files){
+  for(const f of [...files]){
+    if(f.size>CHAT_MAX){toast(`${f.name}: quá 50MB`,'var(--amber)');continue;}
+    _chatUp++;renderChatAtt();
+    try{
+      const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80)||'file';
+      const path=`${chCh().replace(/[^A-Za-z0-9_-]+/g,'_')}/${new Date().toISOString().slice(0,7)}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safe}`;
+      const{error}=await sb.storage.from(CHAT_BUCKET).upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});
+      if(error)throw error;
+      _chatAtt.push({path,url:sb.storage.from(CHAT_BUCKET).getPublicUrl(path).data.publicUrl,name:f.name,type:f.type||'',size:f.size});
+    }catch(e){toast(`Lỗi tải ${f.name}: ${e.message||e} (đã chạy chat-portal.sql chưa?)`,'var(--red)');}
+    _chatUp--;renderChatAtt();
+  }
+}
+function chatAttRemove(i){
+  const a=_chatAtt.splice(i,1)[0];renderChatAtt();
+  if(a?.path)sb.storage.from(CHAT_BUCKET).remove([a.path]);
+}
+function renderChatAtt(){
+  const el=document.getElementById('chat-att');if(!el)return;
+  if(!_chatAtt.length&&!_chatUp){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='flex';
+  el.innerHTML=_chatAtt.map((a,i)=>`<div class="ca">${chatFileKind(a.type)==='image'?`<img src="${escH(a.url)}" alt="">`:(chatFileKind(a.type)==='video'?'🎬':'📄')}<span>${escH(a.name)}</span><button title="Bỏ" onclick="chatAttRemove(${i})">✕</button></div>`).join('')
+    +(_chatUp?`<div class="ca">⏳ Đang tải ${_chatUp} tệp…</div>`:'');
+}
+function chatAttHtml(a){
+  if(!Array.isArray(a)||!a.length)return'';
+  return'<div class="chat-atts">'+a.filter(x=>/^https?:\/\//.test(x?.url||'')).map(x=>{
+    const u=escH(x.url),n=escH(x.name||'file'),k=chatFileKind(x.type);
+    if(k==='image')return`<a href="${u}" target="_blank" rel="noopener"><img class="chat-att-img" loading="lazy" src="${u}" alt="${n}"></a>`;
+    if(k==='video')return`<video class="chat-att-vid" controls preload="metadata" src="${u}"></video>`;
+    return`<a class="chat-att-file" href="${u}" target="_blank" rel="noopener">📄 ${n}<small>${fmtSize(x.size)}</small></a>`;
+  }).join('')+'</div>';
+}
+
+// ── Thông báo tin nhắn mới: âm báo + toast + thông báo trình duyệt + số trên tiêu đề tab ──
+let _chatAudio=null,_baseTitle=document.title.replace(/^\(\d+\)\s*/,'');
+function chatBeep(){
+  try{const c=_chatAudio||(_chatAudio=new(window.AudioContext||window.webkitAudioContext)());
+    const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;
+    g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.25);o.start();o.stop(c.currentTime+.26);}catch(e){}
+}
+function chatAskNotif(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
+function chatTitleBadge(n){document.title=(n?`(${n}) `:'')+_baseTitle;}
+function chatNotifyIncoming(m){
+  if(!m||m.sender_id===currentUser?.id)return;
+  const txt=(m.body||'').replace(/\s+/g,' ').slice(0,80)||(Array.isArray(m.attachments)&&m.attachments.length?'📎 Tệp đính kèm':'');
+  chatBeep();
+  if(!chatActive()||document.hidden)toast(`💬 ${m.sender_name||'Tin mới'}: ${txt}`,'var(--gold)');
+  try{if('Notification' in window&&Notification.permission==='granted'&&(document.hidden||!chatActive())){
+    const n=new Notification('💬 '+(m.sender_name||'Tin nhắn mới'),{body:txt,tag:'maison-chat'});
+    n.onclick=()=>{window.focus();nav('chat');n.close();};}}catch(e){}
+}
+// Dự phòng realtime: hỏi lại tin mới mỗi 6 giây (realtime vẫn chạy song song, trùng id sẽ bị bỏ qua)
+let _chatPollT=null;
+function chatStartPoll(){
+  if(_chatPollT)return;
+  _chatPollT=setInterval(chatPollOnce,6000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){chatPollOnce();if(chatActive())markChatRead();}});
+}
+async function chatPollOnce(){
+  if(!currentUser||!hasNeobaAccess()||currentTemplate()!=='resale')return;
+  const last=chatMsgs.reduce((a,m)=>m.created_at>a?m.created_at:a,'');
+  let q=sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(100);
+  if(last)q=q.gt('created_at',last);
+  const{data,error}=await q;if(error||!data?.length)return;
+  const fresh=data.filter(n=>!chatMsgs.some(m=>m.id===n.id));if(!fresh.length)return;
+  fresh.forEach(n=>chatMsgs.push(n));renderChat();
+  if(chatActive()&&!document.hidden)markChatRead();else updateChatBadge();
+  fresh.forEach(chatNotifyIncoming);
+}
 
 function neobaDashKpis(active){
   const rs=active.filter(isResale);
