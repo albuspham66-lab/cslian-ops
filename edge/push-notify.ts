@@ -23,10 +23,29 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method === "GET") return json({ publicKey: PUB });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let p: any; try { p = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+
+  // Gửi thử cho CHÍNH người đang đăng nhập (để kiểm tra cấu hình): body {action:"test"} + Authorization: Bearer <JWT người dùng>
+  if (p?.action === "test") {
+    const diag: any = { vapid_public: !!PUB, vapid_private: !!PRIV, subject: !!SUBJ, webhook_secret: !!SECRET };
+    if (!PUB || !PRIV) return json({ ok: false, diag, error: "Thiếu VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (Secrets của function)" });
+    const ur = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: KEY, Authorization: req.headers.get("authorization") ?? "" } });
+    if (!ur.ok) return json({ ok: false, diag, error: "Không xác định được tài khoản (JWT)" }, 401);
+    const uid = (await ur.json())?.id;
+    const sr = await fetch(`${URL_}/rest/v1/push_subscriptions?user_id=eq.${uid}&select=endpoint,p256dh,auth`, { headers: H });
+    if (!sr.ok) return json({ ok: false, diag, error: "Đọc push_subscriptions lỗi: " + (await sr.text()) });
+    const subs: any[] = await sr.json();
+    if (!subs.length) return json({ ok: false, diag, error: "Tài khoản này chưa có thiết bị nào đăng ký (bấm Bật thông báo trước)" });
+    const errs: any[] = []; let sent = 0;
+    await Promise.all(subs.map(async (t) => {
+      try { await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, JSON.stringify({ title: "Maison · Thông báo thử", body: "Thông báo đẩy đang hoạt động ✅", tag: "mv-test", url: "/cslian-ops/maison-vendor.html" }), { TTL: 600 }); sent++; }
+      catch (e: any) { errs.push({ status: e?.statusCode ?? null, message: String(e?.body ?? e?.message ?? e).slice(0, 200) }); }
+    }));
+    return json({ ok: sent > 0, diag, subscriptions: subs.length, sent, errors: errs });
+  }
+
   if (!PUB || !PRIV || !SECRET) return json({ error: "VAPID/WEBHOOK secrets chưa đặt" }, 500);
   if (req.headers.get("x-webhook-secret") !== SECRET) return json({ error: "Unauthorized" }, 401);
-
-  let p: any; try { p = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const m = p?.record;
   if (!m || p?.type !== "INSERT" || !m.channel) return json({ ok: true, skipped: true });
   if (m.channel !== "neoba" && !String(m.channel).startsWith("rs:")) return json({ ok: true, skipped: "channel" });
