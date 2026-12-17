@@ -5415,6 +5415,11 @@ function chatRealtime(payload){
 }
 // autocomplete # / @
 function chatAcClose(){const el=document.getElementById('chat-ac');if(el){el.style.display='none';el.innerHTML='';}_acItems=[];_acRange=null;}
+function chatAvatar(name){
+  const n=String(name||'?').trim(),parts=n.split(/\s+/).filter(Boolean),ini=((parts.length>1?parts[parts.length-2][0]+parts[parts.length-1][0]:n.slice(0,2))||'?').toUpperCase();
+  let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;
+  return`<span style="width:26px;height:26px;border-radius:50%;background:hsl(${h} 55% 45%);color:#fff;font:700 10px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${escH(ini)}</span>`;
+}
 function chatAcThumb(p){
   let im=nbImgs(p)[0];if(!im&&/-CT\d/i.test(p.sku||''))im='https://cnail1911-maker.github.io/csilan-crm/ct-products/'+String(p.sku).toUpperCase()+'.jpg';
   const ph='<span style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,.08);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">📦</span>';
@@ -5428,7 +5433,7 @@ function chatAcUpdate(){
   if(sym==='#'&&/\s/.test(q)){chatAcClose();return;}
   _acRange={start:pos-q.length-1,end:pos,sym};
   const nq=chatNorm(q.trim());
-  const mems=chatMemberList().filter(x=>!nq||chatNorm(x.name).includes(nq)).slice(0,6).map(x=>({code:x.name,icon:'👤',label:x.name,sub:x.label}));
+  const mems=chatMemberList().filter(x=>!nq||chatNorm(x.name).includes(nq)).slice(0,6).map(x=>({code:x.name,icon:chatAvatar(x.name),label:x.name,sub:x.label}));
   if(sym==='@'&&(hasSp||/[^\x00-\x7f]/.test(q))){   // có dấu cách / ký tự có dấu → chỉ gợi ý thành viên
     _acItems=mems;_acSel=0;const el=document.getElementById('chat-ac');
     if(!_acItems.length){chatAcClose();return;}
