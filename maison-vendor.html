@@ -5276,14 +5276,14 @@ function chatBodyHtml(body,q){
     const r=resolveToken(m[2]);
     if(r?.type==='order')out+=`<a class="chat-link ord" title="${escH(r.o.business_name||'')}" onclick="openOrderFromChat('${r.id}')">🧾 ${escH(m[1]+m[2])}</a>`;
     else if(r?.type==='product')out+=`<a class="chat-link prd" title="${escH(r.p.name||'')}" data-sku="${escH(r.sku)}" onclick="openNeobaProduct(this.dataset.sku)">📦 ${escH(m[1]+m[2])}</a>`;
-    if(r?.type==='product'&&cards.length<3&&!cards.some(c=>c.sku===r.sku))cards.push({sku:r.sku,p:r.p});
+    if(r?.type==='product'&&cards.length<8&&!cards.some(c=>c.sku===r.sku))cards.push({sku:r.sku,p:r.p});
     else out+=hl(m[0],q);
     last=m.index+m[0].length;
   }
-  const cardHtml=cards.map(c=>{let im=nbImgs(c.p)[0];if(!im&&/-CT\d/i.test(c.sku))im='https://cnail1911-maker.github.io/csilan-crm/ct-products/'+c.sku.toUpperCase()+'.jpg';
-    const ph='<span style="width:56px;height:56px;border-radius:8px;flex-shrink:0;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:22px">📦</span>';
-    const thumb=im?`<img src="${escH(im)}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0" onerror="this.outerHTML=this.dataset.ph" data-ph="${escH(ph)}">`:ph;
-    return`<div data-sku="${escH(c.sku)}" onclick="openNeobaProduct(this.dataset.sku)" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:10px;cursor:pointer;max-width:320px">${thumb}<span style="min-width:0"><span style="display:block;font-size:11px;opacity:.75">${escH(c.sku)}</span><span style="display:block;font-size:12.5px;font-weight:600;line-height:1.3">${escH(c.p.name||'')}</span></span></div>`;}).join('');
+  const cardHtml=cards.length?'<div style="line-height:1.2">'+cards.map(c=>{let im=nbImgs(c.p)[0];if(!im&&/-CT\d/i.test(c.sku))im='https://cnail1911-maker.github.io/csilan-crm/ct-products/'+c.sku.toUpperCase()+'.jpg';
+    const ph='<span style="font-size:14px;line-height:22px">📦</span>';
+    const thumb=im?`<img src="${escH(im)}" alt="" loading="lazy" style="width:22px;height:22px;object-fit:cover;border-radius:50%;flex-shrink:0" onerror="this.outerHTML=this.dataset.ph" data-ph="${escH(ph)}">`:ph;
+    return`<div data-sku="${escH(c.sku)}" onclick="openNeobaProduct(this.dataset.sku)" title="${escH(c.p.name||'')}" style="display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0;padding:2px 8px 2px 3px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:999px;cursor:pointer;max-width:100%;vertical-align:middle">${thumb}<span style="font-size:11.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${escH(c.sku)}</b> · ${escH(c.p.name||'')}</span></div>`;}).join('')+'</div>':'';
   return(out+hl(body.slice(last),q)).replace(/\n/g,'<br>').replace(/\u0001(\d+)\u0002/g,(_,i)=>`<span class="chat-mention">${escH(mm[+i])}</span>`)+cardHtml;
 }
 function chatMatches(m,q){
