@@ -198,8 +198,20 @@ th.num{text-align:right;}
 .chat-pin-item .snip{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
 .chat-list{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;}
 .chat-day{align-self:center;font-size:10px;color:var(--text3);background:var(--card2);padding:2px 10px;border-radius:10px;margin:6px 0;}
-.chat-msg{max-width:78%;align-self:flex-start;background:var(--card2);border-radius:12px 12px 12px 3px;padding:8px 12px;position:relative;}
-.chat-msg.me{align-self:flex-end;background:rgba(201,168,76,.14);border-radius:12px 12px 3px 12px;}
+.chat-msg{max-width:78%;align-self:flex-start;background:color-mix(in srgb,var(--cc,#888) 13%,var(--card2));border-left:3px solid var(--cc,transparent);border-radius:12px 12px 12px 3px;padding:8px 12px;position:relative;
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .18s;transform-origin:left bottom;}
+.chat-msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--gold),#7c3aed);color:#fff;border-left:none;border-radius:12px 12px 3px 12px;transform-origin:right bottom;}
+.chat-msg.me .chat-body,.chat-msg.me .chat-meta,.chat-msg.me .chat-meta b{color:#fff;}
+.chat-msg.me .chat-meta span{color:rgba(255,255,255,.75);}
+.chat-msg.me .chat-link{background:rgba(255,255,255,.22);color:#fff;}
+@media (hover:hover){.chat-msg:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.32);z-index:2;}}
+@media (prefers-reduced-motion:reduce){.chat-msg{transition:none;}.chat-msg:hover{transform:none;}}
+.chat-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;}
+.chat-role{padding:0 6px;border-radius:8px;font-size:9px;font-weight:600;background:rgba(201,168,76,.18);color:var(--gold2,var(--gold));}
+.chat-role.v{background:rgba(82,212,154,.18);color:var(--green);}
+.chat-msg.me .chat-role{background:rgba(255,255,255,.22);color:#fff;}
+.chat-mention{font-weight:600;color:var(--gold2,var(--gold));background:rgba(201,168,76,.14);border-radius:4px;padding:0 4px;}
+.chat-msg.me .chat-mention{background:rgba(255,255,255,.25);color:#fff;}
 .chat-msg.pinned{border:1px solid rgba(201,168,76,.45);}
 .chat-msg.flash{animation:chatflash 1.4s ease;}
 @keyframes chatflash{0%,60%{box-shadow:0 0 0 2px var(--gold);}100%{box-shadow:none;}}
@@ -5184,7 +5196,7 @@ async function loadChat(){
   if(!hasNeobaAccess())return;
   const{data,error}=await sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(1500);
   if(error)console.error('loadChat:',error);
-  chatMsgs=data||[];renderChat();updateChatBadge();chatStartPoll();
+  chatMsgs=data||[];renderChat();updateChatBadge();chatStartPoll();loadChatMembers().then(()=>renderChat());
 }
 function updateChatBadge(){
   const b=document.getElementById('chat-badge');if(!b)return;
@@ -5195,7 +5207,7 @@ function updateChatBadge(){
 }
 function markChatRead(){if(chatMsgs.length)chatSetRead(Math.max(...chatMsgs.map(m=>m.id)));updateChatBadge();}
 function enterChat(){
-  renderChat(true);markChatRead();
+  renderChat(true);markChatRead();loadChatMembers().then(()=>renderChat());
   setTimeout(()=>document.getElementById('chat-input')?.focus(),50);
 }
 function chatPrefill(txt){
@@ -5226,7 +5238,10 @@ function hl(s,q){
   return s.replace(new RegExp('('+qe+')','gi'),'<mark>$1</mark>');
 }
 const TOKEN_RE=/([#@])([A-Za-z0-9][A-Za-z0-9._\-]*[A-Za-z0-9])/g;
+let _mreOn=false,_mreCache=null;
 function chatBodyHtml(body,q){
+  const mm=[],mre=_mreOn?_mreCache:chatMentionRe();
+  if(mre)body=body.replace(mre,x=>{mm.push(x);return'\u0001'+(mm.length-1)+'\u0002';});
   let out='',last=0,m;TOKEN_RE.lastIndex=0;
   while((m=TOKEN_RE.exec(body))){
     out+=hl(body.slice(last,m.index),q);
@@ -5236,7 +5251,7 @@ function chatBodyHtml(body,q){
     else out+=hl(m[0],q);
     last=m.index+m[0].length;
   }
-  return(out+hl(body.slice(last),q)).replace(/\n/g,'<br>');
+  return(out+hl(body.slice(last),q)).replace(/\n/g,'<br>').replace(/\u0001(\d+)\u0002/g,(_,i)=>`<span class="chat-mention">${escH(mm[+i])}</span>`);
 }
 function chatMatches(m,q){
   q=q.toLowerCase();
@@ -5263,19 +5278,21 @@ function renderChat(forceBottom){
       +(!_chatShowPins&&pins.length>1?`<div style="font-size:11px;color:var(--text3);cursor:pointer;" onclick="toggleChatPins()">+ ${pins.length-1} tin ghim khác</div>`:'');
   }else pb.style.display='none';
   const near=list.scrollHeight-list.scrollTop-list.clientHeight<120;
+  _mreCache=chatMentionRe();_mreOn=true;     // dựng regex @tên 1 lần cho cả lượt render
   const msgs=q?chatMsgs.filter(m=>chatMatches(m,q)):chatMsgs;
   let html='',day='';
   if(!msgs.length)html=`<div class="empty-state" style="margin:auto;"><div class="ei">💬</div><p>${q?'Không có tin nhắn khớp':'Chưa có tin nhắn — gõ # hoặc @ để gắn mã đơn / SKU'}</p></div>`;
   msgs.forEach(m=>{
     const d=new Date(m.created_at),dk=d.toLocaleDateString('vi-VN');
     if(dk!==day){day=dk;html+=`<div class="chat-day">${dk}</div>`;}
-    const me=m.sender_id===currentUser?.id;
-    html+=`<div class="chat-msg${me?' me':''}${m.pinned?' pinned':''}" id="cm-${m.id}">
+    const me=m.sender_id===currentUser?.id,col=chatAvColor(m.sender_name);
+    html+=`<div class="chat-msg${me?' me':''}${m.pinned?' pinned':''}" id="cm-${m.id}" style="--cc:${col}">
       <div class="chat-act"><button title="${m.pinned?'Bỏ ghim':'Ghim'}" onclick="chatTogglePin(${m.id})">${m.pinned?'📍':'📌'}</button>${(me||isAdm())?`<button title="Xoá" onclick="chatDelete(${m.id})">🗑</button>`:''}</div>
-      <div class="chat-meta"><b>${escH(m.sender_name||'—')}</b><span>${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
+      <div class="chat-meta"><span class="chat-av" style="background:${col};color:#fff">${escH(chatInitials(m.sender_name))}</span><b style="${me?'':'color:'+col}">${escH(m.sender_name||'—')}</b><span class="chat-role${m.sender_role==='admin'?'':' v'}">${m.sender_role==='admin'?'Maison':escH(nbName())}</span><span>${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span>${m.pinned?'<span>📌</span>':''}</div>
       ${(m.body||'')?`<div class="chat-body">${chatBodyHtml(m.body||'',q)}</div>`:''}${chatAttHtml(m.attachments)}</div>`;
   });
   list.innerHTML=html;
+  _mreOn=false;
   if(forceBottom===true||(near&&!q))list.scrollTop=list.scrollHeight;
 }
 function toggleChatPins(){_chatShowPins=!_chatShowPins;renderChat();}
@@ -5328,16 +5345,25 @@ function chatRealtime(payload){
 function chatAcClose(){const el=document.getElementById('chat-ac');if(el){el.style.display='none';el.innerHTML='';}_acItems=[];_acRange=null;}
 function chatAcUpdate(){
   const ta=document.getElementById('chat-input'),pos=ta.selectionStart;
-  const m=/(^|\s)([#@])([A-Za-z0-9._\-]*)$/.exec(ta.value.slice(0,pos));
+  const m=/(^|\s)([#@])([\p{L}\p{N}._\- ]{0,30})$/u.exec(ta.value.slice(0,pos));
   if(!m){chatAcClose();return;}
-  const sym=m[2],q=m[3].toLowerCase();
+  const sym=m[2],q=m[3].toLowerCase(),hasSp=/\S\s/.test(q);
+  if(sym==='#'&&/\s/.test(q)){chatAcClose();return;}
   _acRange={start:pos-q.length-1,end:pos,sym};
+  const nq=chatNorm(q.trim());
+  const mems=chatMemberList().filter(x=>!nq||chatNorm(x.name).includes(nq)).slice(0,6).map(x=>({code:x.name,icon:'👤',label:x.name,sub:x.label}));
+  if(sym==='@'&&(hasSp||/[^\x00-\x7f]/.test(q))){   // có dấu cách / ký tự có dấu → chỉ gợi ý thành viên
+    _acItems=mems;_acSel=0;const el=document.getElementById('chat-ac');
+    if(!_acItems.length){chatAcClose();return;}
+    el.innerHTML=_acItems.map((it,i)=>`<div class="it${i===0?' sel':''}" data-i="${i}" onmousedown="event.preventDefault();chatAcPick(${i})">${it.icon} <b>${escH(it.label)}</b><small>${escH(it.sub)}</small></div>`).join('');
+    el.style.display='block';return;
+  }
   const ords=allOrders.filter(o=>!q||[o.invoice_no,o.neoba_po_no,o.business_name,o.customer_name].some(x=>(x||'').toLowerCase().includes(q)))
     .slice(0,6).flatMap(o=>{const r=[{code:o.invoice_no,icon:'🧾',label:o.invoice_no,sub:(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no?'PO '+o.neoba_po_no+' · ':'')+(o.business_name||'')}];
       if(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no&&q&&o.neoba_po_no.toLowerCase().includes(q))r.push({code:o.neoba_po_no,icon:'📋',label:o.neoba_po_no,sub:o.invoice_no+' · '+(o.business_name||'')});return r;});
   const prods=neobaProducts.filter(p=>!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q)))
     .slice(0,6).map(p=>({code:p.sku,icon:'📦',label:p.sku,sub:p.name||''}));
-  _acItems=sym==='#'?[...ords,...prods]:[...prods,...ords];_acSel=0;
+  _acItems=sym==='#'?[...ords,...prods]:[...mems,...prods,...ords];_acSel=0;
   const el=document.getElementById('chat-ac');
   if(!_acItems.length){chatAcClose();return;}
   el.innerHTML=_acItems.map((it,i)=>`<div class="it${i===0?' sel':''}" data-i="${i}" onmousedown="event.preventDefault();chatAcPick(${i})">${it.icon} <b>${escH(it.label)}</b><small>${escH(it.sub)}</small></div>`).join('');
@@ -5416,6 +5442,31 @@ function chatAttHtml(a){
   }).join('')+'</div>';
 }
 
+// ── Thành viên để @mention: thành viên phòng chat bên CRM + tài khoản Portal + người từng nhắn trong kênh ──
+let chatMembers=[];
+const AV_COLORS=['#6c5ce7','#00b894','#e17055','#0984e3','#fd79a8','#00cec9','#fdcb6e','#a29bfe','#55efc4','#fab1a0'];
+function chatAvColor(s){let n=0;s=s||'';for(let i=0;i<s.length;i++)n+=s.charCodeAt(i);return AV_COLORS[n%AV_COLORS.length];}
+function chatInitials(s){const w=String(s||'?').replace(/\s*\(.*?\)\s*$/,'').trim().split(/\s+/);return((w.length>1?w[w.length-2][0]+w[w.length-1][0]:(w[0]||'?').slice(0,2))).toUpperCase();}
+const chatNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+const chatPlainName=n=>String(n||'').replace(/\s*\((Maison|[^)]*)\)\s*$/,'').trim();
+async function loadChatMembers(){
+  try{const{data}=await sb.from('vendor_chat_members').select('name,role').eq('channel',chCh());
+    chatMembers=(data||[]).map(x=>({name:x.name,label:x.role==='sale'?'Sale':'Maison'}));}catch(e){chatMembers=[];}
+}
+function chatMemberList(){
+  const map=new Map(),add=(n,label)=>{n=chatPlainName(n);if(!n)return;const k=chatNorm(n);if(!map.has(k))map.set(k,{name:n,label});};
+  const myK=chatNorm(currentProfile?.full_name||'');
+  chatMembers.forEach(x=>add(x.name,x.label));
+  (allAccounts||[]).filter(a=>a.role==='admin'||(a.vendor_access||[]).includes(nbVendor())).forEach(a=>add(a.full_name||'',a.role==='admin'?'Maison':nbName()));
+  chatMsgs.forEach(m=>add(m.sender_name,m.sender_role==='admin'?'Maison':nbName()));
+  return[...map.values()].filter(x=>chatNorm(x.name)!==myK).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+}
+function chatMentionRe(){
+  const names=chatMemberList().map(x=>x.name).concat(currentProfile?.full_name?[currentProfile.full_name]:[]).filter(Boolean).sort((a,b)=>b.length-a.length);
+  if(!names.length)return null;
+  return new RegExp('@('+names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}])','giu');
+}
+
 // ── Thông báo tin nhắn mới: âm báo + toast + thông báo trình duyệt + số trên tiêu đề tab ──
 let _chatAudio=null,_baseTitle=document.title.replace(/^\(\d+\)\s*/,'');
 function chatBeep(){
@@ -5428,8 +5479,11 @@ function chatTitleBadge(n){document.title=(n?`(${n}) `:'')+_baseTitle;}
 function chatNotifyIncoming(m){
   if(!m||m.sender_id===currentUser?.id)return;
   const txt=(m.body||'').replace(/\s+/g,' ').slice(0,80)||(Array.isArray(m.attachments)&&m.attachments.length?'📎 Tệp đính kèm':'');
-  chatBeep();
-  if(!chatActive()||document.hidden)toast(`💬 ${m.sender_name||'Tin mới'}: ${txt}`,'var(--gold)');
+  const myName=(currentProfile?.full_name||'').trim();
+  const mentioned=!!myName&&(m.body||'').toLowerCase().includes('@'+myName.toLowerCase());
+  chatBeep();if(mentioned)setTimeout(chatBeep,180);
+  if(mentioned)toast(`📣 ${m.sender_name||'Ai đó'} nhắc bạn: ${txt}`,'var(--gold)');
+  else if(!chatActive()||document.hidden)toast(`💬 ${m.sender_name||'Tin mới'}: ${txt}`,'var(--gold)');
   try{if('Notification' in window&&Notification.permission==='granted'&&(document.hidden||!chatActive())){
     const n=new Notification('💬 '+(m.sender_name||'Tin nhắn mới'),{body:txt,tag:'maison-chat'});
     n.onclick=()=>{window.focus();nav('chat');n.close();};}}catch(e){}
