@@ -36,7 +36,8 @@ Deno.serve(async (req: Request) => {
   const targets: any[] = await r.json();
   if (!targets.length) return json({ ok: true, sent: 0 });
 
-  let text = String(m.body ?? "").replace(/\s+/g, " ").trim();
+  const zm = /^@zipcode[ \t]+([^\n]+)\n((?:[^\n|]+\|[^\n|]*\|[ \t]*\d+[ \t]*(?:\n|$))+)/i.exec(String(m.body ?? ""));
+  let text = zm ? `📋 Đơn Zipcode ${zm[1].trim()} · ${zm[2].trim().split("\n").length} SKU` : String(m.body ?? "").replace(/\s+/g, " ").trim();
   if (!text && Array.isArray(m.attachments) && m.attachments.length) text = "📎 Đã gửi tệp đính kèm";
   if (text.length > 120) text = text.slice(0, 117) + "…";
   const payload = JSON.stringify({
