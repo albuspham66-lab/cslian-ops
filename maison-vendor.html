@@ -245,7 +245,7 @@ th.num{text-align:right;}
 .chat-compose{position:relative;display:flex;gap:8px;margin-top:10px;align-items:flex-end;}
 .chat-compose textarea{resize:none;max-height:120px;min-height:40px;}
 .chat-ac{position:absolute;bottom:100%;left:0;right:70px;margin-bottom:6px;background:var(--card);border:1px solid var(--border);border-radius:8px;max-height:260px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:50;}
-.chat-ac .it{padding:8px 12px;font-size:12px;cursor:pointer;display:flex;gap:8px;}
+.chat-ac .it{padding:8px 12px;font-size:12px;cursor:pointer;display:flex;gap:8px;align-items:center;}
 .chat-ac .it.sel,.chat-ac .it:hover{background:rgba(201,168,76,.12);}
 .chat-ac .it small{color:var(--text3);margin-left:auto;}
 .chat-att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
@@ -5415,6 +5415,11 @@ function chatRealtime(payload){
 }
 // autocomplete # / @
 function chatAcClose(){const el=document.getElementById('chat-ac');if(el){el.style.display='none';el.innerHTML='';}_acItems=[];_acRange=null;}
+function chatAcThumb(p){
+  let im=nbImgs(p)[0];if(!im&&/-CT\d/i.test(p.sku||''))im='https://cnail1911-maker.github.io/csilan-crm/ct-products/'+String(p.sku).toUpperCase()+'.jpg';
+  const ph='<span style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,.08);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">📦</span>';
+  return im?`<img src="${escH(im)}" alt="" loading="lazy" style="width:36px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0" onerror="this.outerHTML=this.dataset.ph" data-ph="${escH(ph)}">`:ph;
+}
 function chatAcUpdate(){
   const ta=document.getElementById('chat-input'),pos=ta.selectionStart;
   const m=/(^|\s)([#@])([\p{L}\p{N}._\- ]{0,30})$/u.exec(ta.value.slice(0,pos));
@@ -5434,7 +5439,7 @@ function chatAcUpdate(){
     .slice(0,6).flatMap(o=>{const r=[{code:o.invoice_no,icon:'🧾',label:o.invoice_no,sub:(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no?'PO '+o.neoba_po_no+' · ':'')+(o.business_name||'')}];
       if(o.neoba_po_no&&o.neoba_po_no!==o.invoice_no&&q&&o.neoba_po_no.toLowerCase().includes(q))r.push({code:o.neoba_po_no,icon:'📋',label:o.neoba_po_no,sub:o.invoice_no+' · '+(o.business_name||'')});return r;});
   const prods=neobaProducts.filter(p=>!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q)))
-    .slice(0,6).map(p=>({code:p.sku,icon:'📦',label:p.sku,sub:p.name||''}));
+    .slice(0,6).map(p=>({code:p.sku,icon:chatAcThumb(p),label:p.sku,sub:p.name||''}));
   _acItems=sym==='#'?[...ords,...prods]:[...mems,...prods,...ords];_acSel=0;
   const el=document.getElementById('chat-ac');
   if(!_acItems.length){chatAcClose();return;}
