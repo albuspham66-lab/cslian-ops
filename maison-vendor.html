@@ -7059,6 +7059,7 @@ function mvUserRender(){
   <div class="mv-row" onclick="mvPop();mvPalOpen()"><span class="mv-ic">🔍</span>Tìm kiếm <small style="margin-left:auto;">Ctrl K</small></div>
   <div class="mv-row" onclick="mvPop();mvAiOpen()"><span class="mv-ic">🤖</span>Hỏi Maison AI</div>
   <div class="mv-row" onclick="mvPop();mvPushToggle()" id="mv-push-row" style="display:none;"><span class="mv-ic">🔔</span><span id="mv-push-lbl">Bật thông báo</span></div>
+  <div class="mv-row" onclick="mvPop();mvPushTest()"><span class="mv-ic">🧪</span>Gửi thử thông báo</div>
   <div class="mv-row" onclick="doLogout()" style="color:#ff8a80;"><span class="mv-ic">⎋</span>Đăng xuất</div>`;
   mvPushUi();
 }
@@ -7393,6 +7394,17 @@ async function mvPushToggle(){
     toast('✅ Đã bật thông báo tin nhắn trên thiết bị này.','var(--green)');
     mvPushUi();
   }catch(e){toast('Không bật được thông báo: '+(e.message||e),'var(--red)');}
+}
+async function mvPushTest(){
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    const r=await fetch(FIN_URL+'/functions/v1/push-notify',{method:'POST',headers:{'Content-Type':'application/json',apikey:FIN_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'test'})});
+    let j={};try{j=await r.json();}catch(e){}
+    if(r.status===404){toast('Chưa deploy function push-notify trên Supabase OPS.','var(--red)');return;}
+    if(r.status===401&&!j.error){toast('Function đang bật "Verify JWT" — hãy TẮT Verify JWT cho push-notify.','var(--red)');return;}
+    if(j.ok)toast('✅ Đã gửi thử tới '+j.sent+'/'+j.subscriptions+' thiết bị — chờ vài giây.','var(--green)');
+    else toast('❌ '+(j.error||('Gửi thất bại: '+JSON.stringify(j.errors||[])))+(j.errors&&j.errors.length?' ['+j.errors.map(e=>e.status).join(',')+']':''),'var(--red)');
+  }catch(e){toast('Không gọi được push-notify: '+(e.message||e),'var(--red)');}
 }
 async function mvPushOff(keepBrowserSub){
   const reg=await navigator.serviceWorker?.getRegistration('mv/');const sub=reg&&await reg.pushManager.getSubscription();
