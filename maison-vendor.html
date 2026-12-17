@@ -856,6 +856,7 @@ html #login-screen.lg::before{display:none !important}
     </nav>
     <div class="sidebar-footer">
       <button class="btn btn-ghost btn-sm" id="mv-skin-back" style="display:none;width:100%;margin-bottom:6px;" onclick="mvSkin('glass')">✨ Giao diện Glass</button>
+      <button class="btn btn-ghost btn-sm" id="mv-push-btn" style="display:none;width:100%;margin-bottom:6px;" onclick="mvPushToggle()">🔔 Bật thông báo</button>
       <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="doLogout()">⟵ Đăng xuất</button>
     </div>
   </div>
@@ -1939,6 +1940,7 @@ async function _afterLogin(){
 }
 
 async function doLogout(){
+  try{await mvPushOff(true);}catch(e){}
   await sb.auth.signOut();
   if(realtimeSub)sb.removeChannel(realtimeSub);
   currentUser=null;currentProfile=null;currentWs=null;allOrdersRaw=[];allOrders=[];
@@ -6877,7 +6879,9 @@ function mvUserRender(){
   <div class="mv-row" onclick="mvPop('mv-pop-l')"><span class="mv-ic">✨</span>Giao diện &amp; ảnh nền</div>
   <div class="mv-row" onclick="mvPop();mvPalOpen()"><span class="mv-ic">🔍</span>Tìm kiếm <small style="margin-left:auto;">Ctrl K</small></div>
   <div class="mv-row" onclick="mvPop();mvAiOpen()"><span class="mv-ic">🤖</span>Hỏi Maison AI</div>
+  <div class="mv-row" onclick="mvPop();mvPushToggle()" id="mv-push-row" style="display:none;"><span class="mv-ic">🔔</span><span id="mv-push-lbl">Bật thông báo</span></div>
   <div class="mv-row" onclick="doLogout()" style="color:#ff8a80;"><span class="mv-ic">⎋</span>Đăng xuất</div>`;
+  mvPushUi();
 }
 function mvNotifRender(){
   const un=allNotifs.filter(n=>!n.is_read).length,iconOf=t=>({tracking:'🚚',new_order:'📦',recon_sent:'🧾',recon_flagged:'⚠️',recon_approved:'✅',photo:'📸',vendor_note:'📝',status:'🔄'}[t]||'🔔');
@@ -7170,6 +7174,54 @@ input[type=date],input[type=month],input[type=time]{color-scheme:dark}
       bar('Cài ứng dụng: bấm <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào Màn hình chính</b>');},2500);});
   }catch(e){}
 })();
+</script>
+<script>
+/* ===== Thông báo đẩy (Web Push) ===== */
+const MV_PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function mvPushReg(){return navigator.serviceWorker.register('mv/sw.js',{scope:'mv/'}).then(()=>navigator.serviceWorker.ready);}
+function mvB64(b){const p='='.repeat((4-b.length%4)%4),r=(b+p).replace(/-/g,'+').replace(/_/g,'/'),a=atob(r);return Uint8Array.from([...a].map(c=>c.charCodeAt(0)));}
+async function mvPushState(){
+  if(!MV_PUSH_OK)return 'unsupported';
+  if(Notification.permission==='denied')return 'denied';
+  try{const reg=await navigator.serviceWorker.getRegistration('mv/');const sub=reg&&await reg.pushManager.getSubscription();return sub?'on':'off';}catch(e){return 'off';}
+}
+async function mvPushUi(){
+  const st=await mvPushState();
+  const b=document.getElementById('mv-push-btn'),row=document.getElementById('mv-push-row'),lbl=document.getElementById('mv-push-lbl');
+  const iosBrowser=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+  const text=st==='on'?'🔔 Thông báo: đang bật (bấm để tắt)':'🔔 Bật thông báo';
+  if(b){b.style.display=(st==='unsupported'&&!iosBrowser)?'none':'';b.textContent=text;}
+  if(row){row.style.display=(st==='unsupported'&&!iosBrowser)?'none':'';}
+  if(lbl)lbl.textContent=st==='on'?'Tắt thông báo':'Bật thông báo';
+}
+async function mvPushToggle(){
+  try{
+    const st=await mvPushState();
+    if(st==='unsupported'){toast('iPhone: hãy cài ứng dụng ra Màn hình chính (Chia sẻ → Thêm vào Màn hình chính) rồi mở lại để bật thông báo.','var(--amber)');return;}
+    if(st==='denied'){toast('Thông báo đang bị chặn — vào Cài đặt của trình duyệt/điện thoại để cho phép.','var(--red)');return;}
+    if(st==='on'){await mvPushOff(false);toast('Đã tắt thông báo trên thiết bị này.');mvPushUi();return;}
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Bạn chưa cho phép thông báo.','var(--amber)');mvPushUi();return;}
+    const kr=await fetch(FIN_URL+'/functions/v1/push-notify',{headers:{apikey:FIN_KEY}});
+    const {publicKey}=await kr.json();
+    if(!publicKey)throw new Error('Máy chủ chưa cấu hình thông báo (push-notify)');
+    const reg=await mvPushReg();
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:mvB64(publicKey)});
+    const j=sub.toJSON();
+    const{error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:currentUser.id,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+    if(error)throw error;
+    toast('✅ Đã bật thông báo tin nhắn trên thiết bị này.','var(--green)');
+    mvPushUi();
+  }catch(e){toast('Không bật được thông báo: '+(e.message||e),'var(--red)');}
+}
+async function mvPushOff(keepBrowserSub){
+  const reg=await navigator.serviceWorker?.getRegistration('mv/');const sub=reg&&await reg.pushManager.getSubscription();
+  if(!sub)return;
+  try{await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);}catch(e){}
+  await sub.unsubscribe();
+}
+window.addEventListener('load',()=>setTimeout(mvPushUi,1500));
 </script>
 </body>
 </html>
