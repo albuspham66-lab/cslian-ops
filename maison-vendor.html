@@ -141,6 +141,13 @@ var CSS=
 +'.zp-sum{font-size:12px;opacity:.8}.zp-sum b{color:'+AC+';font-size:15px}.zp-err{color:#e5534b;font-size:12px;margin-top:10px;min-height:16px}'
 +'.zp-b1,.zp-b2{height:42px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;padding:0 20px;border:0}'
 +'.zp-b1{margin-left:auto;background:'+AC+';color:var(--zp-onac,#1d1106)}.zp-b1:hover{filter:brightness(1.08)}.zp-b2{background:'+TINT(10)+';color:inherit}'
++'#zip-dd{position:fixed;z-index:100001;background:var(--bg2,var(--card,#14110f));color:var(--text,#f4ece3);border:1px solid color-mix(in srgb,'+AC+' 60%,transparent);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow-y:auto;overscroll-behavior:contain;padding:4px;display:none}'
++'#zip-dd .dd-i{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;cursor:pointer}'
++'#zip-dd .dd-i.on{background:color-mix(in srgb,'+AC+' 20%,transparent)}'
++'#zip-dd .dd-im{width:40px;height:40px;border-radius:8px;flex-shrink:0;background:'+TINT(8)+';display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:16px}#zip-dd .dd-im img{width:100%;height:100%;object-fit:cover}'
++'#zip-dd .dd-t{min-width:0;flex:1}#zip-dd .dd-s{font-weight:800;font-size:12.5px}#zip-dd .dd-n{font-size:11.5px;opacity:.75;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
++'#zip-dd mark{background:color-mix(in srgb,'+AC+' 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}'
++'#zip-dd .dd-c{font-size:10px;opacity:.6;white-space:nowrap}#zip-dd .dd-e{padding:12px;font-size:12px;opacity:.7;text-align:center}'
 +'@media(max-width:560px){.zp-row,.zp-th{grid-template-columns:44px minmax(0,1fr) 98px 22px}.zp-th{display:none}.zp-row{row-gap:6px}.zp-row .c3{grid-column:2/5;grid-row:2}.zp-row .zp-q{grid-column:3;grid-row:1}.zp-row .zp-del{grid-column:4;grid-row:1}.zp-img{width:40px;height:40px}}';
 var st=document.createElement('style');st.id='zip-css';st.textContent=CSS;(document.head||document.documentElement).appendChild(st);
 function q(id){return document.getElementById(id);}
@@ -151,21 +158,86 @@ function onAccent(){   // chọn chữ đen/trắng đọc được trên màu n
   }catch(e){}return '#1d1106';
 }
 Z.closeSheet=function(){var o=q('zip-ov');if(o)o.remove();document.removeEventListener('keydown',onKey,true);};
-function onKey(e){if(e.key==='Escape'){e.stopPropagation();Z.closeSheet();}}
+function onKey(e){if(e.key==='Escape'){e.stopPropagation();var d=q('zip-dd');if(d&&d.style.display==='block'){d.style.display='none';return;}Z.closeSheet();}}
 Z.openSheet=function(){
   var ad=Z.adapter;if(!ad)return;Z.closeSheet();Z.hidePop(true);
   var prods=(ad.products&&ad.products())||[],byKey={};
-  prods.forEach(function(p){byKey[String(p.sku).toUpperCase()]=p;});
+  var norm=function(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0111/gi,'d').toLowerCase();};
+  var cmp=function(t){return norm(t).replace(/[^a-z0-9]/g,'');};
+  prods.forEach(function(p){byKey[String(p.sku).toUpperCase()]=p;p._s=norm(p.sku);p._c=cmp(p.sku);p._n=norm(p.name);p._k=p._s+' '+p._c+' '+p._n+' '+cmp(p.name);});
+  function resolve(v){v=String(v||'').trim();if(!v)return null;var u=v.toUpperCase();if(byKey[u])return byKey[u];var c=cmp(v);if(!c)return null;
+    for(var i=0;i<prods.length;i++)if(prods[i]._c===c)return prods[i];return null;}
+  function search(qs,lim){
+    var toks=norm(qs).split(/\s+/).filter(Boolean),out=[];
+    if(!toks.length)return prods.slice(0,lim||8);
+    prods.forEach(function(p){
+      var sc=0;
+      for(var i=0;i<toks.length;i++){
+        var t=toks[i],tc=t.replace(/[^a-z0-9]/g,''),s;
+        if(p._s===t||(tc&&p._c===tc))s=0;
+        else if(p._s.indexOf(t)===0||(tc&&p._c.indexOf(tc)===0))s=1;
+        else if(p._k.indexOf(t)>=0||(tc&&p._k.indexOf(tc)>=0))s=(' '+p._n).indexOf(' '+t)>=0?2:3;
+        else return;
+        sc+=s;
+      }
+      out.push({p:p,sc:sc});
+    });
+    out.sort(function(a,b){return a.sc-b.sc||String(a.p.sku).length-String(b.p.sku).length;});
+    return out.slice(0,lim||8).map(function(o){return o.p;});
+  }
+  function hl(txt,toks){
+    var t=String(txt||''),n=norm(t);if(!toks.length||n.length!==t.length)return E(t);   // chuỗi đổi độ dài khi bỏ dấu → không tô
+    var mk=new Array(t.length+1).join('0').split('');
+    toks.forEach(function(k){if(!k)return;var i=-1;while((i=n.indexOf(k,i+1))>=0){for(var j=i;j<i+k.length;j++)mk[j]='1';}});
+    var o='',on=false;for(var i2=0;i2<t.length;i2++){var m=mk[i2]==='1';if(m&&!on){o+='<mark>';on=true;}if(!m&&on){o+='</mark>';on=false;}o+=E(t[i2]);}
+    return o+(on?'</mark>':'');
+  }
   var ov=document.createElement('div');ov.id='zip-ov';ov.style.setProperty('--zp-onac',onAccent());
-  ov.innerHTML='<div id="zip-p"><div class="zp-hd"><div style="font-size:24px">\ud83d\udccb</div><div><b>Zipcode Order Sheet</b><small>Nhập Zipcode khách, chọn SKU, màu và số lượng</small></div><button class="zp-x" id="zip-x" title="Đóng">\u00d7</button></div>'
+  ov.innerHTML='<div id="zip-p"><div class="zp-hd"><div style="font-size:24px">\ud83d\udccb</div><div><b>Zipcode Order Sheet</b><small>Gõ SKU hoặc tên sản phẩm (không phân biệt hoa/thường, có/không dấu), chọn màu và số lượng</small></div><button class="zp-x" id="zip-x" title="Đóng">\u00d7</button></div>'
    +'<div class="zp-bd"><div class="zp-zip"><span>ZIPCODE</span><input id="zip-zip" placeholder="12345 - MA" autocomplete="off" maxlength="40"></div>'
    +'<div class="zp-th"><div>Img</div><div>SKU</div><div class="c3">Color</div><div>Qty</div><div></div></div><div id="zip-rows"></div>'
-   +'<button class="zp-add" id="zip-add">+ Thêm sản phẩm</button><div class="zp-err" id="zip-err"></div>'
-   +'<datalist id="zip-skus">'+prods.map(function(p){return '<option value="'+E(p.sku)+'">'+E(p.name||'')+'</option>';}).join('')+'</datalist></div>'
+   +'<button class="zp-add" id="zip-add">+ Thêm sản phẩm</button><div class="zp-err" id="zip-err"></div></div>'
    +'<div class="zp-ft"><div class="zp-sum" id="zip-sum"></div><button class="zp-b2" id="zip-cancel">Hủy</button><button class="zp-b1" id="zip-go">Gửi vào chat</button></div></div>';
   document.body.appendChild(ov);
   document.addEventListener('keydown',onKey,true);
   var rowsEl=q('zip-rows');
+  var dd=document.createElement('div');dd.id='zip-dd';ov.appendChild(dd);
+  var ddS={row:null,items:[],idx:-1};
+  function ddClose(){dd.style.display='none';ddS.row=null;ddS.items=[];ddS.idx=-1;}
+  function ddOpen(){return dd.style.display==='block';}
+  function ddPlace(){
+    if(!ddS.row)return;var inp=ddS.row.querySelector('.zp-sku'),r=inp.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+    var w=Math.min(Math.max(r.width,340),vw-16),l=Math.max(8,Math.min(r.left,vw-w-8));
+    var below=vh-r.bottom-10,above=r.top-10,up=below<230&&above>below,h=Math.min(320,Math.max(120,up?above:below));
+    dd.style.width=w+'px';dd.style.left=l+'px';dd.style.maxHeight=h+'px';
+    if(up){dd.style.top='auto';dd.style.bottom=(vh-r.top+4)+'px';}else{dd.style.bottom='auto';dd.style.top=(r.bottom+4)+'px';}
+  }
+  function ddRender(){
+    var toks=norm(ddS.row.querySelector('.zp-sku').value).split(/\s+/).filter(Boolean);
+    if(!ddS.items.length){dd.innerHTML='<div class="dd-e">Không tìm thấy sản phẩm phù hợp</div>';}
+    else dd.innerHTML=ddS.items.map(function(p,i){
+      return '<div class="dd-i'+(i===ddS.idx?' on':'')+'" data-i="'+i+'"><div class="dd-im">'+(p.image?'<img src="'+E(p.image)+'" alt="" onerror="this.remove()">':'\ud83d\udce6')+'</div>'
+        +'<div class="dd-t"><div class="dd-s">'+hl(p.sku,toks)+'</div><div class="dd-n">'+hl(p.name||'',toks)+'</div></div>'
+        +((p.colors&&p.colors.length)?'<div class="dd-c">'+p.colors.length+' màu</div>':'')+'</div>';
+    }).join('');
+    dd.style.display='block';ddPlace();
+    var on=dd.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  }
+  function ddShow(row){
+    ddS.row=row;ddS.items=search(row.querySelector('.zp-sku').value,8);
+    ddS.idx=ddS.items.length?0:-1;ddRender();
+  }
+  dd.addEventListener('mousedown',function(e){e.preventDefault();});   // giữ focus ở ô nhập
+  dd.addEventListener('click',function(e){
+    var it=e.target.closest&&e.target.closest('.dd-i');if(!it||!ddS.row)return;
+    var p=ddS.items[parseInt(it.dataset.i,10)];if(p)pick(ddS.row,p,true);
+  });
+  window.addEventListener('resize',ddPlace);
+  q('zip-p').querySelector('.zp-bd').addEventListener('scroll',ddPlace);
+  function pick(row,p,jump){
+    var sk=row.querySelector('.zp-sku');sk.value=p.sku;sk.classList.remove('bad');row._sku=null;ddClose();setProd(row);
+    if(jump){var c=row.querySelector('.zp-col');if(c&&c.tagName==='SELECT'&&!c.value)c.focus();else{var qt=row.querySelector('.zp-qty');qt.focus();qt.select();}}
+  }
   function sum(){var n=0,t=0;[].forEach.call(rowsEl.children,function(r){var s=r.querySelector('.zp-sku').value.trim();if(s){n++;t+=parseInt(r.querySelector('.zp-qty').value,10)||0;}});q('zip-sum').innerHTML='<b>'+n+'</b> SKU \u00b7 <b>'+t+'</b> pcs';}
   function colorCell(row,p,keep){
     var cell=row.querySelector('.c3'),cols=p?(p.colors||[]):[],cur=keep||'';
@@ -173,25 +245,52 @@ Z.openSheet=function(){
       cell.innerHTML='<select class="zp-in zp-col"><option value="">\u2014 Chọn màu \u2014</option>'+cols.map(function(c){return '<option'+(c===cur?' selected':'')+'>'+E(c)+'</option>';}).join('')+'<option value="__o">Khác (nhập tay)\u2026</option></select>';
       var sel=cell.firstChild;if(cols.length===1&&!cur)sel.value=cols[0];
       sel.onchange=function(){if(sel.value==='__o'){cell.innerHTML='<input class="zp-in zp-col" placeholder="Nhập màu">';cell.firstChild.focus();}};
-    }else cell.innerHTML='<input class="zp-in zp-col" placeholder="'+(p?'Nhập màu':'Chọn SKU trước')+'" value="'+E(cur)+'">';
+    }else cell.innerHTML='<input class="zp-in zp-col" placeholder="'+(p?'Nhập màu':'Chọn sản phẩm trước')+'" value="'+E(cur)+'">';
   }
   function setProd(row){
-    var v=row.querySelector('.zp-sku').value.trim().toUpperCase(),p=byKey[v]||null,im=row.querySelector('.zp-img'),nm=row.querySelector('.zp-nm');
+    var v=row.querySelector('.zp-sku').value.trim().toUpperCase(),p=resolve(v),im=row.querySelector('.zp-img'),nm=row.querySelector('.zp-nm');
     if(row._sku===v)return;row._sku=v;
+    if(p&&row.querySelector('.zp-sku').value.trim()!==p.sku&&document.activeElement!==row.querySelector('.zp-sku'))row.querySelector('.zp-sku').value=p.sku;
     im.innerHTML=(p&&p.image)?'<img src="'+E(p.image)+'" alt="" onerror="this.remove()">':'\ud83d\udce6';
-    nm.textContent=p?(p.name||''):(v?'SKU không có trong danh sách':'');nm.style.color=p?'':'#e5534b';
+    nm.textContent=p?(p.name||''):(v?'Chọn 1 sản phẩm trong danh sách gợi ý':'');nm.style.color=p?'':'#e5534b';
     colorCell(row,p,'');sum();
   }
   function addRow(pre){
     var r=document.createElement('div');r.className='zp-row';
-    r.innerHTML='<div class="zp-img">\ud83d\udce6</div><div style="min-width:0"><input class="zp-in zp-sku" list="zip-skus" placeholder="Nhập SKU" autocomplete="off"><div class="zp-nm"></div></div><div class="c3"></div>'
+    r.innerHTML='<div class="zp-img">\ud83d\udce6</div><div style="min-width:0"><input class="zp-in zp-sku" placeholder="SKU hoặc tên sản phẩm\u2026" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="zp-nm"></div></div><div class="c3"></div>'
       +'<div class="zp-q"><button type="button" class="zp-m">\u2212</button><input class="zp-qty" type="number" min="1" max="9999" value="1" inputmode="numeric"><button type="button" class="zp-pl">+</button></div><button type="button" class="zp-del" title="Xóa dòng">\u00d7</button>';
     rowsEl.appendChild(r);colorCell(r,null,'');
     var sk=r.querySelector('.zp-sku'),qt=r.querySelector('.zp-qty');
-    sk.addEventListener('input',function(){sk.classList.remove('bad');setProd(r);});sk.addEventListener('change',function(){setProd(r);});
+    sk.addEventListener('input',function(){sk.classList.remove('bad');setProd(r);ddShow(r);});
+    sk.addEventListener('focus',function(){if(!resolve(sk.value))ddShow(r);else sk.select();});
+    sk.addEventListener('blur',function(){
+      setTimeout(function(){
+        if(ddS.row===r)ddClose();
+        if(!r.isConnected)return;
+        var rp=resolve(sk.value);if(rp&&sk.value.trim()!==rp.sku)sk.value=rp.sku;
+        else if(sk.value.trim()&&!rp){var f=search(sk.value,2);if(f.length===1)pick(r,f[0],false);}   // chỉ 1 kết quả → tự chọn
+      },120);
+    });
+    sk.addEventListener('keydown',function(e){
+      var k=e.key;
+      if(k==='ArrowDown'||k==='ArrowUp'){
+        if(!ddOpen()||ddS.row!==r)ddShow(r);else if(ddS.items.length){ddS.idx=(ddS.idx+(k==='ArrowDown'?1:-1)+ddS.items.length)%ddS.items.length;ddRender();}
+        e.preventDefault();
+      }else if(k==='Enter'){
+        e.preventDefault();
+        if(ddOpen()&&ddS.row===r&&ddS.items.length)pick(r,ddS.items[Math.max(0,ddS.idx)],true);
+        else{var p=resolve(sk.value);if(p)pick(r,p,true);}
+      }else if(k==='Tab'&&ddOpen()&&ddS.row===r&&ddS.items.length&&!resolve(sk.value)){
+        pick(r,ddS.items[Math.max(0,ddS.idx)],false);
+      }
+    });
     r.querySelector('.zp-m').onclick=function(){qt.value=Math.max(1,(parseInt(qt.value,10)||1)-1);sum();};
     r.querySelector('.zp-pl').onclick=function(){qt.value=Math.min(9999,(parseInt(qt.value,10)||0)+1);sum();};
     qt.addEventListener('input',sum);
+    qt.addEventListener('keydown',function(e){
+      if(e.key!=='Enter')return;e.preventDefault();
+      var nx=r.nextElementSibling;if(!nx)nx=addRow();nx.querySelector('.zp-sku').focus();
+    });
     r.querySelector('.zp-del').onclick=function(){if(rowsEl.children.length>1){r.remove();sum();}else{sk.value='';qt.value=1;r._sku=null;setProd(r);}};
     if(pre){sk.value=pre;setProd(r);}
     return r;
@@ -205,12 +304,12 @@ Z.openSheet=function(){
     if(!zip){q('zip-zip').parentNode.style.borderColor='#e5534b';q('zip-zip').focus();err.textContent='Vui lòng nhập Zipcode của khách.';return;}
     [].forEach.call(rowsEl.children,function(r){
       var sku=r.querySelector('.zp-sku').value.trim();if(!sku)return;
-      var p=byKey[sku.toUpperCase()],c=r.querySelector('.zp-col'),col=((c&&c.value)||'').replace(/[\n|]/g,' ').trim(),qty=parseInt(r.querySelector('.zp-qty').value,10)||0;
+      var p=resolve(sku)||(function(f){return f.length===1?f[0]:null;})(search(sku,2)),c=r.querySelector('.zp-col'),col=((c&&c.value)||'').replace(/[\n|]/g,' ').trim(),qty=parseInt(r.querySelector('.zp-qty').value,10)||0;
       if(!p||qty<1){if(!bad)bad=r.querySelector('.zp-sku');r.querySelector('.zp-sku').classList.add('bad');return;}
       if(col==='__o')col='';
       out.push(p.sku+' | '+col+' | '+qty);
     });
-    if(bad){bad.focus();err.textContent='Có SKU không hợp lệ hoặc số lượng < 1 — kiểm tra các dòng đỏ.';return;}
+    if(bad){bad.focus();err.textContent='Có sản phẩm chưa chọn đúng hoặc số lượng < 1 — kiểm tra các dòng đỏ.';return;}
     if(!out.length){err.textContent='Hãy nhập ít nhất 1 sản phẩm.';return;}
     ad.send('@zipcode '+zip+'\n'+out.join('\n'));Z.closeSheet();
   };
