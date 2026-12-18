@@ -5576,17 +5576,47 @@ async function refreshTabUnread(){
 }
 function chatOtherUnread(){const cur=chCh();return chatTabs().reduce((a,t)=>a+(t.channel===cur?0:(chatTabUnread[t.channel]||0)),0);}
 async function switchChatRoom(ch){
-  chatCh=ch;chatTabUnread[ch]=0;chatMsgs=[];_chatShowPins=false;
+  chatCh=ch;chatTabUnread[ch]=0;chatMsgs=[];chatAllLoaded=false;chatPageFirst='';_chatShowPins=false;
   const si=document.getElementById('chat-search');if(si)si.value='';
   renderChatTabs();renderChat(true);await loadChat();
 }
 const chatActive=()=>document.getElementById('view-chat')?.classList.contains('active');
 
+// Chỉ tải ~120 tin mới nhất cho nhanh (trước đây 1500); tin cũ hơn tải khi bấm "Tải tin cũ hơn" hoặc khi tìm kiếm
+const CHAT_PAGE=120;let chatAllLoaded=false,chatPageFirst='',_chatLoadingOld=false;const chatCache={};
+const chatSortMsgs=a=>a.sort((x,y)=>String(x.created_at).localeCompare(String(y.created_at))||(x.id-y.id));
+async function chatLoadOlder(all){
+  if(chatAllLoaded||_chatLoadingOld||!chatPageFirst)return;_chatLoadingOld=true;
+  const ch=chCh(),lim=all?1500:CHAT_PAGE*2;
+  try{
+    const{data,error}=await sb.from('chat_messages').select('*').eq('channel',ch).lt('created_at',chatPageFirst).order('created_at',{ascending:false}).limit(lim);
+    if(error)throw error;if(ch!==chCh())return;
+    const rows=(data||[]).reverse(),have=new Set(chatMsgs.map(m=>m.id));
+    chatMsgs=chatSortMsgs(rows.filter(m=>!have.has(m.id)).concat(chatMsgs));
+    if(rows.length)chatPageFirst=rows[0].created_at;
+    if(rows.length<lim)chatAllLoaded=true;
+    const l=document.getElementById('chat-list'),h0=l?l.scrollHeight:0,t0=l?l.scrollTop:0;
+    renderChat();if(l)l.scrollTop=t0+(l.scrollHeight-h0);   // giữ nguyên vị trí đang đọc
+  }catch(e){console.error('chatLoadOlder',e);toast('Lỗi tải tin cũ: '+(e.message||e),'var(--red)');}
+  finally{_chatLoadingOld=false;}
+}
 async function loadChat(){
   if(!hasNeobaAccess())return;
-  const{data,error}=await sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(1500);
+  const ch=chCh();
+  if(!chatMsgs.length&&chatCache[ch]){chatMsgs=chatCache[ch].msgs.slice();chatAllLoaded=chatCache[ch].all;chatPageFirst=chatCache[ch].first;renderChat(true);}   // hiện ngay bản đã có, làm mới nền
+  const[main,pin]=await Promise.all([
+    sb.from('chat_messages').select('*').eq('channel',ch).order('created_at',{ascending:false}).limit(CHAT_PAGE),
+    sb.from('chat_messages').select('*').eq('channel',ch).eq('pinned',true).limit(50)
+  ]);
+  if(ch!==chCh())return;   // đã chuyển phòng khác trong lúc tải
+  const{data,error}=main;
   if(error)console.error('loadChat:',error);
-  chatMsgs=data||[];renderChat();updateChatBadge();chatStartPoll();loadChatMembers().then(()=>renderChat());
+  const page=(data||[]).reverse();
+  chatPageFirst=page.length?page[0].created_at:'';chatAllLoaded=page.length<CHAT_PAGE;
+  const have=new Set(page.map(m=>m.id));
+  chatMsgs=chatSortMsgs(page.concat((pin.data||[]).filter(m=>!have.has(m.id))));
+  chatCache[ch]={msgs:chatMsgs.slice(-CHAT_PAGE),all:chatAllLoaded,first:chatPageFirst};
+  renderChat();updateChatBadge();chatStartPoll();loadChatMembers().then(()=>renderChat());
   if(chatRoomsFor!==nbVendor())loadChatRooms();else renderChatTabs();
 }
 function updateChatBadge(){
@@ -5679,7 +5709,8 @@ function renderChat(forceBottom){
   const near=list.scrollHeight-list.scrollTop-list.clientHeight<120;
   _mreCache=chatMentionRe();_mreOn=true;     // dựng regex @tên 1 lần cho cả lượt render
   const msgs=q?chatMsgs.filter(m=>chatMatches(m,q)):chatMsgs;
-  let html='',day='';
+  if(q&&!chatAllLoaded)chatLoadOlder(true);   // tìm kiếm → tải hết lịch sử
+  let html=(!q&&!chatAllLoaded&&chatMsgs.length)?'<div style="text-align:center;padding:6px"><button class="btn btn-ghost btn-sm" onclick="chatLoadOlder()">↑ Tải tin cũ hơn</button></div>':'',day='';
   if(!msgs.length)html=`<div class="empty-state" style="margin:auto;"><div class="ei">💬</div><p>${q?'Không có tin nhắn khớp':'Chưa có tin nhắn — gõ # hoặc @ để gắn mã đơn / SKU'}</p></div>`;
   msgs.forEach(m=>{
     const d=new Date(m.created_at),dk=d.toLocaleDateString('vi-VN');
@@ -6123,7 +6154,7 @@ async function enterWorkspace(id,tabWheel){
   allOrders=wsFilterOrders(allOrdersRaw);
   allPhotos=[];allFiles=[];
   await Promise.all([loadPhotos(),loadFiles(),loadNeoba()]);
-  chatMsgs=[];chatCh=null;chatRooms=[];chatRoomsFor='';chatTabUnread={};if(currentTemplate()==='resale')await loadChat();
+  chatMsgs=[];chatAllLoaded=false;chatPageFirst='';Object.keys(chatCache).forEach(k=>delete chatCache[k]);chatCh=null;chatRooms=[];chatRoomsFor='';chatTabUnread={};if(currentTemplate()==='resale')await loadChat();
   fillVendorSelects();applyNav();
   if(currentTemplate()==='resale')nbAssignPos();
   renderDashboard();renderOrders();populateMonthFilter();
