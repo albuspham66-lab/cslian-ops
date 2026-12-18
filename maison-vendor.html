@@ -569,6 +569,13 @@ th.num{text-align:right;}
 .chat-att-file{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);text-decoration:none;}
 .chat-att-file small{color:var(--text3);}
 .chat-wrap.drag{outline:2px dashed var(--gold);outline-offset:-4px;}
+.chat-tabs{display:flex;gap:2px;align-items:flex-end;overflow-x:auto;overflow-y:hidden;padding:2px 2px 0;border-bottom:1px solid var(--border,rgba(255,255,255,.1));flex-shrink:0;scrollbar-width:thin}
+.chat-tabs::-webkit-scrollbar{height:4px}.chat-tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:4px}
+.ct-tab{display:flex;align-items:center;gap:7px;max-width:210px;min-width:90px;height:34px;padding:0 13px;border-radius:9px 9px 0 0;border:1px solid transparent;border-bottom:0;color:var(--text2);font-size:12.5px;font-weight:600;cursor:pointer;flex-shrink:0;position:relative;user-select:none;background:none;font-family:inherit}
+.ct-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.ct-tab.on{color:var(--text);background:var(--card);border-color:var(--border,rgba(255,255,255,.1));box-shadow:inset 0 2px 0 var(--gold)}
+.ct-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ct-u{background:#e5534b;color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex-shrink:0}
 @media(max-width:700px){.npo-line{grid-template-columns:1fr 1fr;}.chat-msg{max-width:92%;}.chat-tools input{width:150px;}}
 
 #wheel-screen{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(8,9,16,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
@@ -1404,6 +1411,7 @@ html #login-screen.lg::before{display:none !important}
             <button class="btn btn-ghost btn-sm" onclick="toggleChatPins()">📌 Ghim (<span id="chat-pin-n">0</span>)</button>
           </div>
         </div>
+        <div id="chat-tabs" class="chat-tabs" style="display:none;"></div>
         <div id="chat-pins" class="chat-pins" style="display:none;"></div>
         <div id="chat-list" class="chat-list"></div>
         <div id="chat-att" class="chat-att" style="display:none;"></div>
@@ -5524,10 +5532,53 @@ async function exportNeobaDebt(){
 // CHAT Maison ↔ NeoBa — #/@ mã đơn hoặc SKU → link; tìm kiếm; ghim
 // ══════════════════════════════════════════════════════════════════════════
 let chatMsgs=[],_chatShowPins=false,_acItems=[],_acSel=0,_acRange=null;
-const chCh=()=>nbVendor()==='NEOBA'?'neoba':'rs:'+nbVendor();
-const chatReadKey=()=>'maison_chat_read_'+(currentUser?.id||'')+(nbVendor()==='NEOBA'?'':'_'+nbVendor());
-function chatLastRead(){try{return parseInt(localStorage.getItem(chatReadKey()))||0;}catch(e){return 0;}}
+const chBase=()=>nbVendor()==='NEOBA'?'neoba':'rs:'+nbVendor();
+let chatCh=null,chatRooms=[],chatRoomsFor='',chatTabUnread={},_chatRoomsTick=0;   // chatCh: kênh đang xem (phòng chính hoặc 'rs:CT~…')
+const chCh=()=>chatCh&&String(chatCh).split('~')[0]===chBase()?chatCh:chBase();
+const chatReadKeyFor=ch=>ch===chBase()?'maison_chat_read_'+(currentUser?.id||'')+(nbVendor()==='NEOBA'?'':'_'+nbVendor()):'maison_chat_read_'+(currentUser?.id||'')+'_'+ch;
+const chatReadKey=()=>chatReadKeyFor(chCh());
+function chatLastRead(ch){try{return parseInt(localStorage.getItem(ch?chatReadKeyFor(ch):chatReadKey()))||0;}catch(e){return 0;}}
 function chatSetRead(id){try{localStorage.setItem(chatReadKey(),String(id));}catch(e){}}
+// ── Tab phòng: phòng chính + các phòng Maison tạo thêm cho vendor này ──
+function chatTabs(){
+  const base=chBase(),rows=chatRooms.filter(r=>r.channel!==base);
+  const main=chatRooms.find(r=>r.channel===base);
+  return[{channel:base,title:main?.title||'Chung'},...rows.map(r=>({channel:r.channel,title:r.title}))];
+}
+function renderChatTabs(){
+  const el=document.getElementById('chat-tabs');if(!el)return;
+  const tabs=chatTabs();
+  if(tabs.length<2){el.style.display='none';el.innerHTML='';return;}
+  const cur=chCh(),sl=el.scrollLeft;
+  el.style.display='flex';
+  el.innerHTML=tabs.map(t=>{const n=t.channel===cur?0:(chatTabUnread[t.channel]||0);
+    return`<button class="ct-tab${t.channel===cur?' on':''}" data-ch="${escH(t.channel)}" title="${escH(t.title)}"><span class="ct-n">${escH(t.title)}</span>${n?`<span class="ct-u">${n>99?'99+':n}</span>`:''}</button>`;}).join('');
+  el.scrollLeft=sl;
+  el.onclick=e=>{const b=e.target.closest('.ct-tab');if(b&&b.dataset.ch!==chCh())switchChatRoom(b.dataset.ch);};
+}
+async function loadChatRooms(){
+  chatRoomsFor=nbVendor();
+  try{
+    const{data,error}=await sb.from('vendor_chat_rooms').select('channel,title,created_at').eq('vendor_code',nbVendor()).order('created_at',{ascending:true});
+    chatRooms=error?[]:(data||[]);   // chưa chạy SQL vendor-rooms → chỉ có phòng chính
+  }catch(e){chatRooms=[];}
+  if(chatCh&&!chatTabs().some(t=>t.channel===chatCh))chatCh=null;   // phòng bị xóa → về phòng chính
+  await refreshTabUnread();renderChatTabs();
+}
+async function refreshTabUnread(){
+  const cur=chCh(),others=chatTabs().filter(t=>t.channel!==cur);
+  await Promise.all(others.map(async t=>{
+    try{const lr=chatLastRead(t.channel);
+      const{count}=await sb.from('chat_messages').select('id',{count:'exact',head:true}).eq('channel',t.channel).gt('id',lr).neq('sender_id',currentUser?.id||'');
+      chatTabUnread[t.channel]=count||0;}catch(e){}
+  }));
+}
+function chatOtherUnread(){const cur=chCh();return chatTabs().reduce((a,t)=>a+(t.channel===cur?0:(chatTabUnread[t.channel]||0)),0);}
+async function switchChatRoom(ch){
+  chatCh=ch;chatTabUnread[ch]=0;chatMsgs=[];_chatShowPins=false;
+  const si=document.getElementById('chat-search');if(si)si.value='';
+  renderChatTabs();renderChat(true);await loadChat();
+}
 const chatActive=()=>document.getElementById('view-chat')?.classList.contains('active');
 
 async function loadChat(){
@@ -5535,13 +5586,15 @@ async function loadChat(){
   const{data,error}=await sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(1500);
   if(error)console.error('loadChat:',error);
   chatMsgs=data||[];renderChat();updateChatBadge();chatStartPoll();loadChatMembers().then(()=>renderChat());
+  if(chatRoomsFor!==nbVendor())loadChatRooms();else renderChatTabs();
 }
 function updateChatBadge(){
   const b=document.getElementById('chat-badge');if(!b)return;
   const lr=chatLastRead();
   const n=chatMsgs.filter(m=>m.id>lr&&m.sender_id!==currentUser?.id).length;
-  b.textContent=n;b.style.display=n&&!chatActive()?'inline':'none';
-  chatTitleBadge(n&&!chatActive()||(n&&document.hidden)?n:0);
+  const tot=n+chatOtherUnread();
+  b.textContent=tot;b.style.display=tot&&!chatActive()?'inline':'none';
+  chatTitleBadge(tot&&!chatActive()||(tot&&document.hidden)?tot:0);
 }
 function markChatRead(){if(chatMsgs.length)chatSetRead(Math.max(...chatMsgs.map(m=>m.id)));updateChatBadge();}
 function enterChat(){
@@ -5775,7 +5828,15 @@ function chatRealtime(payload){
   if(!hasNeobaAccess())return;
   const{eventType:ev,new:n,old:o}=payload;
   if(ev==='INSERT'){
-    if(n.channel!==chCh()||chatMsgs.some(m=>m.id===n.id))return;
+    if(n.channel!==chCh()){
+      if(String(n.channel).split('~')[0]===chBase()&&n.sender_id!==currentUser?.id){
+        chatTabUnread[n.channel]=(chatTabUnread[n.channel]||0)+1;
+        if(!chatTabs().some(t=>t.channel===n.channel))loadChatRooms();else renderChatTabs();
+        updateChatBadge();chatNotifyIncoming(n);
+      }
+      return;
+    }
+    if(chatMsgs.some(m=>m.id===n.id))return;
     chatMsgs.push(n);renderChat();
     if(chatActive()&&!document.hidden)markChatRead();else updateChatBadge();
     chatNotifyIncoming(n);
@@ -5958,6 +6019,7 @@ function chatStartPoll(){
 }
 async function chatPollOnce(){
   if(!currentUser||!hasNeobaAccess()||currentTemplate()!=='resale')return;
+  if(++_chatRoomsTick%5===0)await loadChatRooms();
   await chatPollReactions();
   const last=chatMsgs.reduce((a,m)=>m.created_at>a?m.created_at:a,'');
   let q=sb.from('chat_messages').select('*').eq('channel',chCh()).order('created_at',{ascending:true}).limit(100);
@@ -6060,7 +6122,7 @@ async function enterWorkspace(id,tabWheel){
   allOrders=wsFilterOrders(allOrdersRaw);
   allPhotos=[];allFiles=[];
   await Promise.all([loadPhotos(),loadFiles(),loadNeoba()]);
-  chatMsgs=[];if(currentTemplate()==='resale')await loadChat();
+  chatMsgs=[];chatCh=null;chatRooms=[];chatRoomsFor='';chatTabUnread={};if(currentTemplate()==='resale')await loadChat();
   fillVendorSelects();applyNav();
   if(currentTemplate()==='resale')nbAssignPos();
   renderDashboard();renderOrders();populateMonthFilter();

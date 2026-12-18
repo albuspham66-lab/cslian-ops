@@ -17,7 +17,7 @@ const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "applic
 
 if (PUB && PRIV) webpush.setVapidDetails(SUBJ, PUB, PRIV);
 
-function vendorLabel(ch: string) { return ch === "neoba" ? "NeoBa" : ch.startsWith("rs:") ? ch.slice(3) : ch; }
+function vendorLabel(ch: string) { const b = String(ch).split("~")[0]; return b === "neoba" ? "NeoBa" : b.startsWith("rs:") ? b.slice(3) : b; }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("x-webhook-secret") !== SECRET) return json({ error: "Unauthorized" }, 401);
   const m = p?.record;
   if (!m || p?.type !== "INSERT" || !m.channel) return json({ ok: true, skipped: true });
-  if (m.channel !== "neoba" && !String(m.channel).startsWith("rs:")) return json({ ok: true, skipped: "channel" });
+  if (!/^(neoba|rs:)/.test(String(m.channel))) return json({ ok: true, skipped: "channel" });
 
   const r = await fetch(`${URL_}/rest/v1/rpc/push_targets`, { method: "POST", headers: H, body: JSON.stringify({ p_channel: m.channel, p_sender: m.sender_id ? String(m.sender_id) : "" }) });
   if (!r.ok) return json({ error: "push_targets: " + (await r.text()) }, 500);
