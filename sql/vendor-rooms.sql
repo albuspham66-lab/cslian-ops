@@ -59,5 +59,11 @@ end $$;
 revoke all on function public.push_targets(text, text) from public, anon, authenticated;
 grant execute on function public.push_targets(text, text) to service_role;
 
--- 5) Phòng chính hiện có → ghi vào danh sách (Portal hiện tab "Chung")
--- (không bắt buộc: Portal luôn tự hiện tab phòng chính)
+-- 5) Phòng vendor đã có từ trước → ghi tên vào danh sách (Portal hiện đúng tên tab thay vì "Chung")
+insert into public.vendor_chat_rooms (channel, vendor_code, title, created_at)
+select r.vendor_channel, public.chat_vendor_code(r.vendor_channel),
+       coalesce(nullif(btrim(regexp_replace(r.name, '^[^[:alnum:]]+', '')), ''), public.chat_vendor_code(r.vendor_channel)),
+       coalesce(r.created_at, now())
+from public.chat_rooms r
+where r.vendor_channel is not null
+on conflict (channel) do update set title = excluded.title;

@@ -5543,7 +5543,8 @@ function chatSetRead(id){try{localStorage.setItem(chatReadKey(),String(id));}cat
 function chatTabs(){
   const base=chBase(),rows=chatRooms.filter(r=>r.channel!==base);
   const main=chatRooms.find(r=>r.channel===base);
-  return[{channel:base,title:main?.title||'Chung'},...rows.map(r=>({channel:r.channel,title:r.title}))];
+  const short=t=>String(t||'').replace(/^.*?·\s*Maison\s*/i,'').trim()||String(t||'');   // 'C&T · Maison CHECK SHIPPING' → 'CHECK SHIPPING'
+  return[{channel:base,title:main?short(main.title):'Chung'},...rows.map(r=>({channel:r.channel,title:short(r.title)}))];
 }
 function renderChatTabs(){
   const el=document.getElementById('chat-tabs');if(!el)return;
