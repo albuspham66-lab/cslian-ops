@@ -1402,6 +1402,7 @@ html #login-screen.lg::before{display:none !important}
       <div class="nb-tabs">
         <button class="btn btn-sm" id="nbt-debt" onclick="nbTab('debt')">💵 Công nợ</button>
         <button class="btn btn-ghost btn-sm" id="nbt-st" onclick="nbTab('st')">📑 Sao kê tháng</button>
+        <button class="btn btn-ghost btn-sm admin-only" id="nbt-gap" onclick="nbTab('gap')">📐 Đối soát Gap</button>
         <button class="btn btn-ghost btn-sm admin-only" id="nbt-set" onclick="nbTab('set')">⚙️ Cài đặt VAT</button>
       </div>
       <div id="nb-debt">
@@ -1418,6 +1419,20 @@ html #login-screen.lg::before{display:none !important}
         </div>
         <div class="card"><div class="tw"><table><thead><tr><th>Tháng</th><th>Trạng thái</th><th class="num">Đầu kỳ</th><th class="num">Cuối kỳ (còn nợ)</th><th>Gửi lúc</th><th><span class="nbn">NeoBa</span> phản hồi</th></tr></thead>
         <tbody id="nb-st-list"></tbody></table></div></div>
+      </div>
+      <div id="nb-gap" style="display:none;">
+        <div class="page-sub" style="margin:0 0 10px;">Gap = Total − Sales Tax − Charge Fee − Referral − Cost (hàng + cước + VAT nếu không khấu trừ). Chỉ hiện với Maison.</div>
+        <div class="filters">
+          <select id="gap-month" onchange="renderNbGap()"></select>
+          <select id="gap-flt" onchange="renderNbGap()"><option value="">All orders</option><option value="ready">Đủ điều kiện chốt</option><option value="notready">Chưa đủ điều kiện</option><option value="locked">Đã chốt kỳ</option></select>
+          <span id="gap-count" style="font-size:12px;color:var(--text3);"></span>
+          <span style="margin-left:auto;display:flex;gap:8px;"><button class="btn btn-ghost btn-sm" onclick="nbGapExport()">⬇ Export Excel</button><button class="btn btn-gold btn-sm" onclick="nbGapClose()">🔒 Chốt kỳ</button></span>
+        </div>
+        <div class="kpi-grid" id="gap-kpis"></div>
+        <div class="card"><div class="tw"><table><thead><tr><th style="width:28px;"></th><th>Invoice</th><th>Ngày</th><th>Khách</th><th class="num">Total</th><th class="num">Sales Tax</th><th class="num">Charge Fee</th><th class="num">Referral</th><th class="num">Shipping</th><th class="num">Cost hàng</th><th class="num">Gap</th><th>Trạng thái</th></tr></thead>
+        <tbody id="gap-body"></tbody></table></div></div>
+        <div class="section-title" style="margin:18px 0 8px;">Các kỳ đã chốt</div>
+        <div class="card"><div class="tw"><table><thead><tr><th>Kỳ</th><th class="num">Số đơn</th><th class="num">Total</th><th class="num">Cost</th><th class="num">Gap</th><th>Ngày chốt</th><th></th></tr></thead><tbody id="gap-batches"></tbody></table></div></div>
       </div>
       <div id="nb-set" style="display:none;">
         <div class="nb-box" style="max-width:560px;">
@@ -2652,6 +2667,7 @@ function _renderOrderView(o){
     dl('Commission',fmtUSD(o.commission),'','var(--blue)')+
     dl('Tổng Commission',fmtUSD(totalCommOf(o)),'','var(--gold)')+
     dl('Charge Fee',fmtUSD(o.selling_expenses),'','var(--red)')+
+    (isResale(o)?dl('Sales Tax (trừ khỏi Gap)',fmtUSD(o.sales_tax),'','var(--red)'):'')+
     dl('Deposit',fmtUSD(deposit),'','var(--green)')+
     (parseFloat(o.headspa_amount)>0?dl('Headspa Amount',fmtUSD(o.headspa_amount)+' (Bonus 7%: '+fmtUSD(headspaBonusOf(o))+')','','var(--gold)'):'')+
     (parseFloat(o.referral_amount)>0?dl('Referral Amount',fmtUSD(o.referral_amount)+' (đã trừ vào Price Gap)','','var(--red)'):'');
@@ -3049,7 +3065,8 @@ async function saveStatus(){
 }
 
 // ══ COST PRICE ══
-let _costTotalAmount=0;
+let _costTotalAmount=0,_costSalesTax=0;
+const HAS_TAX_COL=()=>allOrders.length>0&&('sales_tax' in allOrders[0]);   // false nếu chưa chạy resale-gap-report.sql
 
 function onVendorChange(){
   const v=document.getElementById('cost-vendor').value;
@@ -3076,7 +3093,7 @@ function recalcCostGap(){
   const shipping=vendor==='TSPA'?(parseFloat(document.getElementById('cost-shipping').value)||0):0;
   const referral=parseFloat(document.getElementById('cost-referral').value)||0;
   const chargeFee=parseFloat(document.getElementById('cost-selling').value)||0;
-  const gap=_costTotalAmount-shipping-referral-chargeFee-cost;
+  const gap=_costTotalAmount-shipping-referral-chargeFee-_costSalesTax-cost;
   document.getElementById('cost-gap').value=gap.toFixed(2);
   const sel=document.getElementById('cost-comm-pct').value;
   if(sel!=='__manual__')recalcCommission();else recalcTotalComm();
@@ -3146,7 +3163,7 @@ function recalcTotalComm(){
 
 function openCostModal(id){
   const o=allOrders.find(x=>x.id==id);
-  _costTotalAmount=parseFloat(o?.total_amount)||0;
+  _costTotalAmount=parseFloat(o?.total_amount)||0;_costSalesTax=orderTax(o);
   document.getElementById('cost-order-id').value=id;
   document.getElementById('cost-name').textContent=`${o?.invoice_no} — ${o?.business_name}`;
 
@@ -3165,7 +3182,7 @@ function openCostModal(id){
   const shipping=vendorVal==='TSPA'?(parseFloat(o?.shipping)||0):0;
   const referralInit=parseFloat(o?.referral_amount)||0;
   const chargeFeeInit=parseFloat(o?.selling_expenses)||0;
-  const gap=_costTotalAmount-shipping-referralInit-chargeFeeInit-(parseFloat(o?.cost_price)||0);
+  const gap=_costTotalAmount-shipping-referralInit-chargeFeeInit-_costSalesTax-(parseFloat(o?.cost_price)||0);
   document.getElementById('cost-gap').value=gap.toFixed(2);
   document.getElementById('cost-headspa').value=o?.headspa_amount||'';
 
@@ -3249,6 +3266,8 @@ async function saveCost(){
     payment_method,
     note_manual:true,order_type_manual:true,payment_method_manual:true,
   };
+  { const o0=allOrders.find(x=>x.id==id); // vendor mua đứt: Charge Fee sửa tay thì sync CRM không ghi đè nữa
+    if(o0&&isResale(o0)&&'selling_manual' in o0&&(parseFloat(o0.selling_expenses)||0)!==data.selling_expenses)data.selling_manual=true; }
   const{error}=await sb.from('vendor_orders').update(data).eq('id',id);
   if(error){toast('Lỗi: '+error.message,'var(--red)');return;}
   const o=allOrders.find(x=>x.id==id);
@@ -3428,7 +3447,10 @@ async function syncFromCRM(){
       const existing=allOrders.find(x=>x.invoice_no===inv.invoice_no);
       const hasManualCost=existing&&parseFloat(existing.cost_price)>0;
       const existingShipping=parseFloat(existing?.shipping)||0;
-      const priceGap=hasManualCost?(totalAmount-existingShipping-parseFloat(existing.cost_price)):totalChenh;
+      const salesTax=(existing&&existing.selling_manual)?(parseFloat(existing.sales_tax)||0):(parseFloat(inv.tax_pct)||0);   // CRM lưu thuế bán hàng dạng số tiền $; manager sửa tay thì giữ
+      const isRsV=resaleUp().includes(String(((existing&&existing.vendor_manual)?existing.vendor:vendor)||'').toUpperCase());
+      const feeNow=isRsV&&!(existing&&existing.selling_manual)?(parseFloat(inv.charge_fee)||0):(parseFloat(existing?.selling_expenses)||0);
+      const priceGap=hasManualCost?priceGapOf({...existing,vendor:(existing.vendor_manual?existing.vendor:vendor),total_amount:totalAmount,sales_tax:salesTax,selling_expenses:feeNow}):totalChenh;
       // Vendor: nếu admin đã từng đổi tay (vendor_manual) → giữ nguyên, không
       // để CRM ghi đè lại theo invoice_items.vendor nữa.
       const finalVendor=(existing&&existing.vendor_manual)?existing.vendor:vendor;
@@ -3462,6 +3484,7 @@ async function syncFromCRM(){
         status:mappedStatus,
         crm_order_id:String(inv.id),
         price_gap:priceGap,
+        ...(HAS_TAX_COL()?{sales_tax:(existing&&existing.selling_manual)?(parseFloat(existing.sales_tax)||0):salesTax}:{}),
         // cost_price/commission/selling_expenses/commission_received/shipping/
         // vendor_manual/note_manual/order_type_manual/payment_method_manual:
         // KHÔNG ghi ở đây — field admin tự quản lý (giữ nguyên qua mỗi lần sync).
@@ -3469,6 +3492,14 @@ async function syncFromCRM(){
     });
     const{error}=await sb.from('vendor_orders').upsert(rows,{onConflict:'invoice_no'});
     if(error)throw new Error('Upsert: '+error.message);
+    // Vendor mua đứt: Charge Fee (phí thẻ) lấy từ invoice CRM, trừ đơn đã sửa tay (selling_manual)
+    if(HAS_TAX_COL()){
+      const feeRows=invs.map(inv=>{const ex=allOrders.find(x=>x.invoice_no===inv.invoice_no);
+        const r=rows.find(x=>x.invoice_no===inv.invoice_no);
+        if(!r||!resaleUp().includes(String(r.vendor||'').toUpperCase())||(ex&&ex.selling_manual))return null;
+        return{invoice_no:inv.invoice_no,selling_expenses:parseFloat(inv.charge_fee)||0};}).filter(Boolean);
+      if(feeRows.length){const{error:fe}=await sb.from('vendor_orders').upsert(feeRows,{onConflict:'invoice_no'});if(fe)console.warn('charge fee sync:',fe.message);}
+    }
 
     // Dọn dẹp đơn "mồ côi": đơn từng sync về nhưng CRM không còn approved nữa
     // (huỷ duyệt / xoá / thay đổi) — nếu không xoá thì tổng đơn + doanh số ở
@@ -3890,7 +3921,7 @@ function soTienBangChu(number){
   result=result.charAt(0).toUpperCase()+result.slice(1);
   return result+' đồng'+(number%1000===0?' chẵn':'');
 }
-// Price Gap = Total − Shipping(chỉ TSPA) − Referral − Charge Fee − Cost Price
+// Price Gap = Total − Shipping(chỉ TSPA) − Referral − Charge Fee − Sales Tax(chỉ mua đứt) − Cost Price
 // Tính SỐNG từ các field gốc mỗi lần gọi, KHÔNG đọc cột price_gap đã lưu sẵn
 // trong DB — để công thức mới áp dụng ngay cho mọi đơn cũ, không cần ai phải
 // mở lại từng đơn bấm Lưu để "làm mới" số liệu mỗi khi công thức có field mới.
@@ -3900,8 +3931,10 @@ function priceGapOf(o){
   const referral=parseFloat(o?.referral_amount)||0;
   const chargeFee=parseFloat(o?.selling_expenses)||0;
   const cost=parseFloat(o?.cost_price)||0;
-  return total-shipping-referral-chargeFee-cost;
+  return total-shipping-referral-chargeFee-orderTax(o)-cost;
 }
+// Thuế bán hàng thu từ khách (TX…): chỉ vendor mua đứt (C&T/NeoBa) trừ khỏi Gap; Bolsa/TSPA giữ công thức cũ
+function orderTax(o){return(typeof isResale==='function'&&isResale(o))?(parseFloat(o?.sales_tax)||0):0;}
 // Tổng Commission = Commission ($) + (%Gap × Price Gap) + Headspa Bonus. gap_pct mặc định 100% nếu chưa từng set.
 const HEADSPA_BONUS_RATE=0.07; // cố định 7%, cộng thêm vào Total Commission
 function headspaBonusOf(o){return(parseFloat(o?.headspa_amount)||0)*HEADSPA_BONUS_RATE;}
@@ -5026,7 +5059,7 @@ function neobaTotals(lines,frEst,frAct,vat){
 
 // ── Tabs ──
 function nbTab(t){
-  ['debt','st','set'].forEach(k=>{
+  ['debt','st','gap','set'].forEach(k=>{
     document.getElementById('nb-'+k).style.display=k===t?'block':'none';
     document.getElementById('nbt-'+k).className=k===t?'btn btn-sm':'btn btn-ghost btn-sm';
   });
@@ -5037,6 +5070,118 @@ function nbTab(t){
   }
   if(t==='debt')renderNbDebt();
   if(t==='st')renderNbStatements();
+  if(t==='gap')nbGapInit();
+}
+
+// ══ Đối soát Gap (vendor mua đứt) ══
+let _gapBatches=[],_gapSel=new Set(),_gapRows=[];
+function nbGapRows(){
+  const v=nbVendor();
+  return allOrders.filter(o=>isResale(o)&&String(o.vendor||'').toUpperCase()===v&&o.status!=='cancelled').map(o=>{
+    const total=num(o.total_amount),tax=orderTax(o),fee=num(o.selling_expenses),ref=num(o.referral_amount),cost=num(o.cost_price);
+    const gap=priceGapOf(o);
+    const hasLines=(o.neoba_lines||[]).length>0,ship=hasLines?neobaTotals(o.neoba_lines,o.neoba_freight_est,o.neoba_freight_actual,0).fr:0,goods=cost-ship;
+    const paid=num(o.balance_due)<=0.005,frAct=o.neoba_freight_actual!=null,hasCost=cost>0;
+    const why=[];if(!paid)why.push('Khách chưa trả đủ');if(!hasCost)why.push('Chưa có PO/cost');else if(!frAct)why.push('Cước ước tính');
+    return{o,id:o.id,invoice_no:o.invoice_no,date:o.order_date,month:o.billing_month||String(o.order_date||'').slice(0,7),customer:o.business_name||o.customer_name||'',
+      total,tax,fee,ref,cost,ship,goods,hasLines,gap,net:total-tax-fee,paid,frAct,hasCost,ready:!why.length,why};
+  }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+}
+function nbGapLocked(){const m=new Map();_gapBatches.filter(b=>String(b.vendor).toUpperCase()===nbVendor()).forEach(b=>(b.items||[]).forEach(i=>m.set(String(i.id),b.label)));return m;}
+async function nbGapInit(){
+  try{
+    const{data,error}=await sb.from('resale_gap_batches').select('*').order('created_at',{ascending:false});
+    if(error)throw error;_gapBatches=data||[];
+  }catch(e){_gapBatches=[];toast('Chưa đọc được kỳ đã chốt: '+(e.message||e)+' (đã chạy resale-gap-report.sql chưa?)','var(--amber)');}
+  _gapSel=new Set();renderNbGap();
+}
+function renderNbGap(){
+  const all=nbGapRows(),locked=nbGapLocked();_gapRows=all;
+  const msel=document.getElementById('gap-month');const months=[...new Set(all.map(r=>r.month).filter(Boolean))].sort().reverse();
+  const cur=msel.value;msel.innerHTML='<option value="">All months</option>'+months.map(m=>`<option${m===cur?' selected':''}>${m}</option>`).join('');
+  const f=document.getElementById('gap-flt').value,mo=msel.value;
+  const list=all.filter(r=>(!mo||r.month===mo)&&(!f||(f==='locked'?locked.has(String(r.id)):f==='ready'?r.ready&&!locked.has(String(r.id)):!r.ready&&!locked.has(String(r.id)))));
+  const sum=k=>list.reduce((s,r)=>s+r[k],0),fm=fmtUSD;
+  const kp=(l,v,c)=>`<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val"${c?` style="color:${c}"`:''}>${v}</div></div>`;
+  document.getElementById('gap-kpis').innerHTML=kp('Total (khách trả)',fm(sum('total')))+kp('Sales Tax',fm(sum('tax')),'var(--red)')+kp('Charge Fee',fm(sum('fee')),'var(--red)')+kp('Shipping',fm(sum('ship')),'var(--red)')+kp('Cost hàng',fm(sum('goods')),'var(--red)')+kp('Gap',fm(sum('gap')),'var(--gold)');
+  document.getElementById('gap-count').textContent=`${list.length} đơn · ${list.filter(r=>r.ready&&!locked.has(String(r.id))).length} đủ điều kiện chốt`;
+  document.getElementById('gap-body').innerHTML=list.map(r=>{const lk=locked.get(String(r.id));
+    const st=lk?`<span style="color:var(--text3)">🔒 ${escH(lk)}</span>`:r.ready?'<span style="color:var(--green)">● Đủ điều kiện</span>':`<span style="color:var(--amber)" title="${escH(r.why.join(' · '))}">● ${escH(r.why.join(' · '))}</span>`;
+    return`<tr><td>${r.ready&&!lk?`<input type="checkbox" ${_gapSel.has(String(r.id))?'checked':''} onchange="nbGapTick('${r.id}',this.checked)">`:''}</td>
+      <td class="bold">${escH(r.invoice_no)}</td><td>${nbDate(r.date)}</td><td>${escH(r.customer)}</td><td class="num">${fm(r.total)}</td>
+      <td class="num">${nbGapInp(r,'tax',r.tax,lk)}</td><td class="num">${nbGapInp(r,'fee',r.fee,lk)}</td><td class="num">${nbGapInp(r,'ref',r.ref,lk)}</td>
+      <td class="num">${r.hasLines?nbGapInp(r,'ship',r.ship,lk):'<span title="Tạo PO (dòng hàng) trước" style="color:var(--text3)">—</span>'}</td><td class="num">${fm(r.goods)}</td>
+      <td class="num" style="color:var(--gold);font-weight:700;">${fm(r.gap)}</td><td>${st}</td></tr>`;}).join('')
+    ||'<tr><td colspan="12" class="empty-state">Chưa có đơn</td></tr>';
+  document.getElementById('gap-batches').innerHTML=_gapBatches.filter(b=>String(b.vendor).toUpperCase()===nbVendor()).map(b=>{const t=b.totals||{};
+    return`<tr><td class="bold">${escH(b.label)}</td><td class="num">${(b.items||[]).length}</td><td class="num">${fm(t.total)}</td><td class="num">${fm(t.cost)}</td><td class="num" style="color:var(--gold);">${fm(t.gap)}</td><td>${nbDate(String(b.created_at).slice(0,10))}</td><td><button class="btn btn-ghost btn-sm" onclick="nbGapExport(${b.id})">⬇ Excel</button></td></tr>`;}).join('')||'<tr><td colspan="7" class="empty-state">Chưa chốt kỳ nào</td></tr>';
+}
+function nbGapInp(r,f,v,lk){
+  if(lk||!isAdm())return fmtUSD(v);
+  return`<input type="number" step="0.01" min="0" value="${Math.round(num(v)*100)/100}" style="width:84px;text-align:right;padding:4px 6px;" onfocus="this.select()" onchange="nbGapEdit('${r.id}','${f}',this.value)">`;
+}
+// Manager nhập tay Sales Tax / Charge Fee / Referral / Shipping → Gap tự tính lại
+async function nbGapEdit(id,f,val){
+  const o=allOrders.find(x=>String(x.id)===String(id));if(!o||!isAdm())return;
+  const v=Math.max(0,Math.round(num(val)*100)/100);let patch={};
+  try{
+    if(f==='tax'||f==='fee'){
+      if(!('selling_manual' in o)){toast('Chưa chạy resale-gap-report.sql trong Supabase Maison','var(--amber)');return;}
+      patch=f==='tax'?{sales_tax:v,selling_manual:true}:{selling_expenses:v,selling_manual:true};   // sửa tay → sync CRM không ghi đè
+    }else if(f==='ref')patch={referral_amount:v};
+    else if(f==='ship'){
+      const lines=o.neoba_lines||[];if(!lines.length){toast('Đơn chưa có dòng hàng PO — tạo PO trước','var(--amber)');return;}
+      const vat=num(o.neoba_vat_rate),ded=o.neoba_vat_deductible!==false;
+      const t=neobaTotals(lines,o.neoba_freight_est,v,vat);   // cước thực tế = giá trị vừa nhập
+      patch={neoba_freight_actual:v,neoba_payable:Math.round(t.incl*100)/100,cost_price:Math.round((ded?t.excl:t.incl)*100)/100};
+    }
+    patch.price_gap=priceGapOf({...o,...patch});
+    const{error}=await sb.from('vendor_orders').update(patch).eq('id',o.id);
+    if(error)throw error;
+    Object.assign(o,patch);const raw=allOrdersRaw.find(x=>x.id===o.id);if(raw)Object.assign(raw,patch);
+    renderNbGap();toast('✅ Đã lưu · Gap = '+fmtUSD(priceGapOf(o)),'var(--green)');
+  }catch(e){console.error(e);toast('Lỗi lưu: '+(e.message||e),'var(--red)');renderNbGap();}
+}
+function nbGapTick(id,on){on?_gapSel.add(String(id)):_gapSel.delete(String(id));}
+async function nbGapClose(){
+  const locked=nbGapLocked(),mo=document.getElementById('gap-month').value;
+  let rows=_gapRows.filter(r=>r.ready&&!locked.has(String(r.id)));
+  if(_gapSel.size)rows=rows.filter(r=>_gapSel.has(String(r.id)));else if(mo)rows=rows.filter(r=>r.month===mo);
+  if(!rows.length){toast('Không có đơn đủ điều kiện (khách trả đủ + PO có cước thực tế). Tick đơn hoặc chọn tháng.','var(--amber)');return;}
+  const label=prompt(`Chốt ${rows.length} đơn. Tên kỳ (VD ${nbName()} ${mo||'2026-12'}):`,`${nbName()} ${mo||new Date().toISOString().slice(0,7)}`);
+  if(!label)return;
+  const sum=k=>Math.round(rows.reduce((s,r)=>s+r[k],0)*100)/100;
+  try{
+    const items=rows.map(r=>({id:r.id,invoice_no:r.invoice_no,date:r.date,customer:r.customer,total:r.total,tax:r.tax,fee:r.fee,ref:r.ref,ship:r.ship,goods:r.goods,cost:r.cost,gap:r.gap}));
+    const{error}=await sb.from('resale_gap_batches').insert({vendor:nbVendor(),label:label.trim(),period:mo||null,items,totals:{total:sum('total'),tax:sum('tax'),fee:sum('fee'),ref:sum('ref'),ship:sum('ship'),goods:sum('goods'),cost:sum('cost'),gap:sum('gap')}});
+    if(error)throw error;
+    toast(`✅ Đã chốt kỳ "${label}" (${rows.length} đơn)`,'var(--green)');await nbGapInit();
+  }catch(e){console.error(e);toast('Lỗi chốt kỳ: '+(e.message||e),'var(--red)');}
+}
+async function nbGapExport(batchId){
+  try{
+    let rows,title;
+    if(batchId){const b=_gapBatches.find(x=>x.id===batchId);if(!b)return;rows=(b.items||[]);title=b.label;}
+    else{const mo=document.getElementById('gap-month').value,f=document.getElementById('gap-flt').value,locked=nbGapLocked();
+      rows=_gapRows.filter(r=>(!mo||r.month===mo)&&(!f||(f==='locked'?locked.has(String(r.id)):f==='ready'?r.ready&&!locked.has(String(r.id)):!r.ready&&!locked.has(String(r.id)))));title=`${nbName()} ${mo||'all'}`;}
+    if(!rows.length){toast('Không có dòng để xuất','var(--amber)');return;}
+    const wb=new ExcelJS.Workbook();wb.creator='Maison De KCT Vendor Portal';
+    const ws=wb.addWorksheet('Gap report');
+    ws.addRow([`${nbName()} — GAP RECONCILIATION — ${title}`]).font={bold:true,size:14};
+    ws.addRow(['Net = Total − Sales Tax − Charge Fee · Gap = Net − Referral − Shipping − Goods cost']).font={italic:true,color:{argb:'FF666666'}};
+    ws.addRow([]);
+    const hd=ws.addRow(['Invoice','Date','Customer','Total (paid by customer)','Sales Tax','Charge Fee (card)','Net revenue','Referral','Shipping','Goods cost','Gap']);
+    hd.font={bold:true,color:{argb:'FFFFFFFF'}};hd.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2A44'}};c.alignment={horizontal:'center',wrapText:true};});
+    const first=ws.rowCount+1;
+    rows.forEach(r=>{const n=ws.rowCount+1;const sh=r.ship!=null?r.ship:0,gd=r.goods!=null?r.goods:r.cost;ws.addRow([r.invoice_no,r.date,r.customer,r.total,r.tax,r.fee,{formula:`D${n}-E${n}-F${n}`,result:r.total-r.tax-r.fee},r.ref,sh,gd,{formula:`G${n}-H${n}-I${n}-J${n}`,result:r.gap}]);});
+    const last=ws.rowCount,tr=ws.addRow(['TOTAL','','']);
+    ['D','E','F','G','H','I','J','K'].forEach(c=>{tr.getCell(c).value={formula:`SUM(${c}${first}:${c}${last})`};});tr.font={bold:true};tr.eachCell(c=>{c.border={top:{style:'thin'}};});
+    [14,12,28,18,12,14,16,12,12,14,14].forEach((w,i)=>ws.getColumn(i+1).width=w);
+    for(let r=first;r<=ws.rowCount;r++)['D','E','F','G','H','I','J','K'].forEach(c=>ws.getCell(c+r).numFmt='#,##0.00');
+    ws.views=[{state:'frozen',ySplit:4}];
+    const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=('Gap_'+title).replace(/[^\w-]+/g,'_')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  }catch(e){console.error(e);toast('Lỗi xuất: '+(e.message||e),'var(--red)');}
 }
 async function renderNeoba(){await loadNeobaDocs();renderNbCatalog();renderNbDebt();renderNbStatements();}
 
