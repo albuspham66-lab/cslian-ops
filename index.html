@@ -9656,10 +9656,10 @@ function defData(tpl){
 /* ---------- state ---------- */
 const st={d:null,id:null,sel:0,scale:.5,saved:[],undo:[],busy:false};
 const $=id=>document.getElementById(id);
-const sbx=()=>window.sb;
-const uid=()=>window.curUser&&window.curUser.id;
-const isMgr=()=>window.curProfile&&(window.curProfile.role==='manager'||window.curProfile.role==='ceo');
-const tt=(m,ty)=>window.toast?window.toast(m,ty||'success'):console.log(m);
+const sbx=()=>sb;
+const uid=()=>(typeof curUser!=='undefined'&&curUser)?curUser.id:null;
+const isMgr=()=>typeof curProfile!=='undefined'&&curProfile&&(curProfile.role==='manager'||curProfile.role==='ceo');
+const tt=(m,ty)=>typeof toast==='function'?toast(m,ty||'success'):console.log(m);
 const clone=o=>JSON.parse(JSON.stringify(o));
 function snap(){st.undo.push(JSON.stringify(st.d));if(st.undo.length>40)st.undo.shift();}
 function setPath(p,v){const k=p.split('.');let o=st.d;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;}
