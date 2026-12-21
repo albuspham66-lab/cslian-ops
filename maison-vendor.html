@@ -6545,6 +6545,8 @@ function openNbProduct(sku){
   document.getElementById('nbp-chat').onclick=()=>{closeModal('m-nbp');chatPrefill('@'+p.sku+' ');};
   document.getElementById('nbp-chat').style.display=hasNeobaAccess()?'':'none';
   const be=document.getElementById('nbp-edit');be.style.display=isAdm()?'':'none';be.onclick=()=>openNbpEdit(p.sku);
+  let bc=document.getElementById('nbp-colors');if(!bc){bc=document.createElement('button');bc.id='nbp-colors';bc.className='btn btn-ghost btn-sm';bc.textContent='🎨 Colors & stock';be.insertAdjacentElement('afterend',bc);}
+  bc.style.display=isAdm()?'':'none';bc.onclick=()=>{closeModal('m-nbp');fvOpen(p.sku);};
   openModal('m-nbp');
 }
 function renderNbProduct(){
@@ -6815,6 +6817,10 @@ function nbAdminBar(){
   el.innerHTML=isAdm()
     ?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template</button>
       <button class="btn btn-ghost btn-sm" onclick="document.getElementById('nb-import-file').click()">⬆ Import Excel</button>
+      <button class="btn btn-ghost btn-sm" onclick="fvTemplate()" title="Excel tồn kho theo màu để gửi vendor">📋 Inventory template</button>
+      <button class="btn btn-ghost btn-sm" onclick="fvPickExcel()">📥 Import inventory</button>
+      <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()">🖼️ Color photos</button>
+      <button class="btn btn-ghost btn-sm" onclick="fvResyncAll()" title="Re-push colors/stock to CRM">🔄 Sync CRM</button>
       <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`
     :(hasNeobaAccess()?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template</button>
       <button class="btn btn-gold btn-sm" onclick="document.getElementById('nb-submit-file').click()">⬆ Submit price list (Excel)</button>`:'');
@@ -7841,9 +7847,21 @@ async function fvLoad(){
   fvAll=data||[];fvLoaded=true;return true;
 }
 async function fvEnsure(){
-  if(!fpAll.length&&typeof fpLoad==='function')await fpLoad();
+  try{if(!fpAll.length&&typeof fpLoad==='function')await fpLoad();}catch(e){}
   if(!fvLoaded)return await fvLoad();
   return true;
+}
+// Nguồn sản phẩm: bảng products (Sản phẩm của Maison) + neoba_products (catalog vendor workspace như C&T). Gộp theo SKU.
+function fvInVendorWs(){const v=document.getElementById('view-fprod');return !(v&&v.classList.contains('active'))&&typeof nbVendor==='function'&&typeof neobaProducts!=='undefined'&&neobaProducts.length>0;}
+function fvProds(){
+  const m=new Map();
+  (typeof fpAll!=='undefined'?fpAll:[]).forEach(p=>m.set(String(p.sku).toUpperCase(),p));
+  if(typeof neobaProducts!=='undefined')neobaProducts.forEach(p=>{const k=String(p.sku).toUpperCase();if(!m.has(k))m.set(k,{id:'nb:'+p.sku,sku:p.sku,name:p.name,vendor:String(p.vendor||'').toUpperCase(),variant:p.base_colors||'',is_active:p.status!=='Discontinued',image_url:(typeof nbImgs==='function'?nbImgs(p)[0]:p.image_url)||null});});
+  return [...m.values()];
+}
+function fvVendor(){
+  if(fvInVendorWs())return String(nbVendor()||'').toUpperCase();
+  const e=document.getElementById('fp-v');return e?e.value:'';
 }
 function fvOf(sku){return fvAll.filter(v=>v.sku===sku).sort((a,b)=>(a.sort_order-b.sort_order)||a.color.localeCompare(b.color));}
 // tách màu từ ô variant text: "Màu: A, B (hết), C (x, y)"
@@ -7878,8 +7896,8 @@ async function fvUpsert(rows){ // rows đầy đủ cột → upsert Maison (c�
 }
 async function fvResyncAll(){
   if(!await fvEnsure())return;
-  const v=document.getElementById('fp-v').value;
-  const skus=new Set(fpAll.filter(p=>!v||p.vendor===v).map(p=>p.sku));
+  const v=fvVendor();
+  const skus=new Set(fvProds().filter(p=>!v||String(p.vendor).toUpperCase()===v.toUpperCase()).map(p=>p.sku));
   const rows=fvAll.filter(x=>skus.has(x.sku));
   if(!rows.length){toast('Chưa có màu nào để đồng bộ','var(--amber)');return;}
   if(!confirm(`Đẩy lại ${rows.length} dòng màu${v?' của '+v:''} sang CRM?`))return;
@@ -7904,9 +7922,9 @@ async function fvUploadImg(f,sku,color){
 // ── template Excel ──
 async function fvTemplate(){
   if(!await fvEnsure())return;
-  const vend=document.getElementById('fp-v').value;
+  const vend=fvVendor();
   if(!vend){toast('Chọn vendor ở bộ lọc trước khi tải template','var(--amber)');return;}
-  const prods=fpAll.filter(p=>p.vendor===vend&&p.is_active!==false).sort((a,b)=>String(a.sku).localeCompare(b.sku));
+  const prods=fvProds().filter(p=>String(p.vendor).toUpperCase()===vend.toUpperCase()&&p.is_active!==false).sort((a,b)=>String(a.sku).localeCompare(b.sku));
   if(!prods.length){toast('Vendor này chưa có sản phẩm','var(--amber)');return;}
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Inventory',{views:[{state:'frozen',ySplit:4}]});
   const F='Arial',thin={style:'thin',color:{argb:'FFCCCCCC'}},bd={top:thin,left:thin,bottom:thin,right:thin};
@@ -7962,7 +7980,7 @@ async function fvImportFile(inp){
     if(!hr){toast('Không tìm thấy dòng tiêu đề (SKU / Color / Qty). Dùng đúng template.','var(--red)');return;}
     let fdate='';
     for(let r=1;r<hr&&!fdate;r++){const lab=fvStr(fvCv(ws.getRow(r).getCell(1))).toLowerCase();if(lab.includes('date')){const v=fvCv(ws.getRow(r).getCell(2));if(v instanceof Date)fdate=v.toISOString().slice(0,10);else if(/^\d{4}-\d{2}-\d{2}/.test(fvStr(v)))fdate=fvStr(v).slice(0,10);}}
-    const prodBy=new Map(fpAll.map(p=>[String(p.sku).toUpperCase(),p]));
+    const prodBy=new Map(fvProds().map(p=>[String(p.sku).toUpperCase(),p]));
     const exist=new Map(fvAll.map(v=>[fvKey(v.sku,v.color),v]));
     const items=[],seen=new Set(),inFile=new Set();let blank=0;
     for(let r=hr+1;r<=ws.rowCount;r++){
@@ -8035,7 +8053,7 @@ async function fviApply(){
 // ── sửa màu từng sản phẩm ──
 async function fvOpen(sku){
   if(!await fvEnsure())return;
-  const p=fpAll.find(x=>x.sku===sku);if(!p)return;
+  const p=fvProds().find(x=>String(x.sku).toUpperCase()===String(sku).toUpperCase());if(!p)return;
   fvEd={sku,deleted:[],rows:fvOf(sku).map(v=>({orig:v.color,color:v.color,qty:v.qty,image_url:v.image_url,note:v.note||'',sort_order:v.sort_order,file:null,prev:null}))};
   document.getElementById('fv-title').textContent=`Màu & tồn kho — ${sku} · ${p.name}`;
   document.getElementById('fv-ed-parse').style.display=fvParseText(p.variant).length?'':'none';
@@ -8053,7 +8071,7 @@ function fvEdRender(){
 function fvEdAdd(){fvEd.rows.push({orig:null,color:'',qty:null,image_url:null,note:'',sort_order:null,file:null,prev:null});fvEdRender();}
 function fvEdDel(i){const r=fvEd.rows[i];if(r.orig)fvEd.deleted.push(r.orig);fvEd.rows.splice(i,1);fvEdRender();}
 function fvEdFromText(){
-  const p=fpAll.find(x=>x.sku===fvEd.sku);const have=new Set(fvEd.rows.map(r=>fvNorm(r.color)));
+  const p=fvProds().find(x=>x.sku===fvEd.sku);const have=new Set(fvEd.rows.map(r=>fvNorm(r.color)));
   fvParseText(p.variant).forEach(c=>{if(!have.has(fvNorm(c.color)))fvEd.rows.push({orig:null,color:c.color,qty:c.qty,image_url:null,note:'',sort_order:null,file:null,prev:null});});fvEdRender();
 }
 let fvEdIdx=-1;
@@ -8085,7 +8103,7 @@ async function fvPickImgs(){if(await fvEnsure())document.getElementById('fv-imgs
 function fvgClose(){if(fvImgs)fvImgs.items.forEach(i=>i.url&&URL.revokeObjectURL(i.url));fvImgs=null;closeModal('m-fvimg');}
 function fvImgPick(inp){
   const files=[...inp.files];inp.value='';if(!files.length)return;
-  const prodBy=new Map(fpAll.map(p=>[String(p.sku).toUpperCase(),p]));
+  const prodBy=new Map(fvProds().map(p=>[String(p.sku).toUpperCase(),p]));
   const items=files.map(f=>{
     const base=f.name.replace(/\.[^.]+$/,''),idx=base.indexOf('__');
     const it={f,name:f.name,url:URL.createObjectURL(f),sku:'',color:'',kind:'bad',msg:'Tên file phải dạng SKU__Màu.jpg',checked:false};
