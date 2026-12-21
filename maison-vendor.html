@@ -1346,6 +1346,10 @@ html #login-screen.lg::before{display:none !important}
         <select id="fp-v" onchange="fpFilter()" style="width:140px;"><option value="">Tất cả vendor</option></select>
         <select id="fp-s" onchange="fpFilter()" style="width:120px;"><option value="">Tất cả</option><option value="a">Active</option><option value="i">Inactive</option></select>
         <button class="btn btn-gold btn-sm" onclick="fpOpen()">+ Thêm sản phẩm</button>
+        <button class="btn btn-ghost btn-sm" onclick="fvTemplate()" title="Tải template Excel tồn kho theo vendor đang lọc">📋 Template tồn kho</button>
+        <button class="btn btn-ghost btn-sm" onclick="fvPickExcel()">📥 Nhập tồn kho (Excel)</button>
+        <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()">🖼️ Ảnh theo màu</button>
+        <button class="btn btn-ghost btn-sm" onclick="fvResyncAll()" title="Đẩy lại toàn bộ màu/tồn kho của vendor đang lọc sang CRM">🔄 Đồng bộ lại CRM</button>
         <span id="fp-count" style="font-size:12px;color:var(--text3);margin-left:auto;"></span>
       </div>
       <div class="card"><div class="tw"><table>
@@ -2166,6 +2170,36 @@ html #login-screen.lg::before{display:none !important}
     </div>
   </div>
 </div>
+<!-- ═══ Màu / tồn kho / ảnh theo màu ═══ -->
+<input type="file" id="fv-xl" accept=".xlsx" style="display:none;" onchange="fvImportFile(this)">
+<input type="file" id="fv-imgs" accept="image/*" multiple style="display:none;" onchange="fvImgPick(this)">
+<input type="file" id="fv-ed-file" accept="image/*" style="display:none;" onchange="fvEdFile(this)">
+<div class="mbg" id="m-fv"><div class="modal" style="max-width:900px;">
+  <div class="modal-title" id="fv-title">Màu & tồn kho</div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Số lượng chỉ manager/leader thấy trên CRM; sale chỉ thấy trạng thái (0 = hết · 1–5 = sắp hết · từ 6 = còn). Để trống số lượng = chưa rõ.</div>
+  <div style="max-height:56vh;overflow:auto;"><table><thead><tr><th style="width:52px;">Ảnh</th><th>Màu</th><th style="width:90px;">Số lượng</th><th>Ghi chú</th><th style="width:80px;">Trạng thái</th><th style="width:40px;"></th></tr></thead><tbody id="fv-ed-body"></tbody></table></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" onclick="fvEdAdd()">+ Thêm màu</button><button class="btn btn-ghost btn-sm" id="fv-ed-parse" onclick="fvEdFromText()">↻ Tách màu từ ô Variant</button></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fv')">Huỷ</button><button class="btn btn-gold" id="fv-ed-save" onclick="fvEdSave()">Lưu & đồng bộ CRM</button></div>
+</div></div>
+<div class="mbg" id="m-fvimp"><div class="modal" style="max-width:1000px;">
+  <div class="modal-title">Kiểm tra trước khi cập nhật tồn kho</div>
+  <div id="fvi-sum" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;"></div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;">
+    <label>Ngày kiểm kho <input type="date" id="fvi-date" style="width:150px;"></label>
+    <label><input type="checkbox" id="fvi-showsame" onchange="fviRender()"> Hiện cả dòng không đổi</label>
+    <label><input type="checkbox" id="fvi-all" checked onchange="fviToggleAll(this.checked)"> Chọn tất cả dòng hợp lệ</label>
+  </div>
+  <div style="max-height:52vh;overflow:auto;"><table><thead><tr><th style="width:30px;"></th><th>SKU</th><th>Sản phẩm</th><th>Màu</th><th class="num">Cũ</th><th class="num">Mới</th><th>Trạng thái mới</th><th>Ghi chú</th></tr></thead><tbody id="fvi-body"></tbody></table></div>
+  <div id="fvi-miss" style="font-size:11px;color:var(--text3);margin-top:8px;"></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fvimp')">Huỷ</button><button class="btn btn-gold" id="fvi-go" onclick="fviApply()">Xác nhận & đồng bộ CRM</button></div>
+</div></div>
+<div class="mbg" id="m-fvimg"><div class="modal" style="max-width:960px;">
+  <div class="modal-title">Kiểm tra ảnh theo màu</div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Tên file: <b>SKU__Màu.jpg</b> (ví dụ ACC-CT01__Dark Grey.jpg). Ký tự / trong tên màu có thể viết thành - (White/Grey → White-Grey). Ảnh sẽ được thu nhỏ còn tối đa 1200px.</div>
+  <div id="fvg-sum" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;"></div>
+  <div style="max-height:54vh;overflow:auto;"><table><thead><tr><th style="width:30px;"></th><th style="width:64px;">Ảnh</th><th>File</th><th>SKU</th><th>Màu</th><th>Kết quả</th></tr></thead><tbody id="fvg-body"></tbody></table></div>
+  <div class="mfoot"><button class="btn btn-ghost" onclick="fvgClose()">Huỷ</button><button class="btn btn-gold" id="fvg-go" onclick="fvgApply()">Tải lên & đồng bộ CRM</button></div>
+</div></div>
 <div class="mbg" id="m-fhist"><div class="modal" style="max-width:640px;"><div class="modal-title" id="fh-title">Lịch sử giá</div><div id="fh-body" style="font-size:12px;max-height:55vh;overflow:auto;"></div><div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fhist')">Đóng</button></div></div></div>
 <div class="mbg" id="m-tracking">
   <div class="modal">
@@ -7138,7 +7172,7 @@ function fpRender(){
     <td class="num">${p.vendor_cost!=null?fmtUSD(p.vendor_cost):'—'}</td><td class="num">${p.commission_rate!=null?(p.commission_rate*100).toFixed(1)+'%':'—'}</td>
     <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.note)}">${escH(p.note||'—')}</td>
     <td>${p.is_active!==false?'<span style="color:var(--green);">Active</span>':'<span style="color:var(--text3);">Inactive</span>'}</td>
-    <td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="fpHist('${p.id}')">📋</button> <button class="btn btn-ghost btn-sm" onclick="fpOpen('${p.id}')">✏️</button> <button class="btn btn-ghost btn-sm" onclick="fpDelete('${p.id}')">🗑</button></td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text3);">Không có sản phẩm</td></tr>';
+    <td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="fpHist('${p.id}')">📋</button> <button class="btn btn-ghost btn-sm" onclick="fvOpen('${escH(p.sku)}')" title="Màu & tồn kho">🎨</button> <button class="btn btn-ghost btn-sm" onclick="fpOpen('${p.id}')">✏️</button> <button class="btn btn-ghost btn-sm" onclick="fpDelete('${p.id}')">🗑</button></td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text3);">Không có sản phẩm</td></tr>';
   let h='';for(let i=1;i<=tp;i++){if(tp<=7||i===1||i===tp||Math.abs(i-fpPage)<=1)h+=`<button class="btn btn-sm ${i===fpPage?'btn-gold':'btn-ghost'}" onclick="fpPage=${i};fpRender()">${i}</button>`;else if(!h.endsWith('…</span>'))h+='<span style="color:var(--text3);">…</span>';}
   document.getElementById('fp-pager').innerHTML=h;
 }
@@ -7790,6 +7824,317 @@ async function mvPushOff(keepBrowserSub){
   await sub.unsubscribe();
 }
 window.addEventListener('load',()=>setTimeout(mvPushUi,1500));
+</script>
+<script id="fv-js">
+/* ═══ Màu · tồn kho · ảnh theo màu (Maison = nơi gốc, đồng bộ sang CRM) ═══ */
+const FV_LOW=5;
+let fvAll=[],fvLoaded=false,fvPrev=null,fvEd=null,fvImgs=null;
+const fvNorm=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,'');
+const fvStatus=q=>q==null?'in_stock':(q<=0?'out':(q<=FV_LOW?'low':'in_stock'));
+const fvStLabel=s=>s==='out'?'<span style="color:var(--red);">● Hết</span>':s==='low'?'<span style="color:var(--amber);">● Sắp hết</span>':'<span style="color:var(--green);">● Còn</span>';
+const fvCv=c=>{let v=c&&c.value;if(v&&typeof v==='object'){if(v instanceof Date)return v;if('result' in v)v=v.result;else if(v.richText)v=v.richText.map(t=>t.text).join('');else if(v.text)v=v.text;}return v===undefined?null:v;};
+const fvStr=v=>v==null?'':String(v).trim();
+const fvKey=(s,c)=>String(s).toUpperCase()+'||'+fvNorm(c);
+async function fvLoad(){
+  const{data,error}=await sb.from('product_variants').select('*').order('sku').order('sort_order').limit(20000);
+  if(error){toast('Lỗi tải màu: '+error.message+' (đã chạy SQL product_variants chưa?)','var(--red)');return false;}
+  fvAll=data||[];fvLoaded=true;return true;
+}
+async function fvEnsure(){
+  if(!fpAll.length&&typeof fpLoad==='function')await fpLoad();
+  if(!fvLoaded)return await fvLoad();
+  return true;
+}
+function fvOf(sku){return fvAll.filter(v=>v.sku===sku).sort((a,b)=>(a.sort_order-b.sort_order)||a.color.localeCompare(b.color));}
+// tách màu từ ô variant text: "Màu: A, B (hết), C (x, y)"
+function fvParseText(t){
+  const m=String(t||'').match(/Màu:\s*(.*)/);if(!m)return[];
+  let s=m[1],d=0;
+  for(let i=0;i<s.length;i++){const ch=s[i];if(ch==='(')d++;else if(ch===')')d--;else if(ch==='.'&&d===0&&s[i+1]===' '){s=s.slice(0,i);break;}}
+  s=s.replace(/\.$/,'');
+  const out=[];let cur='';d=0;
+  for(const ch of s){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&d===0){out.push(cur.trim());cur='';}else cur+=ch;}
+  if(cur.trim())out.push(cur.trim());
+  return out.map(c=>{const hh=/\((hết|hết hàng)\)/i.test(c);return{color:c.replace(/\s*\((hết|hết hàng)\)/i,'').trim(),qty:hh?0:null};}).filter(x=>x.color);
+}
+// ── đồng bộ sang CRM (edge function) ──
+async function fvSyncCall(rows,del){
+  const{data:{session}}=await sb.auth.getSession();
+  const r=await fetch(`${FIN_URL}/functions/v1/sync-variants-to-crm`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':FIN_KEY},body:JSON.stringify({rows,delete:del||[]})});
+  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,160));
+  return await r.json();
+}
+const fvPayload=v=>({sku:v.sku,color:v.color,qty:v.qty==null?null:v.qty,status:fvStatus(v.qty),image_url:v.image_url||null,note:v.note||null,sort_order:v.sort_order||0,stock_date:v.stock_date||null});
+async function fvSync(rows,del){
+  const all=rows.map(fvPayload);let n=0;
+  if(!all.length&&(!del||!del.length))return 0;
+  for(let i=0;i<Math.max(all.length,1);i+=300){const r=await fvSyncCall(all.slice(i,i+300),i===0?del:[]);n+=(r&&r.upserted)||0;}
+  return n;
+}
+async function fvUpsert(rows){ // rows đầy đủ cột → upsert Maison (cột đồng nhất để không ghi null nhầm)
+  const recs=rows.map(v=>({sku:v.sku,color:v.color,qty:v.qty==null?null:v.qty,image_url:v.image_url||null,note:v.note||null,sort_order:v.sort_order||0,stock_date:v.stock_date||null,updated_at:new Date().toISOString()}));
+  for(let i=0;i<recs.length;i+=200){const{error}=await sb.from('product_variants').upsert(recs.slice(i,i+200),{onConflict:'sku,color'});if(error)throw error;}
+  recs.forEach(r=>{const j=fvAll.findIndex(x=>x.sku===r.sku&&x.color===r.color);if(j>=0)Object.assign(fvAll[j],r);else fvAll.push(r);});
+}
+async function fvResyncAll(){
+  if(!await fvEnsure())return;
+  const v=document.getElementById('fp-v').value;
+  const skus=new Set(fpAll.filter(p=>!v||p.vendor===v).map(p=>p.sku));
+  const rows=fvAll.filter(x=>skus.has(x.sku));
+  if(!rows.length){toast('Chưa có màu nào để đồng bộ','var(--amber)');return;}
+  if(!confirm(`Đẩy lại ${rows.length} dòng màu${v?' của '+v:''} sang CRM?`))return;
+  try{const n=await fvSync(rows);toast(`✅ Đã đồng bộ ${n} dòng sang CRM`,'var(--green)');}catch(e){toast('Đồng bộ lỗi: '+(e.message||e),'var(--red)');}
+}
+// ── resize ảnh ──
+async function fvResize(f){
+  if(f.size<350*1024&&/jpe?g/i.test(f.type))return f;
+  try{
+    const bmp=await createImageBitmap(f);const sc=Math.min(1,1200/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(res=>c.toBlob(res,'image/jpeg',0.86));return b||f;
+  }catch(e){return f;}
+}
+async function fvUploadImg(f,sku,color){
+  const b=await fvResize(f);const path=`variants/${sku.replace(/[^A-Za-z0-9_-]/g,'-')}/${fvNorm(color)||'x'}-${Date.now()}.jpg`;
+  const up=await sb.storage.from('product-images').upload(path,b,{upsert:true,contentType:b.type||'image/jpeg'});
+  if(up.error)throw new Error('Upload ảnh '+sku+' '+color+': '+up.error.message);
+  return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
+// ── template Excel ──
+async function fvTemplate(){
+  if(!await fvEnsure())return;
+  const vend=document.getElementById('fp-v').value;
+  if(!vend){toast('Chọn vendor ở bộ lọc trước khi tải template','var(--amber)');return;}
+  const prods=fpAll.filter(p=>p.vendor===vend&&p.is_active!==false).sort((a,b)=>String(a.sku).localeCompare(b.sku));
+  if(!prods.length){toast('Vendor này chưa có sản phẩm','var(--amber)');return;}
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Inventory',{views:[{state:'frozen',ySplit:4}]});
+  const F='Arial',thin={style:'thin',color:{argb:'FFCCCCCC'}},bd={top:thin,left:thin,bottom:thin,right:thin};
+  ws.getCell('A1').value=`${vend} — Inventory update (by color)`;ws.getCell('A1').font={name:F,size:14,bold:true};
+  ws.getCell('A2').value='Inventory date';ws.getCell('A2').font={name:F,bold:true};
+  const d=ws.getCell('B2');d.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2B3'}};d.numFmt='yyyy-mm-dd';d.border=bd;d.font={name:F};
+  ws.getCell('C2').value='← enter the date this count was taken (yyyy-mm-dd)';ws.getCell('C2').font={name:F,italic:true,color:{argb:'FF666666'}};
+  ['SKU','Product','Color','Qty in stock','Status (auto)','Note'].forEach((h,i)=>{const c=ws.getRow(4).getCell(i+1);c.value=h;c.font={name:F,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2A44'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=bd;});
+  let r=5;
+  for(const p of prods){
+    let list=fvOf(p.sku).map(v=>({color:v.color,qty:v.qty,note:v.note}));
+    if(!list.length)list=fvParseText(p.variant);
+    if(!list.length)list=[{color:'(Default)',qty:null}];
+    for(const v of list){
+      ws.getCell(r,1).value=p.sku;ws.getCell(r,2).value=p.name;ws.getCell(r,3).value=v.color;
+      if(v.qty!=null)ws.getCell(r,4).value=v.qty;
+      ws.getCell(r,5).value={formula:`IF(D${r}="","",IF(D${r}<=0,"Out of stock",IF(D${r}<=${FV_LOW},"Low stock","In stock")))`};
+      if(v.note)ws.getCell(r,6).value=v.note;
+      for(let c=1;c<=6;c++){const cell=ws.getCell(r,c);cell.font={name:F,size:10};cell.border=bd;
+        if(c===4||c===6)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2B3'}};else cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F3F3'}};
+        if(c===4)cell.alignment={horizontal:'center'};}
+      r++;
+    }
+  }
+  const last=r-1;
+  ws.dataValidations.add(`D5:D${last+200}`,{type:'whole',operator:'greaterThanOrEqual',formulae:[0],allowBlank:true,showErrorMessage:true,errorTitle:'Qty',error:'Enter a whole number ≥ 0'});
+  [14,46,34,14,16,36].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.autoFilter={from:'A4',to:`F${last}`};
+  const ins=wb.addWorksheet('Instructions');ins.getColumn(1).width=110;
+  ['How to fill in this sheet',
+   '1. Enter the inventory date in cell B2 of the "Inventory" sheet.',
+   '2. For every row, type the quantity currently in stock in column D (yellow). Use 0 for out of stock. Leave blank = no change / unknown.',
+   `3. "Status" updates automatically: 0 = Out of stock, 1–${FV_LOW} = Low stock, ${FV_LOW+1} or more = In stock.`,
+   '4. Do not change SKU (column A) or Color (column C) of existing rows — the system matches on these.',
+   '5. New color of an existing product: insert a row, copy the exact SKU, type the new color name.',
+   '6. Rows with Color "(Default)" are products without color options — just enter the quantity.',
+   '7. Optional notes (column F): e.g. "restock expected 12/Jan", "pre-order only".',
+   '8. Save the file as .xlsx and send it back. Do not rename the sheet "Inventory" or the header row.'].forEach((t,i)=>{const c=ins.getCell(i+1,1);c.value=t;c.font={name:F,size:i?11:13,bold:!i};c.alignment={wrapText:true,vertical:'top'};});
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`${vend}_Inventory_Template_${new Date().toISOString().slice(0,10)}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(`Đã tạo template ${last-4} dòng`,'var(--green)');
+}
+// ── nhập Excel → modal kiểm tra ──
+async function fvPickExcel(){if(await fvEnsure())document.getElementById('fv-xl').click();}
+async function fvImportFile(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  try{
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    const ws=wb.getWorksheet('Inventory')||wb.worksheets[0];
+    let hr=0,col={};
+    for(let r=1;r<=15&&!hr;r++){const m={};ws.getRow(r).eachCell((c,i)=>{const t=fvStr(fvCv(c)).toLowerCase();if(t==='sku')m.sku=i;else if(t==='color'||t==='colour'||t==='màu')m.color=i;else if(t.startsWith('qty'))m.qty=i;else if(t==='note'||t==='ghi chú')m.note=i;});if(m.sku&&m.color&&m.qty){hr=r;col=m;}}
+    if(!hr){toast('Không tìm thấy dòng tiêu đề (SKU / Color / Qty). Dùng đúng template.','var(--red)');return;}
+    let fdate='';
+    for(let r=1;r<hr&&!fdate;r++){const lab=fvStr(fvCv(ws.getRow(r).getCell(1))).toLowerCase();if(lab.includes('date')){const v=fvCv(ws.getRow(r).getCell(2));if(v instanceof Date)fdate=v.toISOString().slice(0,10);else if(/^\d{4}-\d{2}-\d{2}/.test(fvStr(v)))fdate=fvStr(v).slice(0,10);}}
+    const prodBy=new Map(fpAll.map(p=>[String(p.sku).toUpperCase(),p]));
+    const exist=new Map(fvAll.map(v=>[fvKey(v.sku,v.color),v]));
+    const items=[],seen=new Set(),inFile=new Set();let blank=0;
+    for(let r=hr+1;r<=ws.rowCount;r++){
+      const row=ws.getRow(r),sku=fvStr(fvCv(row.getCell(col.sku))).toUpperCase(),color=fvStr(fvCv(row.getCell(col.color)));
+      if(!sku&&!color)continue;
+      const raw=fvCv(row.getCell(col.qty)),note=col.note?fvStr(fvCv(row.getCell(col.note))):'';
+      const it={row:r,sku,color,note,qty:null,kind:'',old:null,prod:prodBy.get(sku)||null,checked:false};
+      if(raw==null||fvStr(raw)===''){blank++;continue;}
+      const qs=fvStr(raw);
+      if(typeof raw==='number'&&Number.isInteger(raw)&&raw>=0)it.qty=raw;
+      else if(/^\d+$/.test(qs))it.qty=parseInt(qs,10);
+      else{it.kind='bad';it.msg='Số lượng không hợp lệ: '+qs;items.push(it);continue;}
+      const k=fvKey(sku,color);
+      if(!it.prod){it.kind='nosku';it.msg='SKU không có trong Maison';items.push(it);continue;}
+      if(!color){it.kind='bad';it.msg='Thiếu tên màu';items.push(it);continue;}
+      if(seen.has(k)){it.kind='bad';it.msg='Trùng dòng (SKU + màu) trong file';items.push(it);continue;}
+      seen.add(k);inFile.add(sku);
+      const ex=exist.get(k);
+      if(!ex){it.kind='new';it.checked=true;}
+      else{it.ex=ex;it.old=ex.qty;it.color=ex.color;it.kind=(ex.qty===it.qty&&(!note||note===(ex.note||'')))?'same':'chg';it.checked=it.kind==='chg';}
+      items.push(it);
+    }
+    const missing=[];
+    inFile.forEach(s=>fvOf(s).forEach(v=>{if(!seen.has(fvKey(v.sku,v.color))&&!items.some(i=>i.sku===v.sku&&fvNorm(i.color)===fvNorm(v.color)))missing.push(v.sku+' · '+v.color);}));
+    fvPrev={items,missing,blank,file:f.name};
+    document.getElementById('fvi-date').value=fdate||new Date().toISOString().slice(0,10);
+    document.getElementById('fvi-showsame').checked=false;document.getElementById('fvi-all').checked=true;
+    fviRender();openModal('m-fvimp');
+  }catch(e){console.error(e);toast('Không đọc được file: '+(e.message||e),'var(--red)');}
+}
+function fviRender(){
+  const P=fvPrev;if(!P)return;
+  const show=document.getElementById('fvi-showsame').checked;
+  const cnt=k=>P.items.filter(i=>i.kind===k).length;
+  const chip=(t,c)=>`<span class="tag" style="${c?'color:'+c+';':''}">${t}</span>`;
+  document.getElementById('fvi-sum').innerHTML=chip('File: '+escH(P.file))+chip('Màu mới: '+cnt('new'),'var(--green)')+chip('Đổi số lượng: '+cnt('chg'),'var(--amber)')+chip('Không đổi: '+cnt('same'))+chip('Lỗi / SKU lạ: '+(cnt('bad')+cnt('nosku')),'var(--red)')+chip('Bỏ trống: '+P.blank);
+  const rows=P.items.map((it,i)=>({it,i})).filter(x=>show||x.it.kind!=='same');
+  document.getElementById('fvi-body').innerHTML=rows.map(({it,i})=>{
+    const ok=it.kind==='new'||it.kind==='chg'||it.kind==='same';
+    const bg=it.kind==='bad'||it.kind==='nosku'?'background:rgba(220,60,60,.10);':it.kind==='new'?'background:rgba(60,180,100,.08);':it.kind==='chg'?'background:rgba(230,170,40,.08);':'';
+    return `<tr style="${bg}"><td>${ok?`<input type="checkbox" ${it.checked?'checked':''} ${it.kind==='same'?'disabled':''} onchange="fvPrev.items[${i}].checked=this.checked;fviCount()">`:''}</td>
+      <td style="font-weight:600;">${escH(it.sku)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escH(it.prod?it.prod.name:'')}</td>
+      <td>${escH(it.color)}${it.kind==='new'?' <span class="tag" style="color:var(--green);">mới</span>':''}</td>
+      <td class="num">${it.old==null?'—':it.old}</td><td class="num"><b>${it.qty==null?'—':it.qty}</b></td>
+      <td>${ok?fvStLabel(fvStatus(it.qty)):`<span style="color:var(--red);font-size:11px;">${escH(it.msg||'')}</span>`}</td><td style="font-size:11px;">${escH(it.note||'')}</td></tr>`;}).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:20px;">Không có dòng nào thay đổi</td></tr>';
+  document.getElementById('fvi-miss').textContent=P.missing.length?`Có trong hệ thống nhưng không có/bỏ trống trong file (giữ nguyên, không xoá): ${P.missing.slice(0,12).join(' · ')}${P.missing.length>12?' … +'+(P.missing.length-12):''}`:'';
+  fviCount();
+}
+function fviCount(){const n=fvPrev.items.filter(i=>i.checked&&(i.kind==='new'||i.kind==='chg')).length;const b=document.getElementById('fvi-go');b.textContent=`Xác nhận & đồng bộ CRM (${n} dòng)`;b.disabled=!n;}
+function fviToggleAll(on){fvPrev.items.forEach(i=>{if(i.kind==='new'||i.kind==='chg')i.checked=on;});fviRender();}
+async function fviApply(){
+  const P=fvPrev,sel=P.items.filter(i=>i.checked&&(i.kind==='new'||i.kind==='chg'));if(!sel.length)return;
+  const date=document.getElementById('fvi-date').value||null,btn=document.getElementById('fvi-go');btn.disabled=true;
+  const nextOrd={};
+  try{
+    const rows=sel.map(it=>{
+      const ex=it.ex;let so=ex?ex.sort_order:null;
+      if(so==null){nextOrd[it.sku]=(nextOrd[it.sku]??Math.max(-1,...fvOf(it.sku).map(v=>v.sort_order||0)))+1;so=nextOrd[it.sku];}
+      return{sku:it.sku,color:it.color,qty:it.qty,note:it.note||(ex?ex.note:null)||null,image_url:ex?ex.image_url:null,sort_order:so,stock_date:date};
+    });
+    await fvUpsert(rows);
+    let synced=0,syncErr=null;
+    try{synced=await fvSync(rows);}catch(e){syncErr=e;}
+    closeModal('m-fvimp');
+    if(syncErr)toast(`⚠️ Đã lưu ${rows.length} dòng ở Maison nhưng đồng bộ CRM lỗi: ${syncErr.message||syncErr}. Bấm "🔄 Đồng bộ lại CRM".`,'var(--amber)');
+    else toast(`✅ Đã cập nhật ${rows.length} dòng và đồng bộ CRM`,'var(--green)');
+  }catch(e){console.error(e);toast('Lỗi lưu: '+(e.message||e),'var(--red)');}
+  finally{btn.disabled=false;}
+}
+// ── sửa màu từng sản phẩm ──
+async function fvOpen(sku){
+  if(!await fvEnsure())return;
+  const p=fpAll.find(x=>x.sku===sku);if(!p)return;
+  fvEd={sku,deleted:[],rows:fvOf(sku).map(v=>({orig:v.color,color:v.color,qty:v.qty,image_url:v.image_url,note:v.note||'',sort_order:v.sort_order,file:null,prev:null}))};
+  document.getElementById('fv-title').textContent=`Màu & tồn kho — ${sku} · ${p.name}`;
+  document.getElementById('fv-ed-parse').style.display=fvParseText(p.variant).length?'':'none';
+  fvEdRender();openModal('m-fv');
+}
+function fvEdRender(){
+  document.getElementById('fv-ed-body').innerHTML=fvEd.rows.map((r,i)=>`<tr>
+    <td><div style="width:40px;height:40px;border-radius:6px;background:var(--card2);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;" onclick="fvEdPick(${i})" title="Chọn ảnh">${(r.prev||r.image_url)?`<img src="${escH(r.prev||r.image_url)}" style="width:100%;height:100%;object-fit:cover;">`:'📷'}</div></td>
+    <td><input type="text" value="${escH(r.color)}" oninput="fvEd.rows[${i}].color=this.value" style="width:100%;"></td>
+    <td><input type="number" min="0" step="1" value="${r.qty==null?'':r.qty}" oninput="fvEd.rows[${i}].qty=this.value===''?null:Math.max(0,parseInt(this.value,10)||0);document.getElementById('fv-st-${i}').innerHTML=fvStLabel(fvStatus(fvEd.rows[${i}].qty))" style="width:80px;"></td>
+    <td><input type="text" value="${escH(r.note)}" oninput="fvEd.rows[${i}].note=this.value" style="width:100%;"></td>
+    <td id="fv-st-${i}">${fvStLabel(fvStatus(r.qty))}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="fvEdDel(${i})" title="Xoá màu">🗑</button></td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:16px;">Chưa có màu nào</td></tr>';
+}
+function fvEdAdd(){fvEd.rows.push({orig:null,color:'',qty:null,image_url:null,note:'',sort_order:null,file:null,prev:null});fvEdRender();}
+function fvEdDel(i){const r=fvEd.rows[i];if(r.orig)fvEd.deleted.push(r.orig);fvEd.rows.splice(i,1);fvEdRender();}
+function fvEdFromText(){
+  const p=fpAll.find(x=>x.sku===fvEd.sku);const have=new Set(fvEd.rows.map(r=>fvNorm(r.color)));
+  fvParseText(p.variant).forEach(c=>{if(!have.has(fvNorm(c.color)))fvEd.rows.push({orig:null,color:c.color,qty:c.qty,image_url:null,note:'',sort_order:null,file:null,prev:null});});fvEdRender();
+}
+let fvEdIdx=-1;
+function fvEdPick(i){fvEdIdx=i;document.getElementById('fv-ed-file').click();}
+function fvEdFile(inp){const f=inp.files[0];inp.value='';if(!f||fvEdIdx<0)return;const r=fvEd.rows[fvEdIdx];r.file=f;r.prev=URL.createObjectURL(f);fvEdRender();}
+async function fvEdSave(){
+  const btn=document.getElementById('fv-ed-save');
+  const names=fvEd.rows.map(r=>fvNorm(r.color));
+  if(fvEd.rows.some(r=>!r.color.trim())){toast('Có dòng chưa nhập tên màu','var(--amber)');return;}
+  if(new Set(names).size!==names.length){toast('Trùng tên màu','var(--amber)');return;}
+  btn.disabled=true;
+  try{
+    const date=new Date().toISOString().slice(0,10),sku=fvEd.sku;
+    let next=Math.max(-1,...fvEd.rows.map(r=>r.sort_order==null?-1:r.sort_order))+1;
+    const del=fvEd.deleted.slice();
+    fvEd.rows.forEach(r=>{if(r.orig&&r.orig!==r.color.trim())del.push(r.orig);});
+    for(const r of fvEd.rows){if(r.file){r.image_url=await fvUploadImg(r.file,sku,r.color.trim());r.file=null;}}
+    const rows=fvEd.rows.map(r=>({sku,color:r.color.trim(),qty:r.qty,image_url:r.image_url,note:r.note.trim()||null,sort_order:r.sort_order==null?next++:r.sort_order,stock_date:date}));
+    if(del.length){const{error}=await sb.from('product_variants').delete().eq('sku',sku).in('color',del);if(error)throw error;fvAll=fvAll.filter(v=>!(v.sku===sku&&del.includes(v.color)));}
+    if(rows.length)await fvUpsert(rows);
+    let err=null;try{await fvSync(rows,del.map(c=>({sku,color:c})));}catch(e){err=e;}
+    closeModal('m-fv');
+    if(err)toast('⚠️ Đã lưu ở Maison nhưng đồng bộ CRM lỗi: '+(err.message||err),'var(--amber)');else toast('✅ Đã lưu & đồng bộ CRM','var(--green)');
+  }catch(e){console.error(e);toast('Lỗi lưu: '+(e.message||e),'var(--red)');}
+  finally{btn.disabled=false;}
+}
+// ── ảnh theo màu hàng loạt ──
+async function fvPickImgs(){if(await fvEnsure())document.getElementById('fv-imgs').click();}
+function fvgClose(){if(fvImgs)fvImgs.items.forEach(i=>i.url&&URL.revokeObjectURL(i.url));fvImgs=null;closeModal('m-fvimg');}
+function fvImgPick(inp){
+  const files=[...inp.files];inp.value='';if(!files.length)return;
+  const prodBy=new Map(fpAll.map(p=>[String(p.sku).toUpperCase(),p]));
+  const items=files.map(f=>{
+    const base=f.name.replace(/\.[^.]+$/,''),idx=base.indexOf('__');
+    const it={f,name:f.name,url:URL.createObjectURL(f),sku:'',color:'',kind:'bad',msg:'Tên file phải dạng SKU__Màu.jpg',checked:false};
+    if(idx<1)return it;
+    it.sku=base.slice(0,idx).trim().toUpperCase();it.color=base.slice(idx+2).trim();
+    const p=prodBy.get(it.sku);
+    if(!p){it.kind='nosku';it.msg='SKU không có trong Maison';return it;}
+    const v=fvOf(p.sku).find(x=>fvNorm(x.color)===fvNorm(it.color));
+    if(v){it.kind='ok';it.v=v;it.color=v.color;it.msg='Gắn vào màu '+v.color;it.checked=true;}
+    else{it.kind='newc';it.msg='Màu chưa có — tick để tạo màu mới';it.checked=false;}
+    return it;
+  });
+  // trùng cùng SKU+màu trong lô: giữ file đầu tiên
+  const seen=new Set();items.forEach(i=>{if(i.kind==='ok'||i.kind==='newc'){const k=fvKey(i.sku,i.color);if(seen.has(k)){i.kind='bad';i.msg='Trùng SKU + màu trong lô';i.checked=false;}else seen.add(k);}});
+  fvImgs={items};fvgRender();openModal('m-fvimg');
+}
+function fvgRender(){
+  const I=fvImgs.items,c=k=>I.filter(i=>i.kind===k).length;
+  document.getElementById('fvg-sum').innerHTML=`<span class="tag" style="color:var(--green);">Khớp: ${c('ok')}</span><span class="tag" style="color:var(--amber);">Màu mới: ${c('newc')}</span><span class="tag" style="color:var(--red);">Lỗi: ${c('bad')+c('nosku')}</span>`;
+  document.getElementById('fvg-body').innerHTML=I.map((it,i)=>`<tr style="${it.kind==='bad'||it.kind==='nosku'?'background:rgba(220,60,60,.10);':''}">
+    <td>${it.kind==='ok'||it.kind==='newc'?`<input type="checkbox" ${it.checked?'checked':''} onchange="fvImgs.items[${i}].checked=this.checked;fvgCount()">`:''}</td>
+    <td><img src="${it.url}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;"></td>
+    <td style="font-size:11px;word-break:break-all;">${escH(it.name)}</td><td style="font-weight:600;">${escH(it.sku)}</td><td>${escH(it.color)}</td>
+    <td style="font-size:11px;color:${it.kind==='ok'?'var(--green)':it.kind==='newc'?'var(--amber)':'var(--red)'};">${escH(it.msg)}</td></tr>`).join('');
+  fvgCount();
+}
+function fvgCount(){const n=fvImgs.items.filter(i=>i.checked).length;const b=document.getElementById('fvg-go');b.textContent=`Tải lên & đồng bộ CRM (${n} ảnh)`;b.disabled=!n;}
+async function fvgApply(){
+  const sel=fvImgs.items.filter(i=>i.checked);if(!sel.length)return;
+  const btn=document.getElementById('fvg-go');btn.disabled=true;
+  try{
+    const out=[];let done=0;
+    for(let i=0;i<sel.length;i+=3){
+      const part=sel.slice(i,i+3);
+      const urls=await Promise.all(part.map(it=>fvUploadImg(it.f,it.sku,it.color)));
+      part.forEach((it,j)=>{
+        const ex=it.v||fvAll.find(v=>v.sku===it.sku&&fvNorm(v.color)===fvNorm(it.color));
+        const so=ex?ex.sort_order:Math.max(-1,...fvOf(it.sku).map(v=>v.sort_order||0),...out.filter(o=>o.sku===it.sku).map(o=>o.sort_order))+1;
+        out.push({sku:it.sku,color:ex?ex.color:it.color,qty:ex?ex.qty:null,note:ex?ex.note:null,image_url:urls[j],sort_order:so,stock_date:ex?ex.stock_date:null});
+      });
+      done+=part.length;btn.textContent=`⏳ Đã tải ${done}/${sel.length}…`;
+    }
+    await fvUpsert(out);
+    let err=null;try{await fvSync(out);}catch(e){err=e;}
+    fvgClose();
+    if(err)toast('⚠️ Đã lưu ảnh ở Maison nhưng đồng bộ CRM lỗi: '+(err.message||err),'var(--amber)');else toast(`✅ Đã cập nhật ${out.length} ảnh và đồng bộ CRM`,'var(--green)');
+  }catch(e){console.error(e);toast('Lỗi tải ảnh: '+(e.message||e),'var(--red)');btn.disabled=false;fvgCount();}
+}
+
 </script>
 </body>
 </html>
