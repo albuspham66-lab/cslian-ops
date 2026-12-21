@@ -1377,10 +1377,14 @@ html #login-screen.lg::before{display:none !important}
     <!-- NEOBA WORKSPACE: PRODUCTS -->
     <div class="view" id="view-nbp">
       <div class="page-title">Products</div>
-      <div class="page-sub">Catalog — click a product for details and photos</div>
+      <div class="page-sub">Catalog, colors &amp; stock — click a product for details and photos</div>
+      <div id="nb-subs"></div>
+      <input type="file" id="nb-import-file" accept=".xlsx" style="display:none" onchange="importNeobaExcel(this)">
+      <input type="file" id="nb-submit-file" accept=".xlsx" style="display:none" onchange="submitNeobaCatalog(this)">
       <div class="filters">
         <input type="text" class="search-input" id="nbp-q" placeholder="🔍 Search SKU or product name…" oninput="renderNbProducts()">
         <select id="nbp-cat" onchange="renderNbProducts()"></select>
+        <select id="nbp-flt" onchange="renderNbProducts()" title="Lọc nhanh theo tồn kho"><option value="">All stock status</option><option value="out">Có màu hết hàng</option><option value="low">Có màu sắp hết (≤5)</option><option value="stale">Tồn kho chưa cập nhật &gt;14 ngày</option><option value="noimg">Có màu chưa có ảnh</option><option value="nocolor">Chưa khai báo màu</option></select>
         <span id="nbp-count" style="font-size:12px;color:var(--text3);"></span>
         <span class="nbp-view"><button type="button" id="nbp-vg" onclick="nbpSetView('grid')" title="Grid view">▦ Grid</button><button type="button" id="nbp-vt" onclick="nbpSetView('table')" title="Table view">☰ Table</button></span>
         <span id="nbp-admin" style="margin-left:auto;display:flex;gap:8px;"></span>
@@ -1394,25 +1398,11 @@ html #login-screen.lg::before{display:none !important}
       <div class="page-title"><span class="nbn">NeoBa</span></div>
       <div class="page-sub">Catalog, PO và công nợ — mô hình mua đứt (Maison hưởng toàn bộ Price Gap)</div>
       <div class="nb-tabs">
-        <button class="btn btn-sm" id="nbt-catalog" onclick="nbTab('catalog')">📚 Catalog</button>
-        <button class="btn btn-ghost btn-sm" id="nbt-debt" onclick="nbTab('debt')">💵 Công nợ</button>
+        <button class="btn btn-sm" id="nbt-debt" onclick="nbTab('debt')">💵 Công nợ</button>
         <button class="btn btn-ghost btn-sm" id="nbt-st" onclick="nbTab('st')">📑 Sao kê tháng</button>
         <button class="btn btn-ghost btn-sm admin-only" id="nbt-set" onclick="nbTab('set')">⚙️ Cài đặt VAT</button>
       </div>
-      <div id="nb-catalog">
-        <div id="nb-subs"></div>
-        <div class="filters">
-          <input type="text" class="search-input" id="nb-search" placeholder="🔍 Tìm SKU, tên, nhóm…" oninput="renderNbCatalog()">
-          <select id="nb-cat" onchange="renderNbCatalog()"></select>
-          <span id="nb-cat-actions" style="display:contents;"></span>
-          <input type="file" id="nb-import-file" accept=".xlsx" style="display:none" onchange="importNeobaExcel(this)">
-          <input type="file" id="nb-submit-file" accept=".xlsx" style="display:none" onchange="submitNeobaCatalog(this)">
-          <span id="nb-count" style="font-size:12px;color:var(--text3);"></span>
-        </div>
-        <div class="card"><div class="tw"><table><thead><tr><th>SKU</th><th>Nhóm</th><th>Sản phẩm</th><th>TT</th><th class="num">Cost (chưa VAT)</th><th>Màu</th><th class="num">Lead</th><th>Add-on</th></tr></thead>
-        <tbody id="nb-cat-body"></tbody></table></div></div>
-      </div>
-      <div id="nb-debt" style="display:none;">
+      <div id="nb-debt">
         <div class="kpi-grid" id="nb-debt-kpis"></div>
         <div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn btn-ghost btn-sm" onclick="exportNeobaDebt()">⬇ Xuất Excel</button></div>
         <div class="card"><div class="tw"><table><thead><tr><th>Invoice</th><th>Khách</th><th>TT đơn</th><th class="num">Tổng PO (đã VAT)</th><th class="num">Cọc yêu cầu</th><th class="num">Đã trả</th><th class="num">Còn lại</th><th>Thanh toán</th><th class="num admin-only">Maison Gap</th></tr></thead>
@@ -5034,7 +5024,7 @@ function neobaTotals(lines,frEst,frAct,vat){
 
 // ── Tabs ──
 function nbTab(t){
-  ['catalog','debt','st','set'].forEach(k=>{
+  ['debt','st','set'].forEach(k=>{
     document.getElementById('nb-'+k).style.display=k===t?'block':'none';
     document.getElementById('nbt-'+k).className=k===t?'btn btn-sm':'btn btn-ghost btn-sm';
   });
@@ -5045,7 +5035,6 @@ function nbTab(t){
   }
   if(t==='debt')renderNbDebt();
   if(t==='st')renderNbStatements();
-  if(t==='catalog')renderNbCatalog();
 }
 async function renderNeoba(){await loadNeobaDocs();renderNbCatalog();renderNbDebt();renderNbStatements();}
 
@@ -5061,23 +5050,7 @@ async function saveNeobaSettings(){
 }
 
 // ── Catalog ──
-function renderNbCatalog(){
-  renderNbCatActions();renderNbSubs();
-  const q=(document.getElementById('nb-search')?.value||'').toLowerCase();
-  nbSetOptions('nb-cat','Tất cả nhóm',nbCatList());
-  const fc=document.getElementById('nb-cat')?.value||'';
-  const list=neobaProducts.filter(p=>(!fc||p.category===fc)&&(!q||[p.sku,p.name,p.category].some(x=>(x||'').toLowerCase().includes(q))));
-  document.getElementById('nb-count').textContent=`${list.length} sản phẩm · ${neobaAddons.length} add-on`;
-  document.getElementById('nb-cat-body').innerHTML=list.length?list.map(p=>`
-    <tr style="cursor:pointer;" data-sku="${escH(p.sku)}" onclick="openNeobaProduct(this.dataset.sku)">
-      <td class="bold">${escH(p.sku)}</td><td>${escH(p.category)}</td><td>${escH(p.name)}</td>
-      <td>${p.status==='Discontinued'?'<span style="color:var(--text3)">Ngừng</span>':'<span style="color:var(--green)">Active</span>'}</td>
-      <td class="num" style="color:var(--gold);">${fmtUSD(p.cost_excl)}</td>
-      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text3);">${escH([p.base_colors,p.leather_colors].filter(Boolean).join(' / '))}</td>
-      <td class="num">${p.lead_days?p.lead_days+'d':'—'}</td>
-      <td>${neobaAddons.filter(a=>a.sku===p.sku).length||'—'}</td></tr>`).join('')
-    :'<tr><td colspan="8" class="empty-state">Chưa có catalog — admin import file Excel của '+escH(nbName())+'</td></tr>';
-}
+function renderNbCatalog(){renderNbSubs();if(document.getElementById('nbp-grid'))renderNbProducts();}
 
 function openNeobaProduct(sku){
   const p=neobaProducts.find(x=>(x.sku||'').toLowerCase()===String(sku).toLowerCase());
@@ -5162,12 +5135,6 @@ async function loadNeobaDocs(){
     sb.from('neoba_statements').select('*').eq('vendor',nbVendor()).order('month',{ascending:false})]);
   if(a.error)console.error('subs:',a.error);if(b.error)console.error('statements:',b.error);
   neobaSubs=a.data||[];neobaStatements=b.data||[];
-}
-function renderNbCatActions(){
-  const el=document.getElementById('nb-cat-actions');if(!el)return;
-  el.innerHTML=isAdm()
-    ?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template mẫu</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('nb-import-file').click()">⬆ Import trực tiếp</button>`
-    :`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template mẫu</button><button class="btn btn-gold btn-sm" onclick="document.getElementById('nb-submit-file').click()">⬆ Gửi bảng giá cho Maison duyệt</button>`;
 }
 function renderNbSubs(){
   const el=document.getElementById('nb-subs');if(!el)return;
@@ -6511,28 +6478,48 @@ async function nbTogglePhone(on){
 const nbImgs=p=>{const a=Array.isArray(p.images)?p.images.filter(Boolean):[];return a.length?a:(p.image_url?[p.image_url]:[]);};
 let _nbpView=(()=>{try{return localStorage.getItem('nbp_view')||'grid'}catch(e){return'grid'}})();
 function nbpSetView(v){_nbpView=v;try{localStorage.setItem('nbp_view',v)}catch(e){}renderNbProducts();}
+function nbpInfo(p){
+  const vs=(typeof fvOf==='function'?fvOf(p.sku):[]).map(v=>({...v,st:fvStatus(v.qty)}));
+  let d=null;vs.forEach(v=>{const x=v.stock_date||(v.updated_at||'').slice(0,10);if(x&&(!d||x>d))d=x;});
+  const stale=d?((Date.now()-new Date(d).getTime())/864e5>14):false;
+  return{vs,date:d,stale,nOut:vs.filter(v=>v.st==='out').length,nLow:vs.filter(v=>v.st==='low').length,noImg:vs.filter(v=>!v.image_url).length};
+}
+function nbpPass(p,f){
+  if(!f)return true;const i=nbpInfo(p);
+  return f==='out'?i.nOut>0:f==='low'?i.nLow>0:f==='stale'?(i.vs.length>0&&i.stale):f==='noimg'?i.noImg>0:f==='nocolor'?i.vs.length===0:true;
+}
 function renderNbProducts(){
   nbAdminBar();
   nbSetOptions('nbp-cat','All categories',nbCatList());
   const q=(document.getElementById('nbp-q').value||'').toLowerCase(),fc=document.getElementById('nbp-cat').value;
-  const list=neobaProducts.filter(p=>p.status!=='Discontinued'&&(!fc||p.category===fc)&&(!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q))));
-  const showPrice=isAdm(),tbl=_nbpView==='table';
+  const ff=(document.getElementById('nbp-flt')||{}).value||'';
+  if(typeof fvLoaded!=='undefined'&&!fvLoaded&&!window._fvLoading){window._fvLoading=true;fvLoad().then(()=>{window._fvLoading=false;renderNbProducts();}).catch(()=>{window._fvLoading=false;});}
+  const list=neobaProducts.filter(p=>p.status!=='Discontinued'&&(!fc||p.category===fc)&&(!q||[p.sku,p.name].some(x=>(x||'').toLowerCase().includes(q)))&&nbpPass(p,ff));
+  renderNbSubs();
+  const showPrice=true,tbl=_nbpView==='table';
   document.getElementById('nbp-count').textContent=`${list.length} products`;
   document.getElementById('nbp-vg').classList.toggle('on',!tbl);document.getElementById('nbp-vt').classList.toggle('on',tbl);
   document.getElementById('nbp-grid').style.display=tbl?'none':'';document.getElementById('nbp-table').style.display=tbl?'':'none';
-  const empty='No products yet — import the catalog under Billing &amp; Catalog';
+  const empty='No products yet — use Excel ▾ → Import price list';
   if(tbl){
-    document.getElementById('nbp-thead').innerHTML=`<tr><th></th><th>SKU</th><th>Product</th><th>Category</th><th class="num">Lead time</th><th>Warranty</th>${showPrice?'<th class="num">Price</th>':''}</tr>`;
-    document.getElementById('nbp-tbody').innerHTML=list.map(p=>{const im=nbImgs(p)[0];
+    document.getElementById('nbp-thead').innerHTML=`<tr><th></th><th>SKU</th><th>Product</th><th>Category</th>${showPrice?'<th class="num">Cost</th>':''}<th>Colors &amp; stock</th><th>Stock updated</th><th class="num">Lead</th><th>Add-on</th></tr>`;
+    document.getElementById('nbp-tbody').innerHTML=list.map(p=>{const im=nbImgs(p)[0],i=nbpInfo(p);
+      const chips=i.vs.length?i.vs.map(v=>{const c=v.st==='out'?'var(--red)':v.st==='low'?'var(--amber)':'var(--green)';
+        return`<span title="${escH(v.color)}${v.image_url?'':' (no photo)'}" style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid ${c};color:${c};white-space:nowrap;">${escH(v.color)}${v.qty!=null?' · '+v.qty:''}${v.image_url?'':' <span style="opacity:.6">🖼️✗</span>'}</span>`;}).join('')
+        +`<div style="font-size:10.5px;color:var(--text3);">${i.vs.length} colors${i.nOut?` · <span style="color:var(--red)">${i.nOut} out</span>`:''}${i.nLow?` · <span style="color:var(--amber)">${i.nLow} low</span>`:''}</div>`
+        :`<span style="color:var(--text3);font-size:11px;">${p.base_colors?escH(String(p.base_colors).slice(0,60))+' <i>(text only)</i>':'—'}</span>`;
       return`<tr style="cursor:pointer;" data-sku="${escH(p.sku)}" onclick="openNbProduct(this.dataset.sku)"><td><span class="nbp-thumb"${im?` style="background-image:url('${escH(im)}')"`:''}>${im?'':'🖼️'}</span></td>
       <td class="bold" style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escH(p.sku)}</td><td>${escH(p.name)}</td><td>${escH(p.category||'—')}</td>
-      <td class="num">${p.lead_days?escH(p.lead_days)+' days':'—'}</td><td>${escH(p.warranty||'—')}</td>${showPrice?`<td class="num" style="color:var(--gold);">${fmtUSD(p.cost_excl)}</td>`:''}</tr>`;}).join('')
-      ||`<tr><td colspan="7" class="empty-state">${empty}</td></tr>`;
+      ${showPrice?`<td class="num" style="color:var(--gold);">${fmtUSD(p.cost_excl)}</td>`:''}
+      <td style="min-width:260px;">${chips}</td>
+      <td style="white-space:nowrap;font-size:12px;${i.stale?'color:var(--amber);':''}">${i.date?escH(i.date)+(i.stale?' ⚠':''):'—'}</td>
+      <td class="num">${p.lead_days?escH(p.lead_days)+'d':'—'}</td><td>${neobaAddons.filter(a=>a.sku===p.sku).length||'—'}</td></tr>`;}).join('')
+      ||`<tr><td colspan="9" class="empty-state">${empty}</td></tr>`;
     return;
   }
   document.getElementById('nbp-grid').innerHTML=list.map(p=>{const im=nbImgs(p)[0];
     return`<div class="nbp-card" data-sku="${escH(p.sku)}" onclick="openNbProduct(this.dataset.sku)">
-      <div class="nbp-img"${im?` style="background-image:url('${escH(im)}')"`:''}>${im?'':'🖼️'}</div>
+      <div class="nbp-img"${im?` style="background-image:url('${escH(im)}');position:relative"`:' style="position:relative"'}>${im?'':'🖼️'}${(()=>{const i=nbpInfo(p);const c=i.nOut?'var(--red)':i.nLow?'var(--amber)':i.vs.length?'var(--green)':'';return c?`<span title="${i.nOut} out · ${i.nLow} low · ${i.vs.length} colors" style="position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%;background:${c};box-shadow:0 0 0 2px rgba(0,0,0,.5)"></span>`:'';})()}</div>
       <div class="nbp-info"><div class="nbp-sku">${escH(p.sku)}</div><div class="nbp-name">${escH(p.name)}</div>
       <div class="nbp-cat">${escH(p.category||'—')}</div>${showPrice?`<div class="nbp-cost">${fmtUSD(p.cost_excl)}</div>`:''}</div></div>`;}).join('')
     ||`<div class="empty-state" style="grid-column:1/-1;">${empty}</div>`;
@@ -6814,16 +6801,28 @@ async function nbUpdateOrder(id,patch){
 }
 function nbAdminBar(){
   const el=document.getElementById('nbp-admin');if(!el)return;
-  el.innerHTML=isAdm()
-    ?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template</button>
-      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('nb-import-file').click()">⬆ Import Excel</button>
-      <button class="btn btn-ghost btn-sm" onclick="fvTemplate()" title="Excel tồn kho theo màu để gửi vendor">📋 Inventory template</button>
-      <button class="btn btn-ghost btn-sm" onclick="fvPickExcel()">📥 Import inventory</button>
-      <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()">🖼️ Color photos</button>
-      <button class="btn btn-ghost btn-sm" onclick="fvResyncAll()" title="Re-push colors/stock to CRM">🔄 Sync CRM</button>
-      <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`
-    :(hasNeobaAccess()?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template</button>
-      <button class="btn btn-gold btn-sm" onclick="document.getElementById('nb-submit-file').click()">⬆ Submit price list (Excel)</button>`:'');
+  if(isAdm()){
+    el.innerHTML=`<span style="position:relative;"><button class="btn btn-ghost btn-sm" onclick="nbpMenu(event)">📊 Excel ▾</button>
+      <div id="nbp-menu" style="display:none;position:absolute;right:0;top:34px;z-index:60;min-width:250px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.4);">
+        <div style="font-size:10.5px;color:var(--text3);padding:6px 10px 2px;letter-spacing:.06em;">PRICE LIST</div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="nbpMenu();nbDownloadTemplate()">⬇ Download template</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="nbpMenu();document.getElementById('nb-import-file').click()">⬆ Import price list</button>
+        <div style="font-size:10.5px;color:var(--text3);padding:8px 10px 2px;letter-spacing:.06em;">STOCK BY COLOR</div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="nbpMenu();fvTemplate()">⬇ Download template</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="nbpMenu();fvPickExcel()">⬆ Import stock</button>
+        <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;" onclick="nbpMenu();fvResyncAll()">🔄 Re-push colors &amp; stock to CRM</button>
+      </div></span>
+      <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()" title="Upload many photos named SKU__Color.jpg">🖼️ Color photos</button>
+      <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`;
+  }else el.innerHTML=hasNeobaAccess()?`<button class="btn btn-ghost btn-sm" onclick="nbDownloadTemplate()">⬇ Template</button>
+      <button class="btn btn-gold btn-sm" onclick="document.getElementById('nb-submit-file').click()">⬆ Submit price list (Excel)</button>`:'';
+}
+function nbpMenu(ev){
+  if(ev)ev.stopPropagation();
+  const m=document.getElementById('nbp-menu');if(!m)return;
+  const show=ev?m.style.display==='none':false;m.style.display=show?'block':'none';
+  if(show)setTimeout(()=>document.addEventListener('click',()=>{m.style.display='none'},{once:true}),0);
 }
 // ── Editor ──
 let _nbpeSku=null,_nbpeAdds=[];
@@ -8153,6 +8152,10 @@ async function fvgApply(){
   }catch(e){console.error(e);toast('Lỗi tải ảnh: '+(e.message||e),'var(--red)');btn.disabled=false;fvgCount();}
 }
 
+
+// làm mới bảng Products của workspace sau khi đổi màu/tồn/ảnh
+['fvUpsert','fvEdSave','fviApply','fvgApply'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;
+  window[n]=async function(...a){const r=await f.apply(this,a);try{if(document.getElementById('nbp-grid')&&typeof renderNbProducts==='function')renderNbProducts();}catch(e){}return r;};});
 </script>
 </body>
 </html>
