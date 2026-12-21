@@ -1005,8 +1005,12 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Dancing+Script:wght@600&family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style id="ps-css">
-#ps-overlay{position:fixed;inset:0;z-index:9500;background:var(--bg);display:none;flex-direction:column;font-family:'Be Vietnam Pro',sans-serif;color:var(--text)}
+#ps-overlay{--bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e2a;--bg4:#20253a;--border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.16);--text:#f0f2f8;--text2:#9aa1b8;--text3:#7d86a3;--accent:#4f7fff;--accent-glow:rgba(79,127,255,0.18);position:fixed;inset:0;z-index:2147483000;background:#0d0f14;isolation:isolate;display:none;flex-direction:column;font-family:'Be Vietnam Pro',sans-serif;color:var(--text)}
 #ps-overlay.open{display:flex}
+#ps-overlay,#ps-overlay *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#ps-overlay #ps-top,#ps-overlay #ps-left,#ps-overlay #ps-right{background:#13161e!important}
+#ps-overlay .ps-btn{background:#1a1e2a;color:#f0f2f8;box-shadow:none;text-shadow:none}
+#ps-overlay .ps-btn.pri{background:#4f7fff;color:#fff}
 #ps-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);flex-wrap:wrap}
 #ps-top input{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;min-width:220px;font-family:inherit}
 #ps-top .sp{flex:1}
