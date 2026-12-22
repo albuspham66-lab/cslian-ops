@@ -1583,6 +1583,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
         <div><h2>📚 Tài liệu</h2><div class="page-sub">Tài liệu nội bộ · Quy trình · Sản phẩm · Training</div></div>
         <div style="display:flex;gap:8px">
           <button class="btn-sm" onclick="openUnitConverter()">📐 Đổi đơn vị</button>
+          <button class="btn-sm" onclick="openImageConverter()" title="Đổi định dạng / nén / đổi tên ảnh hàng loạt — chạy ngay trên máy, không upload">🖼️ Đổi ảnh</button>
           <button class="btn-sm" id="ps-open-btn" style="display:none" onclick="PosterStudio.open()">🎨 Poster Studio</button>
           <div id="docs-mgr-actions" style="display:none">
             <button class="btn-sm btn-primary" onclick="openAddDocModal()">+ Thêm tài liệu</button>
@@ -9127,6 +9128,29 @@ function previewDoc(id){
   </div>`;
 }
 
+// ── Đổi ảnh hàng loạt (Tab Tài liệu) ─────────────────────────────
+// Công cụ tĩnh tools/image-converter.html (HEIC/AVIF/WebP/PDF/RAW → JPG/PNG/WebP/AVIF/PDF…). Chạy hoàn toàn trên trình duyệt, không upload.
+// Chỉ nạp iframe khi mở lần đầu (file ~4.6MB) và giữ nguyên danh sách khi đóng/mở lại.
+function openImageConverter(){
+  let ov=document.getElementById('imgconv-ov');
+  if(!ov){
+    ov=document.createElement('div');ov.id='imgconv-ov';
+    ov.style.cssText='position:fixed;inset:0;z-index:3000;background:var(--bg,#0b0b10);display:flex;flex-direction:column;';
+    ov.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);">
+      <div style="font-weight:700;font-size:14px;">🖼️ Đổi ảnh hàng loạt</div>
+      <div style="font-size:12px;color:var(--text3);">JPG · PNG · WebP · AVIF · HEIC · PDF · RAW — xử lý ngay trên máy bạn, không upload</div>
+      <span style="flex:1"></span>
+      <a class="btn-sm" href="tools/image-converter.html" target="_blank" rel="noopener">↗ Mở tab mới</a>
+      <button class="btn-sm" onclick="closeImageConverter()">✕ Đóng</button></div>
+      <iframe id="imgconv-frame" title="Image converter" style="flex:1;width:100%;border:0;background:#fff;"></iframe>`;
+    document.body.appendChild(ov);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('imgconv-ov')?.style.display==='flex')closeImageConverter();});
+  }
+  const fr=document.getElementById('imgconv-frame');
+  if(!fr.getAttribute('src')){fr.addEventListener('load',()=>{try{fr.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')closeImageConverter();});}catch(e){}});fr.src='tools/image-converter.html';}
+  ov.style.display='flex';
+}
+function closeImageConverter(){const ov=document.getElementById('imgconv-ov');if(ov)ov.style.display='none';}
 // ── Đổi đơn vị (Tab Tài liệu) ──────────────────────────────────────
 // Mỗi nhóm quy về 1 đơn vị gốc (hệ số=1) để đổi qua lại giữa các đơn vị.
 const UNIT_CONV_GROUPS={
