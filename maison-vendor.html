@@ -7991,25 +7991,36 @@ async function mvPushUi(){
   if(lbl)lbl.textContent=st==='on'?'Tắt thông báo':'Bật thông báo';
 }
 async function mvPushToggle(){
+  let stage='bắt đầu';
   try{
-    const st=await mvPushState();
-    if(st==='unsupported'){toast('iPhone: hãy cài ứng dụng ra Màn hình chính (Chia sẻ → Thêm vào Màn hình chính) rồi mở lại để bật thông báo.','var(--amber)');return;}
-    if(st==='denied'){toast('Thông báo đang bị chặn — vào Cài đặt của trình duyệt/điện thoại để cho phép.','var(--red)');return;}
-    if(st==='on'){await mvPushOff(false);toast('Đã tắt thông báo trên thiết bị này.');mvPushUi();return;}
-    const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Bạn chưa cho phép thông báo.','var(--amber)');mvPushUi();return;}
+    if(!MV_PUSH_OK){toast('iPhone: hãy cài ứng dụng ra Màn hình chính (Chia sẻ → Thêm vào Màn hình chính) rồi mở lại từ biểu tượng đó để bật thông báo.','var(--amber)');return;}
+    // Xin quyền NGAY trong thao tác chạm (trước mọi await khác) — iOS/Android chặn hộp thoại nếu gọi muộn
+    let perm=Notification.permission;
+    if(perm==='denied'){toast('Thông báo đang bị chặn — vào Cài đặt của trình duyệt/điện thoại → Maison → Thông báo để cho phép.','var(--red)');return;}
+    if(perm==='default'){stage='xin quyền thông báo';perm=await Notification.requestPermission();
+      if(perm!=='granted'){toast('Bạn chưa cho phép thông báo ('+perm+').','var(--amber)');mvPushUi();return;}}
+    stage='kiểm tra trạng thái';
+    if(await mvPushState()==='on'){await mvPushOff(false);toast('Đã tắt thông báo trên thiết bị này.');mvPushUi();return;}
+    stage='lấy khóa từ máy chủ (push-notify)';
     const kr=await fetch(FIN_URL+'/functions/v1/push-notify',{headers:{apikey:FIN_KEY}});
+    if(kr.status===404)throw new Error('chưa deploy function push-notify');
+    if(kr.status===401)throw new Error('push-notify đang bật Verify JWT — cần tắt');
+    if(!kr.ok)throw new Error('push-notify trả '+kr.status);
     const {publicKey}=await kr.json();
-    if(!publicKey)throw new Error('Máy chủ chưa cấu hình thông báo (push-notify)');
-    const reg=await mvPushReg();
+    if(!publicKey)throw new Error('máy chủ chưa cấu hình khóa VAPID');
+    stage='đăng ký service worker';
+    const reg=await Promise.race([mvPushReg(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('service worker không sẵn sàng (thử đóng hẳn app rồi mở lại)')),12000))]);
+    stage='đăng ký nhận thông báo';
     let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:mvB64(publicKey)});
+    const subscribe=()=>reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:mvB64(publicKey)});
+    if(!sub){try{sub=await subscribe();}catch(e){if(e&&e.name==='InvalidStateError'){const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();sub=await subscribe();}else throw e;}}
+    stage='lưu thiết bị vào hệ thống';
     const j=sub.toJSON();
     const{error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:currentUser.id,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
     if(error)throw error;
     toast('✅ Đã bật thông báo tin nhắn trên thiết bị này.','var(--green)');
     mvPushUi();
-  }catch(e){toast('Không bật được thông báo: '+(e.message||e),'var(--red)');}
+  }catch(e){console.error('[push]',stage,e);toast('Không bật được thông báo (bước: '+stage+'): '+(e.message||e.name||e),'var(--red)');}
 }
 async function mvPushTest(){
   try{
