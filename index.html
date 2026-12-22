@@ -9135,14 +9135,15 @@ function openImageConverter(){
   let ov=document.getElementById('imgconv-ov');
   if(!ov){
     ov=document.createElement('div');ov.id='imgconv-ov';
-    ov.style.cssText='position:fixed;inset:0;z-index:3000;background:var(--bg,#0b0b10);display:flex;flex-direction:column;';
-    ov.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);">
+    // Giống Poster Studio: màu cố định + z-index tối đa + isolation → không bị topbar/skin kính đè hay làm trong suốt.
+    ov.style.cssText='--bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e2a;--bg4:#20253a;--border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.16);--text:#f0f2f8;--text2:#9aa1b8;--text3:#7d86a3;--accent:#4f7fff;position:fixed;inset:0;z-index:2147483000;isolation:isolate;background:#0d0f14;color:#f0f2f8;display:flex;flex-direction:column;';
+    ov.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.09);background:#13161e;flex:none;">
       <div style="font-weight:700;font-size:14px;">🖼️ Đổi ảnh hàng loạt</div>
-      <div style="font-size:12px;color:var(--text3);">JPG · PNG · WebP · AVIF · HEIC · PDF · RAW — xử lý ngay trên máy bạn, không upload</div>
+      <div style="font-size:12px;color:#7d86a3;">JPG · PNG · WebP · AVIF · HEIC · PDF · RAW — xử lý ngay trên máy bạn, không upload</div>
       <span style="flex:1"></span>
-      <a class="btn-sm" href="tools/image-converter.html" target="_blank" rel="noopener">↗ Mở tab mới</a>
-      <button class="btn-sm" onclick="closeImageConverter()">✕ Đóng</button></div>
-      <iframe id="imgconv-frame" title="Image converter" style="flex:1;width:100%;border:0;background:#fff;"></iframe>`;
+      <a class="btn-sm" href="tools/image-converter.html" target="_blank" rel="noopener" style="background:#1a1e2a;color:#f0f2f8;border:1px solid rgba(255,255,255,.16);">↗ Mở tab mới</a>
+      <button class="btn-sm" onclick="closeImageConverter()" style="background:#1a1e2a;color:#f0f2f8;border:1px solid rgba(255,255,255,.16);">✕ Đóng</button></div>
+      <iframe id="imgconv-frame" title="Image converter" style="flex:1;width:100%;border:0;background:#0d0f14;color-scheme:dark;"></iframe>`;
     document.body.appendChild(ov);
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('imgconv-ov')?.style.display==='flex')closeImageConverter();});
   }
