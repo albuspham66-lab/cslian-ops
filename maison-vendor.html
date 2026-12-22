@@ -1348,8 +1348,6 @@ html #login-screen.lg::before{display:none !important}
         <select id="fp-v" onchange="fpFilter()" style="width:140px;"><option value="">Tất cả vendor</option></select>
         <select id="fp-s" onchange="fpFilter()" style="width:120px;"><option value="">Tất cả</option><option value="a">Active</option><option value="i">Inactive</option></select>
         <button class="btn btn-gold btn-sm" onclick="fpOpen()">+ Thêm sản phẩm</button>
-        <button class="btn btn-ghost btn-sm" onclick="fvTemplate()" title="Tải template Excel tồn kho theo vendor đang lọc">📋 Template tồn kho</button>
-        <button class="btn btn-ghost btn-sm" onclick="fvPickExcel()">📥 Nhập tồn kho (Excel)</button>
         <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()">🖼️ Ảnh theo màu</button>
         <button class="btn btn-ghost btn-sm" onclick="fvResyncAll()" title="Đẩy lại toàn bộ màu/tồn kho của vendor đang lọc sang CRM">🔄 Đồng bộ lại CRM</button>
         <span id="fp-count" style="font-size:12px;color:var(--text3);margin-left:auto;"></span>
@@ -7331,25 +7329,47 @@ function renderNbDash(){dvHook();}
 // ═════════════════════════════════════════════════════════════════
 // SẢN PHẨM — mọi vendor; lưu ở Finance DB, đồng bộ sang CRM bằng edge function sync-product-to-crm
 // ═════════════════════════════════════════════════════════════════
-let fpAll=[],fpList=[],fpPage=1;const FP_PER=25;
+let fpResale=[],fpAll=[],fpList=[],fpPage=1;const FP_PER=25;
 async function fpLoad(){
   const sel=document.getElementById('fp-v');
   const codes=[...new Set([...allVendorCodes(),'ONS'])];
   sel.innerHTML='<option value="">Tất cả vendor</option>'+codes.map(c=>`<option>${escH(c)}</option>`).join('');
   const{data,error}=await sb.from('products').select('*').order('sku').limit(5000);
   if(error){toast('Lỗi tải sản phẩm: '+error.message,'var(--red)');return;}
-  fpAll=data||[];fpFilter();
+  fpAll=data||[];
+  // Sản phẩm vendor mua đứt (C&T, NeoBa…) nằm ở neoba_products, nhập từ workspace của vendor — hiển thị tại đây cho Maison (chỉ xem, quản lý ở workspace vendor)
+  fpResale=[];
+  try{
+    const{data:nb,error:ne}=await sb.from('neoba_products').select('sku,vendor,name,category,status,cost_excl,image_url,base_colors,images').order('sku').limit(5000);
+    if(ne)throw ne;
+    const have=new Set(fpAll.map(x=>(x.vendor||'')+'|'+String(x.sku).toUpperCase()));
+    fpResale=(nb||[]).filter(x=>!have.has(String(x.vendor||'').toUpperCase()+'|'+String(x.sku).toUpperCase())).map(x=>({id:'nb:'+x.vendor+':'+x.sku,_nb:true,sku:x.sku,name:x.name,vendor:String(x.vendor||'').toUpperCase(),
+      vendor_cost:x.cost_excl,category:x.category,is_active:x.status!=='Discontinued',image_url:x.image_url||(Array.isArray(x.images)&&x.images[0]&&(x.images[0].url||x.images[0]))||null,note:[x.category,x.base_colors&&(/^\s*(màu|loại)\s*:/i.test(x.base_colors)?x.base_colors:'Màu: '+x.base_colors)].filter(Boolean).join(' · ')}));
+    const sel2=document.getElementById('fp-v');[...new Set(fpResale.map(x=>x.vendor))].forEach(c=>{if(![...sel2.options].some(o=>o.value===c))sel2.insertAdjacentHTML('beforeend',`<option>${escH(c)}</option>`);});
+  }catch(e){console.warn('[fpLoad resale]',e);toast('Không đọc được sản phẩm vendor mua đứt: '+(e.message||e),'var(--amber)');}
+  fpFilter();
 }
 function fpFilter(){
   const q=(document.getElementById('fp-q').value||'').toLowerCase(),v=document.getElementById('fp-v').value,st=document.getElementById('fp-s').value;
-  fpList=fpAll.filter(p=>(!q||(p.sku||'').toLowerCase().includes(q)||(p.name||'').toLowerCase().includes(q))&&(!v||p.vendor===v)&&(!st||(st==='a'?p.is_active!==false:p.is_active===false)));
+  fpList=[...fpAll,...fpResale].filter(p=>(!q||(p.sku||'').toLowerCase().includes(q)||(p.name||'').toLowerCase().includes(q))&&(!v||p.vendor===v)&&(!st||(st==='a'?p.is_active!==false:p.is_active===false)));
   fpPage=1;fpRender();
+}
+function fpRowResale(p){
+  return`<tr>
+    <td>${p.image_url?`<img src="${escH(p.image_url)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'">`:'—'}</td>
+    <td style="font-weight:600;">${escH(p.sku)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.name)}">${escH(p.name)}</td>
+    <td><span class="tag">${escH(p.vendor)}</span></td>
+    <td class="num">—</td><td class="num">—</td>
+    <td class="num">${p.vendor_cost!=null?fmtUSD(p.vendor_cost):'—'}</td><td class="num"><span class="tag" title="Mua đứt: Maison hưởng toàn bộ Gap">Mua đứt</span></td>
+    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.note)}">${escH(p.note||'—')}</td>
+    <td>${p.is_active!==false?'<span style="color:var(--green);">Active</span>':'<span style="color:var(--text3);">Inactive</span>'}</td>
+    <td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="fvOpen('${escH(p.sku)}')" title="Màu & tồn kho">🎨</button> <span style="font-size:10.5px;color:var(--text3);" title="Thêm/sửa giá ở workspace của vendor">workspace ${escH(p.vendor)}</span></td></tr>`;
 }
 function fpRender(){
   const tp=Math.max(1,Math.ceil(fpList.length/FP_PER));if(fpPage>tp)fpPage=tp;
   const rows=fpList.slice((fpPage-1)*FP_PER,fpPage*FP_PER);
   document.getElementById('fp-count').textContent=`${fpList.length} sản phẩm · trang ${fpPage}/${tp}`;
-  document.getElementById('fp-body').innerHTML=rows.map(p=>`<tr>
+  document.getElementById('fp-body').innerHTML=rows.map(p=>p._nb?fpRowResale(p):`<tr>
     <td>${p.image_url?`<img src="${escH(p.image_url)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'">`:'—'}</td>
     <td style="font-weight:600;">${escH(p.sku)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escH(p.name)}">${escH(p.name)}</td>
     <td><span class="tag">${escH(p.vendor||'—')}</span></td>
@@ -8035,6 +8055,7 @@ function fvInVendorWs(){const v=document.getElementById('view-fprod');return !(v
 function fvProds(){
   const m=new Map();
   (typeof fpAll!=='undefined'?fpAll:[]).forEach(p=>m.set(String(p.sku).toUpperCase(),p));
+  (typeof fpResale!=='undefined'?fpResale:[]).forEach(p=>{const k=String(p.sku).toUpperCase();if(!m.has(k))m.set(k,p);});
   if(typeof neobaProducts!=='undefined')neobaProducts.forEach(p=>{const k=String(p.sku).toUpperCase();if(!m.has(k))m.set(k,{id:'nb:'+p.sku,sku:p.sku,name:p.name,vendor:String(p.vendor||'').toUpperCase(),variant:p.base_colors||'',is_active:p.status!=='Discontinued',image_url:(typeof nbImgs==='function'?nbImgs(p)[0]:p.image_url)||null});});
   return [...m.values()];
 }
