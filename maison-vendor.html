@@ -6717,6 +6717,28 @@ async function nbCompress(file,max=1400,q=.82){
       URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('compress failed')),'image/jpeg',q);};
     img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Cannot read image'));};img.src=u;});
 }
+// Đẩy ảnh đại diện (ảnh đầu tiên) của sản phẩm mua đứt sang CRM (products.image_url) qua edge function sync-product-images-to-crm.
+async function nbpPushCrm(prods,quiet){
+  const items=prods.map(p=>({sku:p.sku,image_url:nbImgs(p)[0]||null}));
+  if(!items.length)return{ok:true,updated:0,missing:[]};
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    let upd=0,miss=[];
+    for(let i=0;i<items.length;i+=300){
+      const r=await fetch(`${FIN_URL}/functions/v1/sync-product-images-to-crm`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':FIN_KEY},body:JSON.stringify({items:items.slice(i,i+300)})});
+      if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,140));
+      const j=await r.json();upd+=j.updated||0;miss=miss.concat(j.missing||[]);
+    }
+    if(!quiet)toast(miss.length?`✅ Photos synced to CRM (${upd}). ⚠️ Not in CRM yet: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:`✅ Photos synced to CRM (${upd})`,miss.length?'var(--amber)':'var(--green)');
+    return{ok:true,updated:upd,missing:miss};
+  }catch(e){console.warn('[nbpPushCrm]',e);toast('⚠️ Photos saved here but CRM sync failed: '+(e.message||e)+' — use ⋯ menu → Re-push photos to CRM',"var(--amber)");return{ok:false};}
+}
+async function nbpResyncPhotos(){
+  const v=nbVendor();const ps=neobaProducts.filter(p=>String(p.vendor||v).toUpperCase()===String(v).toUpperCase()&&nbImgs(p).length);
+  if(!ps.length){toast('No products with photos to push','var(--amber)');return;}
+  if(!confirm(`Push main photo of ${ps.length} products to CRM?`))return;
+  toast('Pushing photos to CRM…','var(--text2)');await nbpPushCrm(ps);
+}
 async function nbpUpload(input){
   const p=neobaProducts.find(x=>x.sku===_nbpSku);if(!p)return;
   const files=[...input.files];input.value='';if(!files.length)return;
@@ -6731,7 +6753,7 @@ async function nbpUpload(input){
       cur.push(sb.storage.from('neoba-products').getPublicUrl(path).data.publicUrl);
     }
     const{error}=await sb.from('neoba_products').update({images:cur}).eq('vendor',nbVendor()).eq('sku',p.sku);if(error)throw error;
-    p.images=cur;_nbpIdx=cur.length-1;renderNbProduct();renderNbProducts();toast('✅ Photos uploaded','var(--green)');
+    p.images=cur;_nbpIdx=cur.length-1;renderNbProduct();renderNbProducts();toast('✅ Photos uploaded — syncing to CRM…','var(--green)');await nbpPushCrm([p]);
   }catch(e){console.error(e);toast('Upload error: '+(e.message||e)+' (did you run neoba-schema-v3.sql?)','var(--red)');}
 }
 async function nbpDelImg(i){
@@ -6740,7 +6762,7 @@ async function nbpDelImg(i){
   const{error}=await sb.from('neoba_products').update({images:cur}).eq('vendor',nbVendor()).eq('sku',p.sku);
   if(error){toast('Error: '+error.message,'var(--red)');return;}
   const m='/neoba-products/',k=(url||'').indexOf(m);if(k>=0)sb.storage.from('neoba-products').remove([decodeURIComponent(url.slice(k+m.length))]);
-  p.images=cur;_nbpIdx=0;renderNbProduct();renderNbProducts();
+  p.images=cur;_nbpIdx=0;renderNbProduct();renderNbProducts();nbpPushCrm([p]);
 }
 
 // ── Order modal ──
@@ -6989,6 +7011,7 @@ function nbAdminBar(){
         <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();fvPickExcel()">⬆ Import stock</button>
         <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
         <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();fvResyncAll()">🔄 Re-push colors &amp; stock to CRM</button>
+        <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();nbpResyncPhotos()">🔄 Re-push photos to CRM</button>
       </div></span>
       <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()" title="Upload many photos named SKU__Color.jpg">🖼️ Color photos</button>
       <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`;
