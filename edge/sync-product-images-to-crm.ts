@@ -32,17 +32,6 @@ function json(data: unknown, status = 200) {
 function crmHeaders(extra: Record<string, string> = {}) {
   return { apikey: CRM_KEY, Authorization: `Bearer ${CRM_KEY}`, 'Content-Type': 'application/json', ...extra };
 }
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey, x-client-info',
-};
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-}
-function crmHeaders(extra: Record<string, string> = {}) {
-  return { apikey: CRM_KEY, Authorization: `Bearer ${CRM_KEY}`, 'Content-Type': 'application/json', ...extra };
-}
 const S = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 Deno.serve(async (req: Request) => {
