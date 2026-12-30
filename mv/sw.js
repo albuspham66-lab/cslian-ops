@@ -11,6 +11,7 @@ self.addEventListener('push', function(event){
     badge: '/cslian-ops/mv-192.png',
     tag: d.tag || 'maison-chat',
     renotify: true,
+    vibrate: [120, 60, 120],
     data: { url: d.url || '/cslian-ops/maison-vendor.html' }
   };
   event.waitUntil(self.registration.showNotification(d.title || 'Maison De KCT', opts));
@@ -25,4 +26,9 @@ self.addEventListener('notificationclick', function(event){
     }
     return self.clients.openWindow(url);
   }));
+});
+
+// Khi trình duyệt tự đổi/hết hạn đăng ký: báo cho trang mở lại để đồng bộ (trang tự đồng bộ mỗi lần mở)
+self.addEventListener('pushsubscriptionchange', function(event){
+  event.waitUntil(self.clients.matchAll({ includeUncontrolled: true }).then(function(list){ list.forEach(function(c){ c.postMessage({ type: 'push-resync' }); }); }));
 });
