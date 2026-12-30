@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Document Converter</title>
+<!-- Bundled (base64, loaded on demand): SheetJS (Apache-2.0), mammoth (BSD-2), pdf-lib (MIT), pdf.js (Apache-2.0), pdfmake + Roboto (MIT / Apache-2.0), JSZip (MIT). -->
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header class="hd"><div class="lg">📄</div><h1>Document Converter</h1><span class="pv">🔒 Runs in your browser · no upload</span></header>
+<section id="presets"><p class="lb">Quick start</p><div id="pgrid"></div></section>
+<div id="work">
+  <main>
+    <div id="tabs" role="tablist"></div>
+    <div id="top">
+      <button class="b" id="add">＋ Add files</button>
+      <span class="sp"></span>
+      <button class="b" id="clear">Clear</button>
+      <button class="b" id="dlall" hidden>⬇ Download all (ZIP)</button>
+      <button class="b p" id="run">▶ Convert</button>
+    </div>
+    <div id="stats"></div>
+    <div id="track"><div id="bar"></div></div>
+    <div id="scroll">
+      <div id="empty"><div class="ic">📂</div><h2>Drop files here</h2><p>Word, Excel, CSV, JSON, PDF and images — convert, merge, split or extract text and tables. Everything stays on this computer.</p><p class="acc" style="color:var(--tx3)"></p><button class="b p" id="add2">Choose files</button></div>
+      <div class="sec" id="qh">Files</div>
+      <ul class="l" id="list"></ul>
+      <div class="sec" id="oh">Output · <span id="ohc"></span></div>
+      <ul class="l" id="outs"></ul>
+    </div>
+  </main>
+  <aside id="side"></aside>
+</div>
+<input type="file" id="file-in" multiple hidden>
+<div id="toast" role="status"></div>
+<!--LIBS-->
+<script>
+/*JS*/
+</script>
+</body>
+</html>
