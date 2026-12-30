@@ -52,7 +52,12 @@ Deno.serve(async (req: Request) => {
       const img = typeof it?.image_url === 'string' && /^https:\/\//.test(it.image_url) ? it.image_url.slice(0, 600) : null;
       const r = await fetch(`${CRM_URL}/rest/v1/products?sku=eq.${encodeURIComponent(sku)}`, {
         method: 'PATCH', headers: crmHeaders({ Prefer: 'return=representation' }),
-        body: JSON.stringify({ image_url: img, updated_at: now }),
+        body: JSON.stringify({
+          image_url: img, updated_at: now,
+          // chỉ khi client chủ động gửi giá (nút "Push prices to CRM")
+          ...(Number.isFinite(Number(it?.price)) && Number(it.price) > 0 ? { price: Number(it.price) } : {}),
+          ...(typeof it?.is_active === 'boolean' && Number(it?.price) > 0 ? { is_active: it.is_active } : {}),
+        }),
       });
       if (!r.ok) throw new Error(`${sku}: ${r.status} ${(await r.text()).slice(0, 200)}`);
       const rows = await r.json();
