@@ -8064,7 +8064,19 @@ input[type=date],input[type=month],input[type=time]{color-scheme:dark}
 <script>
 /* ===== Thông báo đẩy (Web Push) ===== */
 const MV_PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-async function mvPushReg(){return navigator.serviceWorker.register('mv/sw.js',{scope:'mv/'}).then(()=>navigator.serviceWorker.ready);}
+// Lưu ý: KHÔNG dùng navigator.serviceWorker.ready — nó chỉ xong khi có SW phủ ĐÚNG trang hiện tại, mà SW này có scope mv/
+// (không phủ maison-vendor.html) nên .ready treo mãi trên iPhone. Chờ chính registration vừa đăng ký được kích hoạt.
+async function mvPushReg(){
+  const reg=await navigator.serviceWorker.register('mv/sw.js',{scope:'mv/'});
+  if(reg.active)return reg;
+  const sw=reg.installing||reg.waiting;
+  if(!sw)return reg;
+  await new Promise((res,rej)=>{
+    if(sw.state==='activated')return res();
+    sw.addEventListener('statechange',()=>{if(sw.state==='activated')res();else if(sw.state==='redundant')rej(new Error('service worker cài không thành công'));});
+  });
+  return reg;
+}
 function mvB64(b){const p='='.repeat((4-b.length%4)%4),r=(b+p).replace(/-/g,'+').replace(/_/g,'/'),a=atob(r);return Uint8Array.from([...a].map(c=>c.charCodeAt(0)));}
 async function mvPushState(){
   if(!MV_PUSH_OK)return 'unsupported';
@@ -8102,7 +8114,7 @@ async function mvPushToggle(){
     const {publicKey}=await kr.json();
     if(!publicKey)throw new Error('máy chủ chưa cấu hình khóa VAPID');
     stage='đăng ký service worker';
-    const reg=await Promise.race([mvPushReg(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('service worker không sẵn sàng (thử đóng hẳn app rồi mở lại)')),12000))]);
+    const reg=await Promise.race([mvPushReg(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('service worker không sẵn sàng sau 20 giây (thử đóng hẳn app rồi mở lại)')),20000))]);
     stage='đăng ký nhận thông báo';
     let sub=await reg.pushManager.getSubscription();
     const subscribe=()=>reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:mvB64(publicKey)});
