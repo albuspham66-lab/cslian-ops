@@ -1161,11 +1161,13 @@ html #login-screen.lg::before{display:none !important}
       <div class="lg-brand">Đối tác Maison</div>
       <h1 class="lg-h">Đăng nhập</h1>
       <div class="lg-sub">Dùng email đối tác đã được cấp</div>
-      <label class="lg-f"><span class="lg-ic">@</span><input type="email" id="l-email" placeholder="Email đối tác" autocomplete="email"></label>
-      <label class="lg-f"><span class="lg-ic">&#9679;</span><input type="password" id="l-pass" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" onkeyup="var c=document.getElementById('lg-caps');if(c)c.style.display=(event.getModifierState&&event.getModifierState('CapsLock'))?'block':'none'"><button type="button" class="lg-eye" aria-label="Hiện mật khẩu" onclick="var i=document.getElementById('l-pass');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Hiện':'Ẩn'">Hiện</button></label>
+      <form id="login-form" method="post" action="#" autocomplete="on" onsubmit="event.preventDefault();doLogin();return false;" style="display:flex;flex-direction:column">
+      <label class="lg-f"><span class="lg-ic">@</span><input type="email" id="l-email" name="username" placeholder="Email đối tác" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+      <label class="lg-f"><span class="lg-ic">&#9679;</span><input type="password" id="l-pass" name="password" placeholder="Mật khẩu" autocomplete="current-password" required onkeyup="var c=document.getElementById('lg-caps');if(c)c.style.display=(event.getModifierState&&event.getModifierState('CapsLock'))?'block':'none'"></label>
       <div class="lg-caps" id="lg-caps" style="display:none">Caps Lock đang bật</div>
       <div id="login-err"></div>
-      <button class="lg-btn" onclick="doLogin()">Đăng nhập</button>
+      <button class="lg-btn" type="submit" id="lg-submit">Đăng nhập</button>
+    </form>
     </div>
   </div>
 </div>
@@ -2316,10 +2318,15 @@ async function doLogin(){
   const err=document.getElementById('login-err');
   err.style.display='none';
   if(!email||!pass){err.textContent='Vui lòng nhập đầy đủ.';err.style.display='block';return;}
-  const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
-  if(error){err.textContent=error.message;err.style.display='block';return;}
-  currentUser=data.user;
-  await afterLogin();
+  const btn=document.getElementById('lg-submit');if(btn){if(btn.disabled)return;btn.disabled=true;}
+  try{
+    const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error){err.textContent=(/invalid login/i.test(error.message)?'Sai email hoặc mật khẩu.':error.message);err.style.display='block';return;}
+    currentUser=data.user;
+    // Chrome/Android: yêu cầu trình duyệt lưu mật khẩu (Credential Management API)
+    try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){await navigator.credentials.store(new PasswordCredential({id:email,password:pass,name:email}));}}catch(e){}
+    await afterLogin();
+  }finally{if(btn)btn.disabled=false;}
 }
 
 async function afterLogin(){
@@ -2339,6 +2346,7 @@ async function _afterLogin(){
   try{await loadAll();}catch(e){console.error('loadAll',e);toast('Một số dữ liệu tải lỗi — xem console','var(--amber)');}
   try{subscribeRealtime();}catch(e){console.error('realtime',e);}
   await startWorkspace();   // luôn chạy để áp menu theo quyền, kể cả khi loadAll lỗi
+  try{mvPushSync();setTimeout(mvPushBanner,2500);}catch(e){}
 }
 
 async function doLogout(){
@@ -8092,7 +8100,41 @@ async function mvPushOff(keepBrowserSub){
   try{await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);}catch(e){}
   await sub.unsubscribe();
 }
+// Đồng bộ thiết bị lên máy chủ mỗi lần mở app/đăng nhập (subscription có thể bị đổi/hết hạn, hoặc bị xoá khi đăng xuất)
+async function mvPushSync(){
+  try{
+    if(!MV_PUSH_OK||!currentUser||Notification.permission!=='granted')return;
+    const kr=await fetch(FIN_URL+'/functions/v1/push-notify',{headers:{apikey:FIN_KEY}});if(!kr.ok)return;
+    const {publicKey}=await kr.json();if(!publicKey)return;
+    const reg=await Promise.race([mvPushReg(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('sw timeout')),12000))]);
+    try{reg.update();}catch(e){}
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:mvB64(publicKey)});}catch(e){return;}}
+    const j=sub.toJSON();
+    await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:currentUser.id,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+  }catch(e){console.warn('[push sync]',e);}finally{try{mvPushUi();}catch(e){}}
+}
+// Banner mời bật thông báo (nút trong menu khó thấy trên điện thoại)
+function mvPushBanner(){
+  try{
+    if(document.getElementById('mv-push-banner'))return;
+    const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    if(MV_PUSH_OK&&Notification.permission!=='default')return;
+    if(!MV_PUSH_OK&&!(ios&&!standalone))return;
+    const t=+localStorage.getItem('mvPushSnooze')||0;if(Date.now()<t)return;
+    const d=document.createElement('div');d.id='mv-push-banner';
+    d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:9990;background:#1b1d2b;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.45);color:#f0f2f8;font-size:13px;max-width:520px;margin:0 auto';
+    const txt=MV_PUSH_OK?'🔔 Bật thông báo để nhận tin nhắn mới ngay cả khi không mở app.':'🔔 iPhone: bấm <b>Chia sẻ → Thêm vào Màn hình chính</b>, mở app từ biểu tượng đó rồi bật thông báo.';
+    d.innerHTML='<div style="flex:1;line-height:1.4">'+txt+'</div>'+(MV_PUSH_OK?'<button id="mv-pb-on" class="btn btn-primary btn-sm" style="white-space:nowrap">Bật</button>':'')+'<button id="mv-pb-x" class="btn btn-ghost btn-sm" style="white-space:nowrap">Để sau</button>';
+    document.body.appendChild(d);
+    const close=()=>{d.remove();};
+    d.querySelector('#mv-pb-x').onclick=()=>{try{localStorage.setItem('mvPushSnooze',String(Date.now()+3*86400000));}catch(e){}close();};
+    const on=d.querySelector('#mv-pb-on');if(on)on.onclick=()=>{close();mvPushToggle();};
+  }catch(e){}
+}
 window.addEventListener('load',()=>setTimeout(mvPushUi,1500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(mvPushSync,800);});
 </script>
 <script id="fv-js">
 /* ═══ Màu · tồn kho · ảnh theo màu (Maison = nơi gốc, đồng bộ sang CRM) ═══ */
