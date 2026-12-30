@@ -1582,6 +1582,10 @@ html #login-screen.lg::before{display:none !important}
             <label class="fl">Tỷ giá quy đổi (USD→VND)</label>
             <input type="number" id="recon-exchange-rate" value="25000" step="1" min="1" style="width:140px;">
           </div>
+          <div class="fg" style="margin:0;">
+            <label class="fl">VAT áp dụng cho đợt này</label>
+            <select id="recon-vat" onchange="try{renderReconPreviewList()}catch(e){}" style="width:190px;"><option value="0.08">8% (BLT chịu 4%)</option><option value="0.1">10% (BLT chịu 5%)</option></select>
+          </div>
           <button class="btn btn-gold btn-sm" onclick="openReconPreview()">Xem trước đơn đủ điều kiện</button>
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:8px;">
@@ -4278,6 +4282,13 @@ function reconRatesOfBatch(b){
   if(T>0&&v>0){const r=Math.round(v/T*100)/100;if(r===0.08||r===0.10)return {vat:r,blt:r/2};}
   return reconRatesAt(b.sent_at||b.created_at);
 }
+// Thuế suất cho đợt đang lập: lấy theo ô chọn (mặc định theo ngày: từ 01/01/2027 là 10%)
+function reconRatesSel(){
+  const el=document.getElementById('recon-vat');const v=el?parseFloat(el.value):NaN;
+  if(v===0.08||v===0.1)return {vat:v,blt:v/2};
+  return reconRatesAt();
+}
+window.addEventListener('load',()=>{const el=document.getElementById('recon-vat');if(el)el.value=String(reconRatesAt().vat);});
 const rcPct=x=>String(Math.round(x*1000)/10).replace('.',',');
 const RECON_STATUS_LABEL={draft:'Nháp',sent:'Đã gửi vendor',flagged:'Vendor báo sai',approved:'Đã duyệt'};
 const RECON_STATUS_COLOR={draft:'var(--text3)',sent:'var(--blue)',flagged:'var(--red)',approved:'var(--green)'};
@@ -4402,7 +4413,7 @@ function renderReconPreviewList(){
         <td>${vendorTag(o.vendor)}</td>
         <td class="num">${fmtUSD(o.total_amount)}</td>
         <td class="num" style="color:var(--gold);">${fmtUSD(totalCommOf(o))}</td>
-        <td class="num">${fmtUSD(totalCommOf(o)*(1+reconRatesAt().blt))}</td>
+        <td class="num">${fmtUSD(totalCommOf(o)*(1+reconRatesSel().blt))}</td>
       </tr>`).join('');
   }
   document.getElementById('recon-page-label').textContent=`Page ${_reconPage} of ${totalPages} (${fullList.length} orders)`;
@@ -4458,9 +4469,10 @@ async function createReconBatch(){
     }).filter(Boolean);
     const T=items.reduce((s,i)=>s+i.thanh_tien,0)+_reconCustomItems.reduce((s,c)=>s+c.commission+c.priceGap,0);
     const exchangeRate=parseFloat(document.getElementById('recon-exchange-rate').value)||25000;
+    const RS=reconRatesSel();
     const{data:batch,error:be}=await sb.from('reconciliation_batches').insert({
       period_label:label,status:'sent',created_by:currentUser.id,sent_at:new Date().toISOString(),
-      total_thanh_tien:T,total_blt_pay:T*(1+reconRatesAt().blt),total_vat:T*reconRatesAt().vat,total_kct_net:T*(1-reconRatesAt().blt),
+      total_thanh_tien:T,total_blt_pay:T*(1+RS.blt),total_vat:T*RS.vat,total_kct_net:T*(1-RS.blt),
       exchange_rate:exchangeRate
     }).select().single();
     if(be)throw be;
@@ -4475,7 +4487,7 @@ async function createReconBatch(){
     const totalCount=items.length+_reconCustomItems.length;
     await sb.from('notifications').insert({
       type:'recon_sent',batch_id:batch.id,is_read:false,audience:'vendor',
-      message:`📋 Đợt đối soát "${label}" đã gửi — ${totalCount} dòng, tổng BLT trả ${fmtUSD(T*(1+reconRatesAt().blt))}`
+      message:`📋 Đợt đối soát "${label}" đã gửi — ${totalCount} dòng, tổng BLT trả ${fmtUSD(T*(1+RS.blt))}`
     });
     closeModal('m-recon-preview');
     document.getElementById('recon-new-label').value='';
