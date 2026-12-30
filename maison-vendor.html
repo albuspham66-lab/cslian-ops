@@ -1923,6 +1923,13 @@ html #login-screen.lg::before{display:none !important}
 </div>
 
 <!-- NeoBa workspace: product editor (admin) -->
+<div class="mbg" id="m-nbcr">
+  <div class="modal" style="max-width:640px;width:96vw;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title">CRM price rules</div>
+    <div id="nbcr-body"></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-nbcr')">Cancel</button><button class="btn btn-gold" onclick="nbCrmRulesSave()">Save rules</button></div>
+  </div>
+</div>
 <div class="mbg" id="m-nbpe">
   <div class="modal" style="max-width:860px;width:96vw;max-height:92vh;overflow-y:auto;">
     <div class="modal-title" id="nbpe-title">Product</div>
@@ -6759,18 +6766,75 @@ async function nbCompress(file,max=1400,q=.82){
     img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Cannot read image'));};img.src=u;});
 }
 // Đẩy ảnh đại diện (ảnh đầu tiên) của sản phẩm mua đứt sang CRM (products.image_url) qua edge function sync-product-images-to-crm.
-async function nbpPushCrm(prods,quiet){
-  const items=prods.map(p=>({sku:p.sku,image_url:nbImgs(p)[0]||null}));
+
+// ── CRM price: gợi ý theo dòng sản phẩm + nhập tay ──
+const nbCrmRules=()=>{const r=portalSettings.neoba_crm_rules;return(r&&typeof r==='object')?r:{};};
+function nbCrmSuggest(cat,cost){
+  cost=Number(cost);if(!(cost>0))return null;
+  const R=nbCrmRules(),ru=R[cat||'']||R._default;if(!ru||!(Number(ru.v)>0||ru.m==='add'))return null;
+  let v=ru.m==='add'?cost+Number(ru.v||0):cost*Number(ru.v);
+  const st=Number(R._round)||0;if(st>0)v=Math.round(v/st)*st;else v=Math.round(v*100)/100;
+  return v;
+}
+function nbCrmRulesOpen(){
+  const R=nbCrmRules(),cats=nbCatList();
+  const row=(k,label)=>{const ru=R[k]||{};return`<div style="display:grid;grid-template-columns:1fr 130px 100px 120px;gap:8px;align-items:center;margin-bottom:6px;" data-k="${escH(k)}">
+    <div style="font-size:13px;">${escH(label)}</div>
+    <select class="crr-m" onchange="nbCrmRulesPrev()"><option value="mult"${ru.m!=='add'?' selected':''}>× multiply</option><option value="add"${ru.m==='add'?' selected':''}>+ add USD</option></select>
+    <input type="number" step="any" class="crr-v" value="${ru.v??''}" placeholder="e.g. 1.25" oninput="nbCrmRulesPrev()">
+    <div class="crr-p" style="font-size:12px;color:var(--text3);"></div></div>`;};
+  document.getElementById('nbcr-body').innerHTML=`<div class="nbm-hint" style="margin-bottom:10px;">Suggested CRM price = Price Cost × multiplier (or + fixed USD). Rules are per product category; products can still be overridden by hand. Preview uses a Cost of $100.</div>
+    ${row('_default','Default (other categories)')}${cats.map(c=>row(c,c)).join('')}
+    <div style="display:grid;grid-template-columns:1fr 230px;gap:8px;align-items:center;margin-top:10px;"><div style="font-size:13px;">Round suggested price to</div>
+    <select id="crr-round" onchange="nbCrmRulesPrev()"><option value="0">No rounding (cents)</option><option value="1"${R._round==1?' selected':''}>Nearest $1</option><option value="5"${R._round==5?' selected':''}>Nearest $5</option></select></div>`;
+  openModal('m-nbcr');nbCrmRulesPrev();
+}
+function nbCrmRulesRead(){
+  const R={};document.querySelectorAll('#nbcr-body [data-k]').forEach(d=>{const v=parseFloat(d.querySelector('.crr-v').value);
+    if(v>0||(d.querySelector('.crr-m').value==='add'&&d.querySelector('.crr-v').value!==''))R[d.dataset.k]={m:d.querySelector('.crr-m').value,v};});
+  R._round=Number(document.getElementById('crr-round').value)||0;return R;
+}
+function nbCrmRulesPrev(){
+  const R=nbCrmRulesRead(),sv=portalSettings.neoba_crm_rules;portalSettings.neoba_crm_rules=R;
+  document.querySelectorAll('#nbcr-body [data-k]').forEach(d=>{const x=R[d.dataset.k]?nbCrmSuggest(d.dataset.k==='_default'?'__none__':d.dataset.k,100):null;d.querySelector('.crr-p').textContent=x!=null?'$100 → '+fmtUSD(x):'—';});
+  portalSettings.neoba_crm_rules=sv;
+}
+async function nbCrmRulesSave(){
+  const R=nbCrmRulesRead();
+  try{
+    const{error}=await sb.from('portal_settings').upsert([{key:nbKey('neoba_crm_rules'),value:R,updated_at:new Date().toISOString()}],{onConflict:'key'});
+    if(error)throw error;portalSettings.neoba_crm_rules=R;closeModal('m-nbcr');toast('✅ CRM price rules saved','var(--green)');
+  }catch(e){toast('Error: '+(e.message||e),'var(--red)');}
+}
+async function nbpPushPrices(){
+  const ps=neobaProducts.filter(p=>Number(p.crm_price)>0);
+  if(!ps.length){toast('No product has a CRM price yet','var(--amber)');return;}
+  if(!confirm('Update the CRM price of '+ps.length+' products (and create any SKU missing in the CRM)? Prices edited in the CRM will be overwritten.'))return;
+  toast('Pushing prices to CRM…','var(--text2)');
+  const r=await nbpPushCrm(ps,true,true,true);
+  toast(r&&r.ok===false?'⚠️ Price push failed':'✅ Prices pushed to CRM ('+ps.length+')',r&&r.ok===false?'var(--amber)':'var(--green)');
+}
+async function nbpPushCrm(prods,quiet,createMissing,withPrice){
+  // createMissing: SKU chưa có trên CRM thì TẠO mới (tên, hãng, giá nhận tại kho = Price Cost, màu). SKU đã có thì chỉ cập nhật ảnh — không ghi đè tên/giá của CRM.
+  const items=prods.map(p=>{const it={sku:p.sku,image_url:nbImgs(p)[0]||null};
+    const cp=Number(p.crm_price)||0;
+    if(withPrice&&cp>0){it.price=cp;it.is_active=(p.status||'Active')==='Active';}   // chỉ khi bấm "Push prices to CRM"
+    if(createMissing)it.create={name:p.name||p.sku,brand:nbName(),price:cp,description:'Giá nhận tại kho (Pickup only)',variant:p.base_colors?('Màu: '+p.base_colors):null,
+      is_active:cp>0&&(p.status||'Active')==='Active'};   // chưa có CRM price → tạo ở trạng thái ẩn, sale không lên invoice nhầm giá
+    return it;});
   if(!items.length)return{ok:true,updated:0,missing:[]};
   try{
     const{data:{session}}=await sb.auth.getSession();
-    let upd=0,miss=[];
+    let upd=0,miss=[],crt=[];
     for(let i=0;i<items.length;i+=300){
       const r=await fetch(`${FIN_URL}/functions/v1/sync-product-images-to-crm`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':FIN_KEY},body:JSON.stringify({items:items.slice(i,i+300)})});
       if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,140));
-      const j=await r.json();upd+=j.updated||0;miss=miss.concat(j.missing||[]);
+      const j=await r.json();upd+=j.updated||0;miss=miss.concat(j.missing||[]);crt=crt.concat(j.created||[]);
     }
-    if(!quiet)toast(miss.length?`✅ Photos synced to CRM (${upd}). ⚠️ Not in CRM yet: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:`✅ Photos synced to CRM (${upd})`,miss.length?'var(--amber)':'var(--green)');
+    const hid=crt.filter(k=>!(Number((prods.find(x=>x.sku.toUpperCase()===k)||{}).crm_price)>0));
+    if(!quiet&&hid.length)toast('⚠️ Created in CRM but HIDDEN (no CRM price): '+hid.join(', ')+' — set CRM price and save to activate','var(--amber)');
+    else if(!quiet&&crt.length)toast('✅ Created in CRM: '+crt.join(', ')+(miss.length?'':' · photos synced'),'var(--green)');
+    else if(!quiet)toast(miss.length?`✅ Photos synced to CRM (${upd}). ⚠️ Not in CRM yet: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:`✅ Photos synced to CRM (${upd})`,miss.length?'var(--amber)':'var(--green)');
     return{ok:true,updated:upd,missing:miss};
   }catch(e){console.warn('[nbpPushCrm]',e);toast('⚠️ Photos saved here but CRM sync failed: '+(e.message||e)+' — use ⋯ menu → Re-push photos to CRM',"var(--amber)");return{ok:false};}
 }
@@ -7079,6 +7143,8 @@ function nbAdminBar(){
         <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
         <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();fvResyncAll()">🔄 Re-push colors &amp; stock to CRM</button>
         <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();nbpResyncPhotos()">🔄 Re-push photos to CRM</button>
+        <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();nbpPushPrices()">💲 Push prices to CRM</button>
+        <button class="btn btn-ghost btn-sm" style="display:flex;width:100%;justify-content:flex-start;margin:3px 0;" onclick="nbpMenu();nbCrmRulesOpen()">⚙️ CRM price rules</button>
       </div></span>
       <button class="btn btn-ghost btn-sm" onclick="fvPickImgs()" title="Upload many photos named SKU__Color.jpg">🖼️ Color photos</button>
       <button class="btn btn-gold btn-sm" onclick="openNbpEdit(null)">+ New product</button>`;
@@ -7093,10 +7159,22 @@ function nbpMenu(ev){
   if(show)setTimeout(()=>document.addEventListener('click',()=>{m.style.display='none'},{once:true}),0);
 }
 // ── Editor ──
-let _nbpeSku=null,_nbpeAdds=[];
+let _nbpeSku=null,_nbpeAdds=[],_nbpeCrmMan=false;
+function nbpeCrmHint(){
+  const h=document.getElementById('nbpe-crm-hint');if(!h)return;
+  const sg=nbCrmSuggest(document.getElementById('nbpe-category')?.value,document.getElementById('nbpe-cost_excl')?.value);
+  h.innerHTML=(sg!=null?`Suggested: <b>${fmtUSD(sg)}</b> · `:'No rule for this category · ')+(_nbpeCrmMan?'<span style="color:var(--amber);">manual</span>':'<span style="color:var(--green);">auto</span>')
+    +(_nbpeCrmMan&&sg!=null?` · <a href="#" onclick="nbpeCrmUse();return false;" style="color:var(--gold);">use suggestion</a>`:'')
+    +(!(Number(document.getElementById('nbpe-crm_price')?.value)>0)?' · <span style="color:var(--red);">empty → hidden in CRM</span>':'');
+}
+function nbpeCrmAuto(){if(_nbpeCrmMan){nbpeCrmHint();return;}
+  const sg=nbCrmSuggest(document.getElementById('nbpe-category')?.value,document.getElementById('nbpe-cost_excl')?.value),e=document.getElementById('nbpe-crm_price');
+  if(e)e.value=sg!=null?sg:'';nbpeCrmHint();}
+function nbpeCrmManual(){_nbpeCrmMan=document.getElementById('nbpe-crm_price').value!=='';nbpeCrmHint();}
+function nbpeCrmUse(){_nbpeCrmMan=false;nbpeCrmAuto();}
 const NBPE_FIELDS=[
   ['sku','SKU / Model code','text'],['category','Product Category','cat'],['name','Product Name','text'],['status','Status','status'],
-  ['cost_excl','Price Cost (USD, excl. VAT)','number'],['effective_date','Price effective date','date'],
+  ['cost_excl','Price Cost (USD, excl. VAT)','number'],['crm_price','CRM price (USD) — selling price in CRM','crm'],['effective_date','Price effective date','date'],
   ['base_colors','Body colors (comma separated)','text'],['leather_colors','Upholstery colors','text'],
   ['ship_est','Ship Est (USD)','number'],['weight_lbs','Weight (lbs)','number'],['lead_days','Production lead time (days)','number'],['warranty','Warranty Time','text'],
   ['moq','MOQ','number'],['per_pallet','Units per pallet','number'],['box_l','Box length (in)','number'],['box_w','Box width (in)','number'],['box_h','Box height (in)','number'],
@@ -7116,6 +7194,7 @@ function openNbpEdit(sku){
     let inp;
     if(t==='cat')inp=`<select id="nbpe-${k}"><option value=""></option>${nbCatList().map(c=>`<option${p?.category===c?' selected':''}>${escH(c)}</option>`).join('')}</select>`;
     else if(t==='status')inp=`<select id="nbpe-${k}"><option${(p?.status||'Active')==='Active'?' selected':''}>Active</option><option${p?.status==='Discontinued'?' selected':''}>Discontinued</option></select>`;
+    else if(t==='crm')inp=`<input type="number" step="any" id="nbpe-crm_price" value="${v(k)}" oninput="nbpeCrmManual()" placeholder="auto-suggested"><div class="nbm-hint" id="nbpe-crm-hint" style="margin-top:4px;"></div>`;
     else if(t==='area')inp=`<textarea id="nbpe-${k}" rows="2">${v(k)}</textarea>`;
     else inp=`<input type="${t==='number'?'number':t==='date'?'date':'text'}" ${t==='number'?'step="any"':''} id="nbpe-${k}" value="${v(k)}"${ro}>`;
     return`<div class="fg${t==='area'?' span2':''}"><label class="fl">${l}</label>${inp}</div>`;
@@ -7125,6 +7204,9 @@ function openNbpEdit(sku){
     <div class="nbm-sec" style="margin-top:14px;">Add-ons</div><div id="nbpe-adds"></div>
     <button class="btn btn-ghost btn-sm" onclick="nbpeAddRow()">+ Add-on</button>`;
   nbpeRenderAdds();
+  _nbpeCrmMan=!!(p&&p.crm_price_manual&&p.crm_price!=null);
+  ['nbpe-cost_excl','nbpe-category'].forEach(i=>{const e=document.getElementById(i);if(e){e.addEventListener('input',nbpeCrmAuto);e.addEventListener('change',nbpeCrmAuto);}});
+  if(!p)nbpeCrmAuto();else nbpeCrmHint();
   openModal('m-nbpe');
 }
 function nbpeRenderAdds(){
@@ -7149,12 +7231,14 @@ async function nbpeSave(){
     effective_date:sv('effective_date'),base_colors:sv('base_colors'),leather_colors:sv('leather_colors'),features:sv('features'),
     ship_est:nv('ship_est'),weight_lbs:nv('weight_lbs'),lead_days:nv('lead_days'),warranty:sv('warranty'),moq:nv('moq'),per_pallet:nv('per_pallet'),
     box_l:nv('box_l'),box_w:nv('box_w'),box_h:nv('box_h'),certs:sv('certs'),voltage:sv('voltage'),origin:sv('origin'),spec_url:sv('spec_url'),price_terms:sv('price_terms'),
+    crm_price:nv('crm_price'),crm_price_manual:_nbpeCrmMan&&nv('crm_price')!==null,
     updated_at:new Date().toISOString()};
   const adds=_nbpeAdds.filter(a=>(a.name||'').trim()||(a.code||'').trim()).map((a,i)=>({vendor:nbVendor(),code:(a.code||'').trim()||`${sku}-AD${Date.now()%100000}${i}`,sku,name:(a.name||'').trim(),
     cost_input:num(a.cost_excl)*(incl?1+rate:1),cost_excl:num(a.cost_excl),status:a.status||'Active',updated_at:row.updated_at}));
   if(new Set(adds.map(a=>a.code)).size!==adds.length){toast('Duplicate add-on codes','var(--amber)');return;}
   try{
     let r=await sb.from('neoba_products').upsert(row,{onConflict:'vendor,sku'});
+    if(r.error&&/crm_price/.test(r.error.message||'')){const{crm_price,crm_price_manual,...rest}=row;r=await sb.from('neoba_products').upsert(rest,{onConflict:'vendor,sku'});toast('⚠️ Run neoba-crm-price.sql to store CRM price','var(--amber)');}
     if(r.error&&/ship_est/.test(r.error.message||'')){const{ship_est,...rest}=row;r=await sb.from('neoba_products').upsert(rest,{onConflict:'vendor,sku'});toast('⚠️ Run neoba-schema-v3.sql to store Ship Est','var(--amber)');}
     if(r.error)throw r.error;
     if(adds.length){const e=await sb.from('neoba_addons').upsert(adds,{onConflict:'vendor,code'});if(e.error)throw e.error;}
@@ -7163,6 +7247,8 @@ async function nbpeSave(){
     await loadNeoba();closeModal('m-nbpe');renderNbProducts();renderNbCatalog();
     if(document.getElementById('m-nbp').classList.contains('open')){_nbpSku=sku;renderNbProduct();}
     toast('✅ Product saved','var(--green)');
+    // Đồng bộ sang CRM: tạo SKU mới nếu CRM chưa có (để sale lên invoice được), có ảnh thì gửi kèm
+    try{const np=neobaProducts.find(x=>x.sku===sku);if(np)nbpPushCrm([np],false,true);}catch(e){console.warn(e);}
   }catch(e){console.error(e);toast('Error: '+(e.message||e),'var(--red)');}
 }
 async function nbpeDelete(){

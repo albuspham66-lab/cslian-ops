@@ -1,5 +1,5 @@
 // Edge Function: sync-product-images-to-crm (v1) — deploy: Finance/Maison project (jggfmpihfisbusnbzyoi)
-// Maison → CRM: ảnh đại diện sản phẩm của vendor mua đứt (C&T / NeoBa). Chỉ cập nhật cột products.image_url của SKU đã có trên CRM.
+// Maison → CRM: ảnh đại diện sản phẩm của vendor mua đứt (C&T / NeoBa). Cập nhật products.image_url của SKU đã có trên CRM; nếu item có `create` và SKU CHƯA có thì tạo mới sản phẩm (không ghi đè tên/giá của SKU đã có).
 // Body: { items: [{ sku, image_url }] }  (image_url = null để xoá ảnh). Dùng lại secret CRM_SERVICE_KEY đã có. Verify JWT: giống sync-variants-to-crm.
 const CRM_URL = 'https://ajsakaddylbpppxlidfe.supabase.co';
 const CRM_KEY = Deno.env.get('CRM_SERVICE_KEY') ?? '';
@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
   const items: any[] = Array.isArray(body?.items) ? body.items : [];
   if (items.length > 500) return json({ error: 'Too many items (max 500 per call)' }, 400);
   const now = new Date().toISOString();
-  let updated = 0; const missing: string[] = [];
+  let updated = 0; const missing: string[] = []; const created: string[] = [];
   try {
     for (const it of items) {
       const sku = S(it?.sku, 60).toUpperCase();
@@ -52,14 +52,32 @@ Deno.serve(async (req: Request) => {
       const img = typeof it?.image_url === 'string' && /^https:\/\//.test(it.image_url) ? it.image_url.slice(0, 600) : null;
       const r = await fetch(`${CRM_URL}/rest/v1/products?sku=eq.${encodeURIComponent(sku)}`, {
         method: 'PATCH', headers: crmHeaders({ Prefer: 'return=representation' }),
-        body: JSON.stringify({ image_url: img, updated_at: now }),
+        body: JSON.stringify({
+          image_url: img, updated_at: now,
+          // chỉ khi client chủ động gửi giá (nút "Push prices to CRM")
+          ...(Number.isFinite(Number(it?.price)) && Number(it.price) > 0 ? { price: Number(it.price) } : {}),
+          ...(typeof it?.is_active === 'boolean' && Number(it?.price) > 0 ? { is_active: it.is_active } : {}),
+        }),
       });
       if (!r.ok) throw new Error(`${sku}: ${r.status} ${(await r.text()).slice(0, 200)}`);
       const rows = await r.json();
-      if (Array.isArray(rows) && rows.length) updated += rows.length; else missing.push(sku);
+      if (Array.isArray(rows) && rows.length) { updated += rows.length; continue; }
+      const c = it?.create;
+      if (c && typeof c === 'object' && S(c.name, 300)) {
+        const ins = await fetch(`${CRM_URL}/rest/v1/products`, {
+          method: 'POST', headers: crmHeaders({ Prefer: 'return=minimal' }),
+          body: JSON.stringify({
+            sku, name: S(c.name, 300), brand: S(c.brand, 60) || null, price: Math.max(0, Number(c.price) || 0),
+            description: S(c.description, 500) || null, variant: S(c.variant, 500) || null,
+            image_url: img, is_active: c.is_active !== false, in_stock: true, created_at: now, updated_at: now,
+          }),
+        });
+        if (!ins.ok) throw new Error(`${sku}: create ${ins.status} ${(await ins.text()).slice(0, 200)}`);
+        created.push(sku);
+      } else missing.push(sku);
     }
-    console.log('[sync-product-images-to-crm] OK', { updated, missing });
-    return json({ ok: true, updated, missing });
+    console.log('[sync-product-images-to-crm] OK', { updated, created, missing });
+    return json({ ok: true, updated, created, missing });
   } catch (e) {
     console.error('[sync-product-images-to-crm] FAILED', e);
     return json({ error: 'CRM sync failed', detail: String((e as Error)?.message ?? e) }, 500);
