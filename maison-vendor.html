@@ -6759,18 +6759,22 @@ async function nbCompress(file,max=1400,q=.82){
     img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Cannot read image'));};img.src=u;});
 }
 // Đẩy ảnh đại diện (ảnh đầu tiên) của sản phẩm mua đứt sang CRM (products.image_url) qua edge function sync-product-images-to-crm.
-async function nbpPushCrm(prods,quiet){
-  const items=prods.map(p=>({sku:p.sku,image_url:nbImgs(p)[0]||null}));
+async function nbpPushCrm(prods,quiet,createMissing){
+  // createMissing: SKU chưa có trên CRM thì TẠO mới (tên, hãng, giá nhận tại kho = Price Cost, màu). SKU đã có thì chỉ cập nhật ảnh — không ghi đè tên/giá của CRM.
+  const items=prods.map(p=>{const it={sku:p.sku,image_url:nbImgs(p)[0]||null};
+    if(createMissing)it.create={name:p.name||p.sku,brand:nbName(),price:Number(p.cost_excl)||0,description:'Giá nhận tại kho (Pickup only)',variant:p.base_colors?('Màu: '+p.base_colors):null,is_active:(p.status||'Active')==='Active'};
+    return it;});
   if(!items.length)return{ok:true,updated:0,missing:[]};
   try{
     const{data:{session}}=await sb.auth.getSession();
-    let upd=0,miss=[];
+    let upd=0,miss=[],crt=[];
     for(let i=0;i<items.length;i+=300){
       const r=await fetch(`${FIN_URL}/functions/v1/sync-product-images-to-crm`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||''),'apikey':FIN_KEY},body:JSON.stringify({items:items.slice(i,i+300)})});
       if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,140));
-      const j=await r.json();upd+=j.updated||0;miss=miss.concat(j.missing||[]);
+      const j=await r.json();upd+=j.updated||0;miss=miss.concat(j.missing||[]);crt=crt.concat(j.created||[]);
     }
-    if(!quiet)toast(miss.length?`✅ Photos synced to CRM (${upd}). ⚠️ Not in CRM yet: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:`✅ Photos synced to CRM (${upd})`,miss.length?'var(--amber)':'var(--green)');
+    if(!quiet&&crt.length)toast('✅ Created in CRM: '+crt.join(', ')+(miss.length?'':' · photos synced'),'var(--green)');
+    else if(!quiet)toast(miss.length?`✅ Photos synced to CRM (${upd}). ⚠️ Not in CRM yet: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:`✅ Photos synced to CRM (${upd})`,miss.length?'var(--amber)':'var(--green)');
     return{ok:true,updated:upd,missing:miss};
   }catch(e){console.warn('[nbpPushCrm]',e);toast('⚠️ Photos saved here but CRM sync failed: '+(e.message||e)+' — use ⋯ menu → Re-push photos to CRM',"var(--amber)");return{ok:false};}
 }
@@ -7163,6 +7167,8 @@ async function nbpeSave(){
     await loadNeoba();closeModal('m-nbpe');renderNbProducts();renderNbCatalog();
     if(document.getElementById('m-nbp').classList.contains('open')){_nbpSku=sku;renderNbProduct();}
     toast('✅ Product saved','var(--green)');
+    // Đồng bộ sang CRM: tạo SKU mới nếu CRM chưa có (để sale lên invoice được), có ảnh thì gửi kèm
+    try{const np=neobaProducts.find(x=>x.sku===sku);if(np)nbpPushCrm([np],false,true);}catch(e){console.warn(e);}
   }catch(e){console.error(e);toast('Error: '+(e.message||e),'var(--red)');}
 }
 async function nbpeDelete(){
