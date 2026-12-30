@@ -8069,16 +8069,19 @@ async function mvPushUi(){
   if(lbl)lbl.textContent=st==='on'?'Tắt thông báo':'Bật thông báo';
 }
 async function mvPushToggle(){
+  if(window._mvPushBusy)return;window._mvPushBusy=true;   // chặn chạy chồng với mvPushSync / bấm đúp
   let stage='bắt đầu';
   try{
     if(!MV_PUSH_OK){toast('iPhone: hãy cài ứng dụng ra Màn hình chính (Chia sẻ → Thêm vào Màn hình chính) rồi mở lại từ biểu tượng đó để bật thông báo.','var(--amber)');return;}
     // Xin quyền NGAY trong thao tác chạm (trước mọi await khác) — iOS/Android chặn hộp thoại nếu gọi muộn
     let perm=Notification.permission;
     if(perm==='denied'){toast('Thông báo đang bị chặn — vào Cài đặt của trình duyệt/điện thoại → Maison → Thông báo để cho phép.','var(--red)');return;}
+    // Chỉ TẮT khi lúc bấm thiết bị ĐANG bật. Vừa cấp quyền xong thì luôn là BẬT (tránh tự tắt do trạng thái đổi giữa chừng).
+    let wasOn=false;
     if(perm==='default'){stage='xin quyền thông báo';perm=await Notification.requestPermission();
       if(perm!=='granted'){toast('Bạn chưa cho phép thông báo ('+perm+').','var(--amber)');mvPushUi();return;}}
-    stage='kiểm tra trạng thái';
-    if(await mvPushState()==='on'){await mvPushOff(false);toast('Đã tắt thông báo trên thiết bị này.');mvPushUi();return;}
+    else{stage='kiểm tra trạng thái';wasOn=(await mvPushState())==='on';}
+    if(wasOn){await mvPushOff(false);toast('Đã tắt thông báo trên thiết bị này.');mvPushUi();return;}
     stage='lấy khóa từ máy chủ (push-notify)';
     const kr=await fetch(FIN_URL+'/functions/v1/push-notify',{headers:{apikey:FIN_KEY}});
     if(kr.status===404)throw new Error('chưa deploy function push-notify');
@@ -8099,6 +8102,7 @@ async function mvPushToggle(){
     toast('✅ Đã bật thông báo tin nhắn trên thiết bị này.','var(--green)');
     mvPushUi();
   }catch(e){console.error('[push]',stage,e);toast('Không bật được thông báo (bước: '+stage+'): '+(e.message||e.name||e),'var(--red)');}
+  finally{window._mvPushBusy=false;}
 }
 async function mvPushTest(){
   try{
@@ -8120,7 +8124,7 @@ async function mvPushOff(keepBrowserSub){
 // Đồng bộ thiết bị lên máy chủ mỗi lần mở app/đăng nhập (subscription có thể bị đổi/hết hạn, hoặc bị xoá khi đăng xuất)
 async function mvPushSync(){
   try{
-    if(!MV_PUSH_OK||!currentUser||Notification.permission!=='granted')return;
+    if(!MV_PUSH_OK||!currentUser||Notification.permission!=='granted'||window._mvPushBusy)return;
     const kr=await fetch(FIN_URL+'/functions/v1/push-notify',{headers:{apikey:FIN_KEY}});if(!kr.ok)return;
     const {publicKey}=await kr.json();if(!publicKey)return;
     const reg=await Promise.race([mvPushReg(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('sw timeout')),12000))]);
