@@ -1586,6 +1586,7 @@ function _chartCol(){var l=document.documentElement.getAttribute('data-csilan-mo
           <button class="btn-sm" onclick="openImageConverter()" title="Đổi định dạng / nén / đổi tên ảnh hàng loạt — chạy ngay trên máy, không upload">🖼️ Đổi ảnh</button>
           <button class="btn-sm" id="ps-open-btn" style="display:none" onclick="PosterStudio.open()">🎨 Poster Studio</button>
           <div id="docs-mgr-actions" style="display:none">
+            <button class="btn-sm" onclick="openDocConverter()" title="Convert Word / Excel / PDF files, merge &amp; split PDFs, extract text and tables — runs in your browser, no upload">📄 File converter</button>
             <button class="btn-sm btn-primary" onclick="openAddDocModal()">+ Thêm tài liệu</button>
           </div>
         </div>
@@ -9152,6 +9153,28 @@ function openImageConverter(){
   ov.style.display='flex';
 }
 function closeImageConverter(){const ov=document.getElementById('imgconv-ov');if(ov)ov.style.display='none';}
+// ── File converter (Tab Tài liệu, manager) ───────────────────────
+// tools/doc-converter.html: Word/Excel/CSV/JSON/PDF convert, merge/split PDF, extract text/tables. Chạy hoàn toàn trên trình duyệt.
+function openDocConverter(){
+  let ov=document.getElementById('docconv-ov');
+  if(!ov){
+    ov=document.createElement('div');ov.id='docconv-ov';
+    ov.style.cssText='--bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e2a;--bg4:#20253a;--border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.16);--text:#f0f2f8;--text2:#9aa1b8;--text3:#7d86a3;--accent:#4f7fff;position:fixed;inset:0;z-index:2147483000;isolation:isolate;background:#0d0f14;color:#f0f2f8;display:flex;flex-direction:column;';
+    ov.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.09);background:#13161e;flex:none;">
+      <div style="font-weight:700;font-size:14px;">📄 File converter</div>
+      <div style="font-size:12px;color:#7d86a3;">Word · Excel · CSV · JSON · PDF — processed on your computer, nothing is uploaded</div>
+      <span style="flex:1"></span>
+      <a class="btn-sm" href="tools/doc-converter.html" target="_blank" rel="noopener" style="background:#1a1e2a;color:#f0f2f8;border:1px solid rgba(255,255,255,.16);">↗ Open in new tab</a>
+      <button class="btn-sm" onclick="closeDocConverter()" style="background:#1a1e2a;color:#f0f2f8;border:1px solid rgba(255,255,255,.16);">✕ Close</button></div>
+      <iframe id="docconv-frame" title="Document converter" style="flex:1;width:100%;border:0;background:#0d0f14;color-scheme:dark;"></iframe>`;
+    document.body.appendChild(ov);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('docconv-ov')?.style.display==='flex')closeDocConverter();});
+  }
+  const fr=document.getElementById('docconv-frame');
+  if(!fr.getAttribute('src')){fr.addEventListener('load',()=>{try{fr.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')closeDocConverter();});}catch(e){}});fr.src='tools/doc-converter.html';}
+  ov.style.display='flex';
+}
+function closeDocConverter(){const ov=document.getElementById('docconv-ov');if(ov)ov.style.display='none';}
 // ── Đổi đơn vị (Tab Tài liệu) ──────────────────────────────────────
 // Mỗi nhóm quy về 1 đơn vị gốc (hệ số=1) để đổi qua lại giữa các đơn vị.
 const UNIT_CONV_GROUPS={
