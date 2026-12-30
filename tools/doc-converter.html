@@ -21,7 +21,7 @@ button{cursor:pointer}button:disabled{cursor:default}
 .embedded .hd{display:none}
 #presets{padding:8px 22px 14px}
 #presets .lb{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin:0 0 8px}
-#pgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#pgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 .pc{text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:grid;gap:2px;transition:border-color .15s,background .15s}
 .pc:hover{border-color:var(--line2);background:var(--bg3)}
 .pc b{font-size:13px;font-weight:600}.pc span{font-size:12px;color:var(--tx2)}
@@ -710,6 +710,7 @@ const PRESETS=[
   {op:'excel2pdf',t:'Excel → PDF',s:'Every sheet as a table'},
   {op:'x2csv',t:'Excel → CSV',s:'One CSV per sheet'},
   {op:'x2xlsx',t:'CSV → Excel',s:'CSV / JSON to .xlsx'},
+  {op:'pdf2xlsx',t:'PDF → Excel',s:'Tables to sheets'},
   {op:'merge',t:'Merge PDFs',s:'Combine into one'},
   {op:'pdf2img',t:'PDF → JPG',s:'One image per page'}
 ];

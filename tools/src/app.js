@@ -587,6 +587,7 @@ const PRESETS=[
   {op:'excel2pdf',t:'Excel → PDF',s:'Every sheet as a table'},
   {op:'x2csv',t:'Excel → CSV',s:'One CSV per sheet'},
   {op:'x2xlsx',t:'CSV → Excel',s:'CSV / JSON to .xlsx'},
+  {op:'pdf2xlsx',t:'PDF → Excel',s:'Tables to sheets'},
   {op:'merge',t:'Merge PDFs',s:'Combine into one'},
   {op:'pdf2img',t:'PDF → JPG',s:'One image per page'}
 ];
