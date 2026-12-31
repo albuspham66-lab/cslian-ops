@@ -1335,7 +1335,7 @@ html #login-screen.lg::before{display:none !important}
           <div class="gl click" onclick="finDetail('net')"><div class="gl-t">Net profit — waterfall</div><div id="fin-wf"></div></div>
           <div class="gl span2"><div class="gl-t">Hoa hồng chưa thu theo tháng đơn <span style="text-transform:none;letter-spacing:0;font-weight:500;">· bấm cột để xem đơn</span></div><div id="fin-cf"></div></div>
           <div class="gl"><div class="gl-t">Công nợ hoa hồng theo tuổi đơn</div><div id="fin-aging"></div></div>
-          <div class="gl span2"><div class="gl-t" style="display:flex;justify-content:space-between;align-items:center;">Chi phí gần đây <span style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" onclick="finDetail('explist')">Xem tất cả</button><button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm</button></span></div><div id="fin-exp"></div></div>
+          <div class="gl span2"><div class="gl-t" style="display:flex;justify-content:space-between;align-items:center;">Chi phí gần đây <span style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" onclick="finExportXlsx()" title="Export expenses, salaries, advances and reconciliation for the selected period">📊 Excel</button><button class="btn btn-ghost btn-sm" onclick="finDetail('explist')">Xem tất cả</button><button class="btn btn-gold btn-sm" onclick="finExpOpen()">+ Thêm</button></span></div><div id="fin-exp"></div></div>
           <div class="gl click" onclick="finDetail('tu')"><div class="gl-t">Tạm ứng</div><div id="fin-tu"></div></div>
         </div>
       </div>
@@ -7774,6 +7774,125 @@ function finDetail(type,arg){
   else if(type==='aging'){const now=Date.now(),B=[[0,30,'0–30 ngày'],[31,60,'31–60 ngày'],[61,90,'61–90 ngày'],[91,1e9,'> 90 ngày']][arg];t='Công nợ hoa hồng · '+B[2];h=allOrders.filter(o=>o.status!=='cancelled'&&!isResale(o)&&!o.commission_received&&totalCommOf(o)>0&&(d=>d>=B[0]&&d<=B[1])(Math.floor((now-new Date(o.order_date||o.created_at||now))/864e5))).sort((a,b)=>totalCommOf(b)-totalCommOf(a)).map(finOrderRow).join('');}
   document.getElementById('fd-title').textContent=t;document.getElementById('fd-body').innerHTML=h||'<div style="padding:16px;color:var(--text3);text-align:center;">Không có dữ liệu</div>';openModal('m-fdet');
 }
+// ── Xuất Excel Tài chính: chi phí + lương nhân viên + tạm ứng + đối soát (theo bộ lọc Từ/Đến đang chọn) ──
+const FX_LOAI=l=>l==='ops'?'Vận hành':l==='invest'?'Đầu tư':'Khác';
+const FX_BST={draft:'Nháp',sent:'Đã gửi',flagged:'Có phản hồi'};
+function finSalSplit(r){
+  const prob=r.p1_he_so===0.85,noBh=prob||!(r.bhxh_vnd>0);
+  const p1=noBh?0:Math.round((r.bhxh_vnd||0)/0.105);
+  const x=noBh?0:Math.round(p1*0.08),y=noBh?0:Math.round(p1*0.015),z=noBh?0:Math.round(p1*0.01);
+  const cty=noBh?0:Math.round(p1*0.215);
+  const gross=+r.tong_luong_vnd||0,tn=+r.thue_tncn_vnd||0;
+  const net=r.luong_thuc_nhan_vnd!=null?+r.luong_thuc_nhan_vnd:gross;
+  return{gross,mt:+r.mien_thue_vnd||0,p1,bhxh:x,bhyt:y,bhtn:z,tncn:tn,net,cty,tot:gross+cty};
+}
+async function finExportXlsx(){
+  const X=window._finCtx;if(!X){toast('Chưa có dữ liệu để xuất','var(--amber)');return;}
+  toast('Đang tạo file Excel…','var(--text2)');
+  try{
+    const ms=X.ms,from=ms[0],to=ms[ms.length-1],multi=ms.length>1,rate=X.rate;
+    const warn=[];
+    let sal=[],profs={};
+    {const r=await sb.from('salary_monthly').select('*').gte('thang',from).lte('thang',to).order('thang',{ascending:true});
+     if(r.error)warn.push('lương');else sal=r.data||[];}
+    {const r=await sb.from('profiles').select('id,full_name,employee_code,ngay_bat_dau_tinh_luong');
+     if(r.error)warn.push('hồ sơ nhân viên');else(r.data||[]).forEach(p=>profs[p.id]=p);}
+    const salRows=sal.filter(r=>{const p=profs[r.user_id];if(!p)return true;return !!p.ngay_bat_dau_tinh_luong&&r.thang>=p.ngay_bat_dau_tinh_luong.slice(0,7);})
+      .map(r=>{const p=profs[r.user_id]||{};return{thang:r.thang,code:p.employee_code||'',name:p.full_name||String(r.user_id||'').slice(0,8),...finSalSplit(r)};})
+      .sort((a,b)=>a.thang.localeCompare(b.thang)||String(a.code).localeCompare(String(b.code)));
+    const exps=X.exps.slice().sort((a,b)=>String(a.ngay).localeCompare(String(b.ngay)));
+    const tu=finTu.filter(t=>ms.includes((t.ngay||'').slice(0,7))).sort((a,b)=>String(a.ngay).localeCompare(String(b.ngay)));
+    // Đối soát: đơn có hoa hồng theo tháng đơn trong khoảng lọc
+    const ords=allOrders.filter(o=>ms.includes(o.billing_month)&&o.status!=='cancelled'&&!isResale(o)&&totalCommOf(o)>0)
+      .sort((a,b)=>String(a.billing_month).localeCompare(String(b.billing_month))||String(a.invoice_no).localeCompare(String(b.invoice_no)));
+    const ordIds=new Set(ords.map(o=>String(o.id)));
+    const batchOf={};allBatches.forEach(b=>(b.reconciliation_items||[]).forEach(it=>{if(it.order_id!=null&&it.status!=='pending_next')batchOf[String(it.order_id)]=b;}));
+
+    const F='Arial',RED='FF7A1F1F',GREY='FFEFEFEF',thin={style:'thin',color:{argb:'FFBBBBBB'}},BD={top:thin,left:thin,bottom:thin,right:thin};
+    const NUM='#,##0;(#,##0);-',USD='#,##0.00;(#,##0.00);-';
+    const wb=new ExcelJS.Workbook();wb.creator='Maison De KCT Vendor Portal';wb.created=new Date();
+    const SUB=`Kỳ: ${X.label} · Xuất ngày ${new Date().toLocaleDateString('vi-VN')} · Đơn vị: VND`;
+    function mk(name,title,sub,heads,rows,widths,o){
+      o=o||{};const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:4,showGridLines:false}]});
+      const n=heads.length;
+      ws.mergeCells(1,1,1,n);const t=ws.getCell(1,1);t.value=title;t.font={name:F,bold:true,size:14};t.alignment={horizontal:'center'};
+      ws.mergeCells(2,1,2,n);const s=ws.getCell(2,1);s.value=sub;s.font={name:F,italic:true,size:10,color:{argb:'FF666666'}};s.alignment={horizontal:'center'};
+      heads.forEach((h,j)=>{const c=ws.getCell(4,j+1);c.value=h;c.font={name:F,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:RED}};c.border=BD;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+      ws.getRow(4).height=o.hh||32;
+      rows.forEach((r,i)=>r.forEach((v,j)=>{const c=ws.getCell(5+i,j+1);c.value=v;c.font={name:F,size:10};c.border=BD;
+        const f=(o.fmt||{})[j+1];if(f)c.numFmt=f;}));
+      const last=4+rows.length;
+      if(o.total&&rows.length){const tr=last+1;
+        for(let j=1;j<=n;j++){const c=ws.getCell(tr,j);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:GREY}};c.font={name:F,bold:true,size:10};c.border=BD;}
+        ws.getCell(tr,1).value=o.total[0];
+        o.total[1].forEach(j=>{const col=ws.getColumn(j).letter,res=rows.reduce((x,r)=>x+(+r[j-1]||0),0),c=ws.getCell(tr,j);
+          c.value={formula:`SUM(${col}5:${col}${last})`,result:res};c.numFmt=(o.fmt||{})[j]||'0';});}
+      widths.forEach((w,j)=>ws.getColumn(j+1).width=w);
+      if(o.filter&&rows.length)ws.autoFilter={from:{row:4,column:1},to:{row:last,column:n}};
+      if(!rows.length){ws.mergeCells(5,1,5,n);const c=ws.getCell(5,1);c.value='Không có dữ liệu trong kỳ';c.font={name:F,italic:true,color:{argb:'FF888888'}};c.alignment={horizontal:'center'};}
+      return ws;
+    }
+    // 1. Chi tiết
+    mk('Chi tiết','MAISON DE KCT — BÁO CÁO CHI PHÍ',SUB,['STT','Tháng','Ngày','Mô tả','Danh mục','Loại','Người chi','Số tiền','Ghi chú'],
+      exps.map((e,i)=>[i+1,(e.ngay||e.thang||'').slice(0,7),e.ngay||'',e.mo_ta||'',e.danh_muc||'Khác',FX_LOAI(e.loai),e.nguoi_chi||'',+e.so_tien||0,e.ghi_chu||'']),
+      [6,10,12,36,22,12,14,16,28],{fmt:{8:NUM},total:['TỔNG CỘNG',[8]],filter:true});
+    // 2. Theo danh mục + theo loại
+    const cat={};exps.forEach(e=>{const k=e.danh_muc||'Khác';(cat[k]=cat[k]||{n:0,v:0});cat[k].n++;cat[k].v+=+e.so_tien||0;});
+    const tot=exps.reduce((x,e)=>x+(+e.so_tien||0),0)||1;
+    const ws2=mk('Theo danh mục','CHI PHÍ THEO DANH MỤC',SUB,['Danh mục','Số khoản','Tổng tiền','Tỷ trọng'],
+      Object.entries(cat).sort((a,b)=>b[1].v-a[1].v).map(([k,v])=>[k,v.n,v.v,v.v/tot]),[30,12,18,12],{fmt:{3:NUM,4:'0.0%'},total:['Tổng',[2,3]]});
+    let rr=6+Object.keys(cat).length+2;
+    ws2.getCell(rr,1).value='Theo loại';ws2.getCell(rr,1).font={name:F,bold:true};
+    ['ops','invest',''].forEach((l,i)=>{const v=exps.filter(e=>(l?e.loai===l:(e.loai!=='ops'&&e.loai!=='invest'))).reduce((x,e)=>x+(+e.so_tien||0),0);
+      const a=ws2.getCell(rr+1+i,1),b=ws2.getCell(rr+1+i,3);a.value=FX_LOAI(l);a.font={name:F,size:10};b.value=v;b.numFmt=NUM;b.font={name:F,size:10};});
+    // 3/4/5. Lương
+    const bySal={};salRows.forEach(r=>{const k=bySal[r.thang]=bySal[r.thang]||{gross:0,mt:0,p1:0,bhxh:0,bhyt:0,bhtn:0,tncn:0,net:0,cty:0,tot:0};Object.keys(k).forEach(f=>k[f]+=r[f]);});
+    if(multi){
+      mk('Theo tháng','CHI PHÍ THEO THÁNG',SUB,['Tháng','Vận hành','Đầu tư','Khác','Lương & thưởng (gồm BH công ty)','Tổng chi phí'],
+        ms.map(m=>{const ex=exps.filter(e=>(e.ngay||e.thang||'').slice(0,7)===m),f=l=>ex.filter(e=>l?e.loai===l:(e.loai!=='ops'&&e.loai!=='invest')).reduce((x,e)=>x+(+e.so_tien||0),0);
+          const a=f('ops'),b=f('invest'),c=f(''),d=(bySal[m]||{}).tot||0;return[m,a,b,c,d,a+b+c+d];}),
+        [12,16,14,14,26,18],{fmt:{2:NUM,3:NUM,4:NUM,5:NUM,6:NUM},total:['Cả kỳ',[2,3,4,5,6]]});
+    }
+    const sk=['gross','mt','p1','bhxh','bhyt','bhtn','tncn','net','cty','tot'];
+    mk('Lương & thuế','LƯƠNG, BẢO HIỂM & THUẾ TNCN — TỔNG CÔNG TY THEO THÁNG',SUB,['Tháng','Tổng lương (gross)','Miễn thuế','Mức đóng BH (P1)','BHXH NLĐ','BHYT NLĐ','BHTN NLĐ','Thuế TNCN','Thực nhận','BH công ty đóng (21,5%)','Tổng chi phí lương công ty'],
+      ms.filter(m=>bySal[m]).map(m=>[m,...sk.map(k=>bySal[m][k])]),[12,18,14,16,14,14,14,14,16,20,22],{fmt:Object.fromEntries(sk.map((_,i)=>[i+2,NUM])),total:['Cả kỳ',sk.map((_,i)=>i+2)],hh:40});
+    mk('Lương nhân viên','LƯƠNG, BẢO HIỂM & THUẾ TNCN — TỪNG NHÂN VIÊN',SUB,['Tháng','Mã NV','Họ tên','Tổng lương (gross)','Miễn thuế','Mức đóng BH (P1)','BHXH NLĐ (8%)','BHYT NLĐ (1,5%)','BHTN NLĐ (1%)','Thuế TNCN','Thực nhận','BH công ty đóng (21,5%)','Tổng chi phí cho NV'],
+      salRows.map(r=>[r.thang,r.code,r.name,...sk.map(k=>r[k])]),[10,8,24,16,14,16,14,14,14,12,16,20,20],{fmt:Object.fromEntries(sk.map((_,i)=>[i+4,NUM])),total:['Cả kỳ',sk.map((_,i)=>i+4)],filter:true,hh:44});
+    // 6. Tạm ứng
+    const ws6=mk('Tạm ứng','TẠM ỨNG',SUB,['STT','Ngày','Người ứng','Số tiền','Trạng thái','Ghi chú'],
+      tu.map((t,i)=>[i+1,t.ngay||'',t.nguoi||'',+t.so_tien||0,t.da_hoan?'Đã hoàn':'Chưa hoàn',t.ghi_chu||'']),[6,12,18,16,14,30],{fmt:{4:NUM},total:['TỔNG ĐÃ ỨNG',[4]]});
+    if(tu.length){const b=6+tu.length+1;
+      [['Đã hoàn',tu.filter(t=>t.da_hoan).reduce((x,t)=>x+(+t.so_tien||0),0)],['Còn lại chưa hoàn',tu.filter(t=>!t.da_hoan).reduce((x,t)=>x+(+t.so_tien||0),0)]].forEach(([l,v],i)=>{
+        const a=ws6.getCell(b+i,3),c=ws6.getCell(b+i,4);a.value=l;a.font={name:F,bold:true,size:10};c.value=v;c.numFmt=NUM;c.font={name:F,bold:true,size:10};});}
+    // 7. Đối soát theo đợt (chỉ phần thuộc các đơn trong kỳ; mục tuỳ chỉnh tính theo tháng gửi)
+    const brows=[];
+    allBatches.forEach(b=>{
+      const its=(b.reconciliation_items||[]).filter(it=>it.status!=='pending_next');
+      const bm=String(b.sent_at||b.created_at||'').slice(0,7);
+      const mine=its.filter(it=>it.order_id!=null&&ordIds.has(String(it.order_id))),cus=its.filter(it=>it.order_id==null&&ms.includes(bm));
+      const sel=[...mine,...cus];if(!sel.length)return;
+      const T=sel.reduce((x,it)=>x+(+it.thanh_tien||0),0),T0=+b.total_thanh_tien||0;
+      const vat=T0?(+b.total_vat||0)/T0:0,blt=T0?Math.round(((+b.total_blt_pay||0)/T0-1)*10000)/10000:0,er=+b.exchange_rate||rate;
+      brows.push([b.period_label||'',String(b.sent_at||b.created_at||'').slice(0,10),FX_BST[b.status]||b.status||'',sel.length,T,vat,blt,T*vat,T*(1+blt),T*(1-blt),er,T*(1-blt)*er]);
+    });
+    const unb=ords.filter(o=>!batchOf[String(o.id)]);
+    if(unb.length){const T=unb.reduce((x,o)=>x+totalCommOf(o),0);brows.push(['(Chưa vào bảng kê)','','',unb.length,T,0,0,0,T,T,rate,T*rate]);}
+    const SUBU=SUB.replace('Đơn vị: VND','Đơn vị: USD; cột cuối quy VND theo tỷ giá từng đợt');
+    const ws7=mk('Đối soát (đợt)','TỔNG HỢP ĐỐI SOÁT — THEO ĐỢT BẢNG KÊ',SUBU,['Đợt bảng kê','Ngày gửi','Trạng thái','Số đơn','Tổng thành tiền (USD)','VAT %','BLT chịu %','VAT (USD)','BLT trả (USD)','KCT nhận ròng (USD)','Tỷ giá','KCT nhận ròng (VND)'],
+      brows,[24,12,14,9,18,8,10,14,16,18,10,20],{fmt:{5:USD,6:'0.0%',7:'0.0%',8:USD,9:USD,10:USD,11:'#,##0',12:NUM},total:['Cả kỳ',[4,5,8,9,10,12]],hh:40});
+    ws7.getCell(7+brows.length,1).value='Chỉ tính các đơn có tháng đơn trong kỳ lọc; mục tuỳ chỉnh tính theo tháng gửi bảng kê. VAT/BLT suy ra từ tổng của từng đợt.';
+    ws7.getCell(7+brows.length,1).font={name:F,italic:true,size:9};
+    // 8. Đối soát theo đơn
+    mk('Đối soát (đơn)','ĐỐI SOÁT — CHI TIẾT TỪNG ĐƠN',SUBU.replace('Đơn vị: USD','Đơn vị: USD và VND (tỷ giá '+rate.toLocaleString('vi-VN')+')'),['STT','Số hóa đơn','Vendor','Khách hàng','Tháng đơn','Thuộc bảng kê','Tình trạng thu','Hoa hồng (USD)','Quy VND'],
+      ords.map((o,i)=>{const c=totalCommOf(o),b=batchOf[String(o.id)];return[i+1,o.invoice_no||'',o.vendor||'',o.business_name||'',o.billing_month||'',b?(b.period_label||''):'(chưa vào bảng kê)',o.commission_received?'Đã thu':'Chưa thu',c,c*rate];}),
+      [6,16,10,26,11,22,14,16,18],{fmt:{8:USD,9:NUM},total:['TỔNG',[8,9]],filter:true});
+    const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=`maison-chi-phi-${from}${multi?'_'+to:''}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(warn.length?`✅ Đã xuất — ⚠ không đọc được: ${warn.join(', ')} (chạy SQL cấp quyền admin trên Finance)`:'✅ Đã xuất Excel',warn.length?'var(--amber)':'var(--green)');
+  }catch(e){console.error(e);toast('Lỗi xuất Excel: '+(e.message||e),'var(--red)');}
+}
+
 function finExpOpen(){const m=document.getElementById('fin-m').value;document.getElementById('fe-date').value=(m===new Date().toISOString().slice(0,7)?new Date().toISOString().slice(0,10):m+'-01');['fe-desc','fe-cat','fe-amt','fe-note'].forEach(i=>document.getElementById(i).value='');openModal('m-finexp');}
 async function finExpSave(){
   const g=i=>document.getElementById(i).value,amt=parseFloat(g('fe-amt')),d=g('fe-date');
