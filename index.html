@@ -3198,6 +3198,7 @@ function changeMonth(d){curMonth+=d;if(curMonth>11){curMonth=0;curYear++;}if(cur
 
 // DAY MODAL
 async function openDayModalById(empId, ds){
+  if(!isManagerRole(curProfile.role))return; // nhân viên chỉ xem, không sửa công
   // Fetch bản ghi thật từ DB để tránh lỗi encode
   var {data:rec} = await sb.from('attendance').select('*')
     .eq('user_id', empId).eq('date', ds).maybeSingle();
@@ -3287,6 +3288,7 @@ async function scanCccdQr(inputEl,prefix){
 
 async function saveDay(){
   if(!editingDay)return;
+  if(!isManagerRole(curProfile.role)){toast('Chỉ Manager/Leader/CEO/Kế toán được sửa chấm công','error');return;}
   const{empId,ds}=editingDay;
   let st=document.getElementById('dm-status').value;
 
@@ -3371,6 +3373,7 @@ async function saveDay(){
 }
 
 async function deleteDay(){
+  if(!isManagerRole(curProfile.role)){toast('Chỉ Manager/Leader/CEO/Kế toán được xóa chấm công','error');return;}
   if(!editingDay){toast('Không có bản ghi để xóa','error');return;}
   var {empId,ds}=editingDay;
   if(!confirm('Xóa bản ghi chấm công ngày '+ds+'?')) return;
@@ -7666,7 +7669,7 @@ async function renderAttTeam(){
         if(r.hours>0){cls=(r.lateMin>0||r.hours<8)?'late':'ok';txt=r.hours;tip+=' · '+r.hours+'h'+(r.lateMin?' · late '+r.lateMin+'m':'')+(r.ci?' · '+r.ci+'–'+(r.co||'?'):'');}
         else{cls='nd';txt='·';tip+=' · incomplete';}
       }else{tip+=' · no record';}
-      var click=(cls==='we'||cls==='fut')?'':' onclick="openDayModalById(\''+e.id+'\',\''+r.ds+'\')"';
+      var click=(cls==='we'||cls==='fut'||!isManagerRole(curProfile.role))?'':' onclick="openDayModalById(\''+e.id+'\',\''+r.ds+'\')"';
       return '<td class="at-c '+cls+(r.ds===today?' today':'')+'" title="'+tip+'"'+click+'>'+txt+'</td>';
     }).join('');
     var T=b.T;tot.h+=T.hours;tot.late+=T.late;tot.np+=T.np;tot.nkp+=T.nkp;
